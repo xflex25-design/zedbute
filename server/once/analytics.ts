@@ -5,6 +5,7 @@ import {
   resolveOnceTokenForUser,
   type AuthenticatedZedbuteUser,
 } from "./auth";
+import { getEnvVar } from "../runtimeEnv";
 import { onceMcpClient, OnceMcpError } from "./mcpClient";
 import type {
   AnalyticsDatePreset,
@@ -443,7 +444,7 @@ export async function buildArtistAnalyticsOverview(
   const onceReleases = ownedReleases.filter((r) => Boolean(r.once_release_id));
   const availableReleases = onceReleases.map(toReleaseOption);
 
-  const { token, isDedicatedUserToken } = await resolveOnceTokenForUser(authUser.id, authUser.dbClient);
+  const { token, isDedicatedUserToken } = await resolveOnceTokenForUser(authUser.id);
   if (!token) {
     return {
       configured: false,
@@ -615,7 +616,7 @@ export async function buildReleaseAnalytics(
     };
   }
 
-  const { token } = await resolveOnceTokenForUser(authUser.id, authUser.dbClient);
+  const { token } = await resolveOnceTokenForUser(authUser.id);
   if (!token) {
     return {
       configured: false,
@@ -748,7 +749,7 @@ export async function buildAdminAnalyticsOverview(
   for (const rel of managedOnceReleases) {
     let tok = tokenCache.get(rel.user_id);
     if (tok === undefined) {
-      const resolved = await resolveOnceTokenForUser(rel.user_id, authUser.dbClient);
+      const resolved = await resolveOnceTokenForUser(rel.user_id);
       tok = resolved.token;
       tokenCache.set(rel.user_id, tok);
     }
@@ -757,7 +758,7 @@ export async function buildAdminAnalyticsOverview(
     }
   }
 
-  const hasAnyToken = Boolean(process.env.ONCE_ACCESS_TOKEN) || entries.length > 0;
+  const hasAnyToken = Boolean(getEnvVar("ONCE_ACCESS_TOKEN")) || entries.length > 0;
   if (!hasAnyToken) {
     return {
       configured: false,

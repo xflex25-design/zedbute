@@ -1,7 +1,7 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,11 +45,14 @@ import {
   Menu,
   X,
   AlertCircle,
+  Activity,
+  ShieldCheck,
 } from "lucide-react";
 import { DistributionEngineModal } from "@/components/once/DistributionEngineModal";
 import { ArtistAnalyticsSection } from "@/components/once/ArtistAnalyticsSection";
 import { ReleaseSubmissionTracker } from "@/components/once/ReleaseSubmissionTracker";
 import { onceApi } from "@/services/onceApi";
+import { ReleaseStatusTrackerState } from "@/lib/releaseStatusTracking";
 import type { OnceDistributionReleaseRecord } from "../../../server/once/types";
 
 type Release = {
@@ -153,9 +156,13 @@ const Dashboard = () => {
   const [syncingStatuses, setSyncingStatuses] = useState(false);
   const [lastStatusSyncAt, setLastStatusSyncAt] = useState<string | null>(null);
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "releases" | "payments">("all");
+  const [submissionSearchQuery, setSubmissionSearchQuery] = useState("");
 
-  const [activeTab, setActiveTab] = useState<"dashboard" | "albums" | "drafts" | "pending" | "approved" | "uploaded" | "wallet" | "verification" | "notifications" | "help">("albums");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "albums" | "drafts" | "pending" | "approved" | "uploaded" | "wallet" | "verification" | "notifications" | "submissions" | "help">("albums");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const statusTrackerRef = useRef(new ReleaseStatusTrackerState());
+  const onceReleasesRef = useRef<OnceDistributionReleaseRecord[]>([]);
 
   const unreadNotifCount = useMemo(() => {
     return notifications.filter((n) => !n.is_read).length;
@@ -195,29 +202,39 @@ const Dashboard = () => {
   };
 
   const fetchNotifications = async (userId: string) => {
+    let loadedNotifications: any[] | null = null;
     try {
       const apiRes = await onceApi.listNotifications().catch(() => null);
       if (apiRes && Array.isArray(apiRes.notifications) && apiRes.notifications.length > 0) {
-        setNotifications(apiRes.notifications);
-        return;
+        loadedNotifications = apiRes.notifications;
       }
     } catch {
-      // fallback to direct supabase
+      // fallback to direct Neon query
     }
 
-    try {
-      const { data: notifData } = await (supabase as any)
-        .from("notifications")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(50);
+    if (!loadedNotifications) {
+      try {
+        const { data: notifData } = await neon
+          .from("notifications")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(50);
 
-      if (notifData) {
-        setNotifications(notifData);
+        if (notifData) {
+          loadedNotifications = notifData;
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
+    }
+
+    if (loadedNotifications) {
+      setNotifications(loadedNotifications);
+      const notifToasts = statusTrackerRef.current.syncNotifications(loadedNotifications);
+      for (const t of notifToasts) {
+        toast(t);
+      }
     }
   };
 
@@ -244,44 +261,87 @@ const Dashboard = () => {
   };
 
   const fetchUserData = async (userId: string) => {
-    const [{ data: profileData }, { data: verificationData }, { data: releasesData }] =
-      await Promise.all([
-        supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-        supabase
-          .from("artist_verifications")
-          .select("status, artist_name")
-          .eq("user_id", userId)
-          .maybeSingle(),
-        supabase
-          .from("music_releases")
-          .select("id, title, artist_name, release_type, release_date, cover_art_url, status, genre, updated_at")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: false }),
-      ]);
+    const [
+      { data: profileData },
+      { data: verificationData },
+      { data: releasesData },
+      onceList,
+      draftList,
+    ] = await Promise.all([
+      neon.from("profiles").select("*").eq("id", userId).maybeSingle(),
+      neon
+        .from("artist_verifications")
+        .select("status, artist_name")
+        .eq("user_id", userId)
+        .maybeSingle(),
+      neon
+        .from("music_releases")
+        .select("id, title, artist_name, release_type, release_date, cover_art_url, status, genre, updated_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false }),
+      onceApi.listReleases(userId).catch(() => [] as OnceDistributionReleaseRecord[]),
+      onceApi.listDrafts().catch(() => [] as OnceDistributionReleaseRecord[]),
+    ]);
 
     setProfile(profileData);
     setVerification(verificationData);
     setReleases(releasesData ?? []);
 
-    await fetchNotifications(userId);
-
     try {
-      const [list, draftList] = await Promise.all([
-        onceApi.listReleases(userId).catch(() => [] as OnceDistributionReleaseRecord[]),
-        onceApi.listDrafts().catch(() => [] as OnceDistributionReleaseRecord[]),
-      ]);
-      const map: Record<string, OnceDistributionReleaseRecord> = {};
-      for (const r of list || []) {
-        if (r.release_id) map[r.release_id] = r;
-        map[r.id] = r;
-      }
-      setOnceReleasesList(list || []);
-      setOnceReleasesMap(map);
-      setDrafts(draftList || []);
-      setLastStatusSyncAt(new Date().toISOString());
+      const { data: roleRows } = await neon
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId);
+      setIsAdmin(Boolean(roleRows?.some((r: { role?: string }) => r.role === "admin")));
     } catch {
-      // ignore
+      setIsAdmin(false);
     }
+
+    const map: Record<string, OnceDistributionReleaseRecord> = {};
+    for (const r of onceList || []) {
+      if (r.release_id) map[r.release_id] = r;
+      map[r.id] = r;
+    }
+    onceReleasesRef.current = onceList || [];
+    setOnceReleasesList(onceList || []);
+    setOnceReleasesMap(map);
+    setDrafts(draftList || []);
+    setLastStatusSyncAt(new Date().toISOString());
+
+    const snapshots = [
+      ...(releasesData ?? []).map((mr) => {
+        const matchedOnce = map[mr.id];
+        let effectiveStatus = mr.status || matchedOnce?.status || "";
+        if (matchedOnce) {
+          const mrUpdated = mr.updated_at ? new Date(mr.updated_at).getTime() : 0;
+          const onceUpdated = matchedOnce.updated_at ? new Date(matchedOnce.updated_at).getTime() : 0;
+          if (onceUpdated >= mrUpdated && matchedOnce.status && matchedOnce.status !== "draft") {
+            effectiveStatus = matchedOnce.status;
+          }
+        }
+        return {
+          canonicalId: mr.id,
+          title: mr.title || matchedOnce?.title || "Release",
+          status: effectiveStatus,
+          reason: matchedOnce?.submission_error || matchedOnce?.review_notes,
+        };
+      }),
+      ...(onceList || [])
+        .filter((r) => !r.release_id && r.status !== "draft")
+        .map((r) => ({
+          canonicalId: r.id,
+          title: r.title || "Release",
+          status: r.status,
+          reason: r.submission_error || r.review_notes,
+        })),
+    ];
+
+    const statusToasts = statusTrackerRef.current.syncReleases(snapshots);
+    for (const t of statusToasts) {
+      toast(t);
+    }
+
+    await fetchNotifications(userId);
   };
 
   const refreshSubmissionStatuses = async (syncLiveOnce = false) => {
@@ -338,7 +398,7 @@ const Dashboard = () => {
 
   const fetchPromotions = async (userId: string) => {
     setLoadingPromotions(true);
-    const { data: promosData } = await supabase
+    const { data: promosData } = await neon
       .from("promotions")
       .select("*")
       .eq("user_id", userId)
@@ -352,7 +412,7 @@ const Dashboard = () => {
     const confirmed = window.confirm(`Are you sure you want to delete "${title}"?`);
     if (!confirmed) return;
 
-    const { error } = await supabase
+    const { error } = await neon
       .from("music_releases")
       .delete()
       .eq("id", releaseId)
@@ -367,53 +427,40 @@ const Dashboard = () => {
     fetchUserData(user.id);
   };
 
+  const userId = user?.id;
+
   useEffect(() => {
     if (authLoading) return;
-    if (!user) {
+    if (!userId) {
       navigate("/auth");
       return;
     }
     setLoading(true);
-    fetchUserData(user.id).finally(() => setLoading(false));
-    fetchPromotions(user.id);
+    fetchUserData(userId).finally(() => setLoading(false));
+    fetchPromotions(userId);
 
-    const channel = supabase
-      .channel(`dashboard-release-progress-${user.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "music_releases",
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          void fetchUserData(user.id);
-        }
-      )
-      .subscribe();
-
-    const notifChannel = supabase
-      .channel(`dashboard-notifications-${user.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          void fetchNotifications(user.id);
-        }
-      )
-      .subscribe();
+    const backgroundPollTimer = window.setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      const activeOnce = onceReleasesRef.current.filter(
+        (r) =>
+          r.once_release_id &&
+          ["pending", "queued", "processing", "under_review", "in_review", "approved"].includes(
+            (r.status || "").toLowerCase()
+          )
+      );
+      void Promise.all(
+        activeOnce.slice(0, 6).map((r) =>
+          onceApi.getReleaseStatus(r.once_release_id!).catch(() => null)
+        )
+      ).then(() => {
+        void fetchUserData(userId);
+      });
+    }, 30000);
 
     return () => {
-      void supabase.removeChannel(channel);
-      void supabase.removeChannel(notifChannel);
+      window.clearInterval(backgroundPollTimer);
     };
-  }, [user, authLoading, navigate]);
+  }, [userId, authLoading, navigate]);
 
   const filteredReleases = useMemo(() => {
     let list = releases;
@@ -566,6 +613,15 @@ const Dashboard = () => {
           Uploaded ({uploadedCount})
         </button>
         <button
+          onClick={() => { setActiveTab("submissions"); setMobileSidebarOpen(false); }}
+          className={`w-full flex items-center gap-3 px-4 py-3 rounded-none text-sm font-semibold transition-colors ${
+            activeTab === "submissions" ? "bg-[#ff6b35] text-white shadow-lg" : "text-white/90 hover:bg-white/10 hover:text-white"
+          }`}
+        >
+          <Activity className="h-4 w-4 text-white" />
+          Submissions Tracker
+        </button>
+        <button
           onClick={() => { setActiveTab("notifications"); setMobileSidebarOpen(false); }}
           className={`w-full flex items-center justify-between px-4 py-3 rounded-none text-sm font-semibold transition-colors ${
             activeTab === "notifications" ? "bg-[#ff6b35] text-white shadow-lg" : "text-white/90 hover:bg-white/10 hover:text-white"
@@ -601,7 +657,16 @@ const Dashboard = () => {
         </button>
       </nav>
 
-      <div className="p-4 border-t border-white/10">
+      <div className="p-4 border-t border-white/10 space-y-1">
+        {isAdmin && (
+          <button
+            onClick={() => { setMobileSidebarOpen(false); navigate("/admin"); }}
+            className="w-full flex items-center gap-3 px-4 py-2.5 rounded-none text-sm font-semibold text-white bg-white/10 hover:bg-white/20 transition-colors"
+          >
+            <ShieldCheck className="h-4 w-4 text-white" />
+            Admin Panel
+          </button>
+        )}
         <button
           onClick={() => navigate("/")}
           className="w-full flex items-center gap-3 px-4 py-2.5 rounded-none text-sm font-semibold text-white/90 hover:bg-white/10 hover:text-white transition-colors"
@@ -796,7 +861,59 @@ const Dashboard = () => {
             </div>
 
             {/* Main Content Sections based on active tab */}
-            {activeTab === "wallet" ? (
+            {activeTab === "submissions" ? (
+              <Card className="bg-white border border-gray-300 rounded-none shadow-sm p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-200 pb-5">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-black text-white rounded-none flex items-center justify-center shrink-0">
+                      <Activity className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-black text-black">Music Submissions Status & Tracker</h2>
+                      <p className="text-xs font-semibold text-gray-600 mt-0.5">
+                        Dedicated real-time tracking for all music releases and submissions, synchronized with live alerts.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="w-full sm:w-80">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-3 h-4 w-4 text-gray-500" />
+                      <Input
+                        placeholder="Search music submissions..."
+                        value={submissionSearchQuery}
+                        onChange={(e) => setSubmissionSearchQuery(e.target.value)}
+                        className="pl-9 rounded-none bg-gray-50 border-gray-300 text-black h-10 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <ReleaseSubmissionTracker
+                    musicReleases={releases.filter((r) => {
+                      const q = submissionSearchQuery.trim().toLowerCase();
+                      if (!q) return true;
+                      return (r.title || "").toLowerCase().includes(q) || (r.artist_name || "").toLowerCase().includes(q);
+                    })}
+                    onceReleases={onceReleasesList.filter((r) => {
+                      const q = submissionSearchQuery.trim().toLowerCase();
+                      if (!q) return true;
+                      return (r.title || "").toLowerCase().includes(q) || (r.primary_artist || "").toLowerCase().includes(q);
+                    })}
+                    syncing={syncingStatuses}
+                    lastSyncedAt={lastStatusSyncAt}
+                    onRefreshAll={() => refreshSubmissionStatuses(true)}
+                    onSyncSingle={syncSingleOnceRelease}
+                    onOpenDetails={(engineRec) => {
+                      setActiveEngineRelease(engineRec);
+                      setEngineModalOpen(true);
+                    }}
+                    onPayNow={(releaseId) => navigate(`/payment?type=release&releaseId=${releaseId}`)}
+                    onResumeDraft={(draftId) => navigate(`/upload-release?draftId=${encodeURIComponent(draftId)}`)}
+                  />
+                </div>
+              </Card>
+            ) : activeTab === "wallet" ? (
               <Card className="bg-white border border-border rounded-none shadow-sm p-6">
                 <div className="flex items-center gap-3 mb-4">
                   <Wallet className="h-6 w-6 text-black" />

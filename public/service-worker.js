@@ -1,4 +1,4 @@
-const CACHE_NAME = "zedbute-v2";
+const CACHE_NAME = "zedbute-v3";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -40,16 +40,32 @@ self.addEventListener("fetch", (event) => {
   // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
+  // Never intercept Vite dev server modules or dependency bundles
+  if (
+    url.pathname.startsWith("/@") ||
+    url.pathname.startsWith("/node_modules/") ||
+    url.pathname.startsWith("/src/")
+  ) {
+    return;
+  }
+
   // Don't cache API calls or authenticated content
   if (url.pathname.startsWith("/api/")) return;
   if (url.pathname.startsWith("/auth/")) return;
   if (url.pathname.startsWith("/rest/")) return;
 
-  // Don't cache Supabase endpoints
-  if (url.hostname.includes("supabase")) return;
+  // Don't cache Neon Auth, Neon Data API, or Cloudflare R2 endpoints
+  if (
+    url.hostname.includes(".neon.") ||
+    url.hostname.includes("neonauth") ||
+    url.hostname.includes("apirest") ||
+    url.hostname.includes("r2.cloudflarestorage.com")
+  ) {
+    return;
+  }
 
   // Cache static assets: Vite-generated JS/CSS files have hashed filenames
-  // so they're safe to cache long-term
+  // so they're safe to cache long-term (only cache valid 200 OK responses)
   if (
     url.pathname.startsWith("/assets/") ||
     url.pathname.match(/\.(js|css|png|svg|ico|woff2?|ttf|eot)$/) ||
@@ -58,10 +74,14 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) => {
         return cache.match(request).then((cachedResponse) => {
-          const fetchPromise = fetch(request).then((networkResponse) => {
-            cache.put(request, networkResponse.clone());
-            return networkResponse;
-          }).catch(() => cachedResponse);
+          const fetchPromise = fetch(request)
+            .then((networkResponse) => {
+              if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
+                cache.put(request, networkResponse.clone());
+              }
+              return networkResponse;
+            })
+            .catch(() => cachedResponse);
           return cachedResponse || fetchPromise;
         });
       })

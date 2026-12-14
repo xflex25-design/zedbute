@@ -1,23 +1,21 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import type { User, Session } from "@supabase/supabase-js";
+import { neon, IS_NEON_CONFIGURED, type AuthUser, type AuthSession } from "@/integrations/neon/client";
 
 const MISSING_ENV = (() => {
   const missing: string[] = [];
-  if (!import.meta.env.VITE_SUPABASE_URL) missing.push("VITE_SUPABASE_URL");
-  if (!import.meta.env.VITE_SUPABASE_ANON_KEY) missing.push("VITE_SUPABASE_ANON_KEY");
+  if (!IS_NEON_CONFIGURED) missing.push("VITE_NEON_URL");
   return missing;
 })();
 
 interface AuthContextValue {
-  user: User | null;
-  session: Session | null;
+  user: AuthUser | null;
+  session: AuthSession | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null; needsConfirmation: boolean }>;
   signOut: () => Promise<void>;
   resetPassword: (email: string) => Promise<string | null>;
-  updatePassword: (password: string) => Promise<string | null>;
+  updatePassword: (password: string, options?: { token?: string; currentPassword?: string }) => Promise<string | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -35,11 +33,20 @@ function formatAuthError(error: { message?: string; name?: string } | unknown): 
       : "";
   const lower = rawMessage.toLowerCase();
 
-  if (lower.includes("email not confirmed")) {
+  if (lower.includes("email not confirmed") || lower.includes("email not verified")) {
     return "Please confirm your email address before logging in. Check your inbox for the confirmation link.";
   }
-  if (lower.includes("invalid login credentials")) {
+  if (lower.includes("invalid login credentials") || lower.includes("invalid email or password")) {
     return "Invalid email or password. If you signed up with Google, click \"Continue with Google\" or use \"Forgot password?\" to set a password.";
+  }
+  if (
+    lower.includes("invalid origin") ||
+    lower.includes("trusted domain") ||
+    lower.includes("invalid callbackurl") ||
+    lower.includes("failed to get oauth url")
+  ) {
+    const origin = typeof window !== "undefined" ? window.location.origin : "this domain";
+    return `Authentication is blocked for ${origin}. Add it under Neon Console → Auth → Domains (Trusted Domains).`;
   }
   if (rawName === "AuthRetryableFetchError" || lower.includes("failed to fetch") || lower.includes("networkerror")) {
     return "Unable to reach the authentication service. Please check your connection or reload the page and try again.";
@@ -48,8 +55,8 @@ function formatAuthError(error: { message?: string; name?: string } | unknown): 
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
   const envIssues = useRef(MISSING_ENV);
   const backfilledName = useRef(false);
@@ -57,14 +64,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (envIssues.current.length > 0) {
       console.warn(
-        `Missing Supabase env vars: ${envIssues.current.join(", ")}. ` +
+        `Missing Neon env vars: ${envIssues.current.join(", ")}. ` +
         "Create a .env file in the project root. See .env.example for reference."
       );
       setLoading(false);
       return;
     }
 
-    supabase.auth
+    neon.auth
       .getSession()
       .then(({ data: { session } }) => {
         setSession(session);
@@ -78,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = neon.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
     });
@@ -100,43 +107,81 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const meta = user.user_metadata ?? {};
     if (meta.full_name) return;
     const name = meta.name
+      ?? meta.displayName
       ?? user.identities?.find((i) => i.provider === "google")?.identity_data?.name
       ?? user.identities?.find((i) => i.provider === "google")?.identity_data?.full_name
       ?? null;
     if (!name) return;
     backfilledName.current = true;
-    supabase.auth.updateUser({ data: { full_name: name } }).catch(() => {});
+    neon.auth.updateUser({ data: { name, full_name: name } }).catch(() => {});
   }, [user]);
 
   const signIn: AuthContextValue["signIn"] = useCallback(async (email, password) => {
     if (envIssues.current.length > 0) return `Missing env vars: ${envIssues.current.join(", ")}`;
 
+    const trimmedEmail = email.trim();
+    let adminProvisionError: string | null = null;
+
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+      const adminRes = await fetch("/api/auth/admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: trimmedEmail, password }),
+      });
+      if (adminRes.status === 429) {
+        const errData = await adminRes.json().catch(() => null);
+        return errData?.error || "Too many login attempts. Please try again later.";
+      }
+      const adminData = await adminRes.json().catch(() => null);
+      if (adminData?.adminMatched && !adminData?.provisioned && adminData?.error) {
+        adminProvisionError = String(adminData.error);
+      }
+    } catch {
+      // Proceed to standard Neon Auth sign-in if endpoint is unreachable
+    }
+
+    try {
+      const { data, error } = await neon.auth.signInWithPassword({
+        email: trimmedEmail,
         password,
       });
       if (error) {
-        return formatAuthError(error);
+        return adminProvisionError || formatAuthError(error);
+      }
+      if (data?.session) {
+        setSession(data.session);
+        setUser(data.session.user ?? null);
+      } else {
+        const { data: sessionData } = await neon.auth.getSession();
+        if (sessionData?.session) {
+          setSession(sessionData.session);
+          setUser(sessionData.session.user ?? null);
+        }
       }
       return null;
     } catch (err) {
-      return formatAuthError(err);
+      return adminProvisionError || formatAuthError(err);
     }
   }, []);
 
   const signUp: AuthContextValue["signUp"] = useCallback(async (email, password, fullName) => {
     if (envIssues.current.length > 0) return { error: `Missing env vars: ${envIssues.current.join(", ")}`, needsConfirmation: false };
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await neon.auth.signUp({
         email: email.trim(),
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/auth`,
-          data: { full_name: fullName },
+          data: { displayName: fullName, full_name: fullName },
         },
       });
-      if (error) return { error: formatAuthError(error), needsConfirmation: false };
+      if (error) {
+        const lowerMsg = (error.message || "").toLowerCase();
+        if (lowerMsg.includes("failed to retrieve user session")) {
+          return { error: null, needsConfirmation: true };
+        }
+        return { error: formatAuthError(error), needsConfirmation: false };
+      }
       return { error: null, needsConfirmation: !data.session };
     } catch (err) {
       return { error: formatAuthError(err), needsConfirmation: false };
@@ -144,13 +189,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut: AuthContextValue["signOut"] = useCallback(async () => {
-    await supabase.auth.signOut().catch(() => {});
+    await neon.auth.signOut().catch(() => {});
   }, []);
 
   const resetPassword: AuthContextValue["resetPassword"] = useCallback(async (email) => {
     if (envIssues.current.length > 0) return `Missing env vars: ${envIssues.current.join(", ")}`;
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error } = await neon.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       return error ? formatAuthError(error) : null;
@@ -159,10 +204,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const updatePassword: AuthContextValue["updatePassword"] = useCallback(async (password) => {
+  const updatePassword: AuthContextValue["updatePassword"] = useCallback(async (password, options) => {
     if (envIssues.current.length > 0) return `Missing env vars: ${envIssues.current.join(", ")}`;
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const betterAuth = (neon.auth as unknown as {
+        getBetterAuthInstance?: () => {
+          resetPassword?: (args: { newPassword: string; token?: string }) => Promise<{ error?: { message?: string } | null }>;
+          changePassword?: (args: { newPassword: string; currentPassword: string; revokeOtherSessions?: boolean }) => Promise<{ error?: { message?: string } | null }>;
+        };
+      }).getBetterAuthInstance?.();
+
+      if (options?.token && betterAuth?.resetPassword) {
+        const result = await betterAuth.resetPassword({
+          newPassword: password,
+          token: options.token,
+        });
+        return result?.error ? formatAuthError(result.error) : null;
+      }
+
+      if (options?.currentPassword && betterAuth?.changePassword) {
+        const result = await betterAuth.changePassword({
+          newPassword: password,
+          currentPassword: options.currentPassword,
+        });
+        return result?.error ? formatAuthError(result.error) : null;
+      }
+
+      const { error } = await neon.auth.updateUser({ password });
       return error ? formatAuthError(error) : null;
     } catch (err) {
       return formatAuthError(err);

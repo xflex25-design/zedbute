@@ -1,31 +1,22 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
+import { getEnvVar } from "../runtimeEnv";
 
-/**
- * Generate PKCE code_verifier (43-128 chars, url-safe).
- */
 export function generateCodeVerifier(): string {
   return crypto.randomBytes(48).toString("base64url");
 }
 
-/**
- * Generate S256 code_challenge from code_verifier.
- */
 export function generateCodeChallenge(verifier: string): string {
   return crypto.createHash("sha256").update(verifier).digest("base64url");
 }
 
-// In-memory or fallback secret for AES-256 token encryption
-let cachedKey: Buffer | null = null;
 function getEncryptionKey(): Buffer {
-  if (cachedKey) return cachedKey;
-  const rawSecret = process.env.ONCE_TOKEN_ENCRYPTION_KEY || process.env.STRIPE_SECRET_KEY || "zedbute-once-partner-token-key-2026";
-  cachedKey = crypto.createHash("sha256").update(rawSecret).digest();
-  return cachedKey;
+  const rawSecret =
+    getEnvVar("ONCE_TOKEN_ENCRYPTION_KEY") ||
+    getEnvVar("STRIPE_SECRET_KEY") ||
+    "zedbute-once-partner-token-key-2026";
+  return crypto.createHash("sha256").update(rawSecret).digest();
 }
 
-/**
- * Encrypt access or refresh tokens using AES-256-GCM.
- */
 export function encryptToken(token: string): string {
   if (!token) return "";
   const iv = crypto.randomBytes(12);
@@ -36,9 +27,6 @@ export function encryptToken(token: string): string {
   return `${iv.toString("hex")}:${authTag.toString("hex")}:${encrypted}`;
 }
 
-/**
- * Decrypt tokens using AES-256-GCM.
- */
 export function decryptToken(encryptedPayload: string): string {
   if (!encryptedPayload) return "";
   try {
@@ -58,12 +46,6 @@ export function decryptToken(encryptedPayload: string): string {
   }
 }
 
-/**
- * Verify ONCE webhook signature:
- * Header: `x-once-signature: sha256=<hex>`
- * Computes HMAC-SHA256 over the exact raw request body using the endpoint's signing secret.
- * Uses timingSafeEqual to prevent timing side-channel leaks.
- */
 export function verifyWebhookSignature(
   rawBody: Buffer | string,
   signatureHeader: string | undefined,
@@ -103,9 +85,6 @@ export function verifyWebhookSignature(
   return crypto.timingSafeEqual(sigBuf, calcBuf);
 }
 
-/**
- * Compute deterministic SHA-256 digest of a raw payload for idempotent deduplication.
- */
 export function computePayloadDigest(rawBody: Buffer | string): string {
   const buf = typeof rawBody === "string" ? Buffer.from(rawBody, "utf8") : rawBody;
   return crypto.createHash("sha256").update(buf).digest("hex");

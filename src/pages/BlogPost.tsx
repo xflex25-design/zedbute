@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useParams, Navigate } from "react-router-dom";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { useSEO } from "@/hooks/useSEO";
 import { getPostBySlug } from "@/data/blogPosts";
 import { Calendar, User, ArrowLeft } from "lucide-react";
@@ -19,8 +19,8 @@ const BlogPost = () => {
   });
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => setUser(session?.user ?? null));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
+    neon.auth.getSession().then(({ data: { session } }) => setUser(session?.user ?? null));
+    const { data: sub } = neon.auth.onAuthStateChange((_e, s) => setUser(s?.user ?? null));
     return () => sub.subscription.unsubscribe();
   }, []);
 

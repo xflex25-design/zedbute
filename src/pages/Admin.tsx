@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import emailjs from "@emailjs/browser";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,13 +47,13 @@ const Admin = () => {
   }, []);
   useEffect(() => {
     const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
       setUser(session.user);
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
+      const { data: roles } = await neon.from("user_roles").select("role").eq("user_id", session.user.id);
       const admin = !!roles?.some((r) => r.role === "admin");
       setIsAdmin(admin);
       if (admin) await loadReleases();
@@ -62,13 +62,13 @@ const Admin = () => {
   }, [navigate]);
 
   const loadReleases = async () => {
-    const { data: rels } = await supabase
+    const { data: rels } = await neon
       .from("music_releases")
       .select("*")
       .order("created_at", { ascending: false });
     if (!rels) return;
     const userIds = [...new Set(rels.map((r) => r.user_id))];
-    const { data: profs } = await supabase.from("profiles").select("id,email,full_name,artist_name").in("id", userIds);
+    const { data: profs } = await neon.from("profiles").select("id,email,full_name,artist_name").in("id", userIds);
     const profMap = new Map((profs || []).map((p) => [p.id, p]));
     const merged = rels.map((r: any) => ({
       ...r,
@@ -88,7 +88,7 @@ const Admin = () => {
         updates.status = "distributed";
         updates.distributed_at = new Date().toISOString();
       }
-      const { error } = await supabase.from("music_releases").update(updates).eq("id", release.id);
+      const { error } = await neon.from("music_releases").update(updates).eq("id", release.id);
       if (error) throw error;
 
       // Auto email on 100%, only once
@@ -102,7 +102,7 @@ const Admin = () => {
               to_name: release.profile_name || release.artist_name,
               message: COMPLETION_MESSAGE,
             });
-            await supabase
+            await neon
               .from("music_releases")
               .update({ completion_email_sent_at: new Date().toISOString() })
               .eq("id", release.id);
@@ -161,6 +161,12 @@ const Admin = () => {
           <div className="flex flex-wrap gap-2">
             <Button variant="default" onClick={() => navigate("/admin/distribution-engine")} className="gap-1.5">
               <Radio className="h-4 w-4" /> ONCE Distribution Engine
+            </Button>
+            <Button variant="outline" onClick={() => navigate("/admin/payouts")}>
+              Manage Payouts
+            </Button>
+            <Button variant="outline" onClick={() => navigate("/admin/premium")}>
+              Premium Subs
             </Button>
             <Button variant="outline" onClick={() => navigate("/admin/spotify-claims")}>
               Spotify Claims

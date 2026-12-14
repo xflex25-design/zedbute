@@ -7,6 +7,7 @@
  * - Per-transaction locked historical exchange-rate snapshots
  */
 
+import { getEnvVar } from "../runtimeEnv";
 import { onceStore } from "./store";
 import type {
   ExchangeRateResolution,
@@ -21,7 +22,7 @@ const FREECURRENCY_API_URL =
   "https://api.freecurrencyapi.com/v1/latest?base_currency=ZMW&currencies=USD";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 export const LENCO_PROCESSING_FEE_RATE = 0.025; // 2.5% Lenco fee
-export const ZEDBUTE_SINGLE_PRICE_ZMW = 70;
+export const ZEDBUTE_SINGLE_PRICE_ZMW = 24;
 
 let memoryCache: ExchangeRateSnapshot | null = null;
 let lastFetchTimestamp = 0;
@@ -155,7 +156,7 @@ export async function getZmwUsdExchangeRate(
   }
 
   // 3. Call Freecurrencyapi with strict server-side FREECURRENCY_API_KEY
-  const apiKey = process.env.FREECURRENCY_API_KEY?.trim();
+  const apiKey = getEnvVar("FREECURRENCY_API_KEY");
   if (!apiKey) {
     return resolveStaleFallback(
       "FREECURRENCY_API_KEY is not configured on the server. No silent fallback rate is assumed."

@@ -17,11 +17,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { supabase } from "@/integrations/supabase/client";
+import { neon, type AuthUser } from "@/integrations/neon/client";
+import { callAuthenticatedApi } from "@/lib/r2Upload";
 import { toast } from "@/hooks/use-toast";
 import { onceApi } from "@/services/onceApi";
 
-import type { User } from "@supabase/supabase-js";
 import emailjs from "@emailjs/browser";
 
 const LENCO_PUBLIC_KEY = import.meta.env.VITE_LENCO_PUBLIC_KEY;
@@ -53,7 +53,7 @@ const defaultAmounts: Record<string, number> = {
   promotion: 20,
   ep: 200,
   album: 500,
-  release: 70,
+  release: 24,
   verification: 260,
   premium: 170,
 };
@@ -76,7 +76,7 @@ export default function Payment() {
   const paymentLabel =
     paymentMethodLabels[paymentType] || "Single Upload";
 
-  const defaultAmount = defaultAmounts[paymentType] || 50;
+  const defaultAmount = defaultAmounts[paymentType] || 24;
   const parsedAmount = amountParam ? Number(amountParam) : defaultAmount;
   const paymentAmount =
     paymentType === "release"
@@ -85,7 +85,7 @@ export default function Payment() {
         ? parsedAmount
         : defaultAmount;
 
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [phoneNumber, setPhoneNumber] = useState("");
 
@@ -156,7 +156,7 @@ export default function Payment() {
     try {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await neon.auth.getSession();
 
       if (!session?.user) {
         navigate("/auth");
@@ -165,7 +165,7 @@ export default function Payment() {
 
       setUser(session.user);
 
-      const { data, error } = await supabase
+      const { data, error } = await neon
         .from("profiles")
         .select("*")
         .eq("id", session.user.id)
@@ -201,7 +201,7 @@ export default function Payment() {
   ) {
     if (!user) return;
 
-    const { error } = await supabase
+    const { error } = await neon
       .from("release_payments")
       .insert({
         user_id: user.id,
@@ -222,7 +222,23 @@ export default function Payment() {
   async function updateReleaseStatus() {
     if (!releaseId || !user) return;
 
-    const { error } = await supabase
+    try {
+      await callAuthenticatedApi("/api/releases/mark-pending", { releaseId });
+      return;
+    } catch (apiErr: any) {
+      const status = Number(apiErr?.status || 0);
+      const msg = String(apiErr?.message || "");
+      const isRouteUnavailable =
+        status === 0 ||
+        status === 503 ||
+        (status === 404 && msg.toLowerCase().includes("api route not found"));
+      if (!isRouteUnavailable && status >= 400 && status < 500) {
+        console.error("Failed to update release status to pending:", apiErr);
+        throw apiErr;
+      }
+    }
+
+    const { error } = await neon
       .from("music_releases")
       .update({
         status: "pending",
@@ -238,7 +254,7 @@ export default function Payment() {
 
   async function savePromotionPayment(transactionId: string, status: "verified" | "pending") {
     if (!user || !promotionId) return;
-    const { error } = await supabase.from("promotion_payments").insert({
+    const { error } = await neon.from("promotion_payments").insert({
       promotion_id: promotionId,
       user_id: user.id,
       amount: 20,
@@ -250,7 +266,7 @@ export default function Payment() {
     });
     if (error) throw error;
     if (status === "verified") {
-      await supabase.from("promotions").update({ status: "active", start_date: new Date().toISOString().split("T")[0], end_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0] }).eq("id", promotionId);
+      await neon.from("promotions").update({ status: "active", start_date: new Date().toISOString().split("T")[0], end_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0] }).eq("id", promotionId);
     }
   }
 
@@ -299,7 +315,7 @@ export default function Payment() {
       if (paymentType === "premium") {
         if (user) {
           const plan = searchParams.get("plan") === "yearly" ? "yearly" : "monthly";
-          const { error: premiumError } = await (supabase as any)
+          const { error: premiumError } = await neon
             .from("premium_subscriptions")
             .insert({
               user_id: user.id,
@@ -366,7 +382,7 @@ export default function Payment() {
         releaseId
       ) {
         try {
-          const { data: release } = await supabase
+          const { data: release } = await neon
             .from("music_releases")
             .select("title")
             .eq("id", releaseId)
@@ -396,7 +412,7 @@ export default function Payment() {
         );
 
         if (verificationId) {
-          await supabase
+          await neon
             .from("artist_verifications")
             .update({ payment_status: "paid", payment_transaction_id: transactionId })
             .eq("id", verificationId);
@@ -412,13 +428,10 @@ export default function Payment() {
           const isSpotify = paymentType === "spotify-claim";
           const table = isSpotify ? "spotify_claims" : "boomplay_claims";
           const linkCol = isSpotify ? "spotify_link" : "boomplay_link";
-          const fnName = isSpotify
-            ? "send-spotify-claim-instructions"
-            : "send-boomplay-claim-instructions";
           const paymentStatus: "paid" | "pending" =
             status === "verified" ? "paid" : "pending";
 
-          const { data: claimRow, error: claimErr } = await (supabase as any)
+          const { data: claimRow, error: claimErr } = await (neon as any)
             .from(table)
             .select(`id, name, email, ${linkCol}`)
             .eq("id", claimId)
@@ -426,25 +439,25 @@ export default function Payment() {
             .single();
 
           if (!claimErr && claimRow) {
-            await (supabase as any)
+            await (neon as any)
               .from(table)
               .update({ payment_status: paymentStatus })
               .eq("id", claimId);
 
-            const { error: fnError } = await supabase.functions.invoke(fnName, {
-              body: {
+            try {
+              await callAuthenticatedApi("/api/emails/claim-instructions", {
+                platform: isSpotify ? "spotify" : "boomplay",
+                claim_id: claimId,
                 to_email: claimRow.email,
                 to_name: claimRow.name,
-                spotify_link: isSpotify ? claimRow.spotify_link : null,
-                boomplay_link: isSpotify ? null : claimRow.boomplay_link,
-              },
-            });
-
-            if (!fnError) {
-              await (supabase as any)
+                profile_link: isSpotify ? claimRow.spotify_link : claimRow.boomplay_link,
+              });
+              await (neon as any)
                 .from(table)
                 .update({ claim_status: "Instructions Sent" })
                 .eq("id", claimId);
+            } catch (emailErr) {
+              console.warn("[Claim] Failed to send instructions email:", emailErr);
             }
           }
         }
@@ -459,14 +472,16 @@ export default function Payment() {
           const paymentStatus: "paid" | "pending" =
             status === "verified" ? "paid" : "pending";
 
-          const { error: updErr } = await (supabase as any)
+          const { error: updErr } = await neon
             .from("playlist_submissions")
             .update({ payment_status: paymentStatus })
             .eq("payment_batch_id", batchId);
 
           if (!updErr) {
-            await supabase.functions.invoke("notify-playlist-submission", {
-              body: { batchId },
+            await callAuthenticatedApi("/api/emails/playlist-submission", {
+              batchId,
+            }).catch((err) => {
+              console.warn("[Playlist] Notification email failed:", err);
             });
           }
         }
@@ -489,26 +504,20 @@ export default function Payment() {
   }
 
   async function verifyLencoPayment(reference: string) {
-    console.info("[Lenco] verifying payment reference via Supabase", {
+    console.info("[Lenco] verifying payment reference via backend API", {
       reference,
-      function: "verify-lenco-payment",
+      endpoint: "/api/payments/verify-lenco",
     });
 
-    const { data, error } = await supabase.functions.invoke(
-      "verify-lenco-payment",
-      {
-        body: {
-          reference,
-          amount: paymentAmount,
-          currency: "ZMW",
-        },
-      },
-    );
-
-    if (error) {
-      console.error("[Lenco] Supabase verification failed", error);
-      throw error;
-    }
+    const data = await callAuthenticatedApi<{
+      status?: string;
+      message?: string;
+      data?: { status?: string; lencoReference?: string; reference?: string };
+    }>("/api/payments/verify-lenco", {
+      reference,
+      amount: paymentAmount,
+      currency: "ZMW",
+    });
 
     const status = String(data?.status ?? data?.data?.status ?? "").toLowerCase();
     console.info("[Lenco] verification response", {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
+import { callAuthenticatedApi } from "@/lib/r2Upload";
 import { Navbar } from "@/components/Navbar";
 import {
   Card,
@@ -57,12 +58,12 @@ const AdminPlaylistSubmissions = () => {
     const init = async () => {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
-      const { data: roles } = await supabase
+      const { data: roles } = await neon
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
@@ -75,7 +76,7 @@ const AdminPlaylistSubmissions = () => {
   }, [navigate]);
 
   async function loadSubs() {
-    const { data: rows } = await (supabase as any)
+    const { data: rows } = await (neon as any)
       .from("playlist_submissions")
       .select(
         "id, artist_id, playlist_id, song_title, artist_name, release_link, curator_message, payment_status, review_status, admin_notes, created_at"
@@ -93,11 +94,11 @@ const AdminPlaylistSubmissions = () => {
     const artistIds = [...new Set(list.map((s) => s.artist_id))];
 
     const [{ data: playlists }, { data: profiles }] = await Promise.all([
-      (supabase as any)
+      (neon as any)
         .from("playlists")
         .select("id, name")
         .in("id", playlistIds),
-      supabase
+      neon
         .from("profiles")
         .select("id, email, artist_name")
         .in("id", artistIds),
@@ -131,19 +132,25 @@ const AdminPlaylistSubmissions = () => {
 
     setActing(id);
     try {
-      const { error } = await (supabase as any)
+      const { error } = await (neon as any)
         .from("playlist_submissions")
         .update({ review_status: status, admin_notes: note || null })
         .eq("id", id);
 
       if (error) throw error;
 
-      const { error: fnError } = await supabase.functions.invoke(
-        "notify-playlist-status",
-        { body: { submissionId: id, status, notes: note } }
-      );
+      let notifyFailed = false;
+      try {
+        await callAuthenticatedApi("/api/emails/playlist-status", {
+          submissionId: id,
+          status,
+          notes: note,
+        });
+      } catch {
+        notifyFailed = true;
+      }
 
-      if (fnError) {
+      if (notifyFailed) {
         toast({
           title: "Status updated",
           description: "But the artist notification failed to send.",

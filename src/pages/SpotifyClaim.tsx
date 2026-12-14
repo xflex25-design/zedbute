@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import {
   Card,
@@ -81,21 +81,21 @@ const SpotifyClaim = () => {
     try {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
       setUser(session.user);
 
-      const { data: profileData } = await supabase
+      const { data: profileData } = await neon
         .from("profiles")
         .select("email, full_name, artist_name")
         .eq("id", session.user.id)
         .maybeSingle();
       setProfile(profileData);
 
-      const { data: claim } = await (supabase as any)
+      const { data: claim } = await (neon as any)
         .from("spotify_claims")
         .select("id, claim_status, payment_status, spotify_link, distributor, admin_notes")
         .eq("user_id", session.user.id)
@@ -161,7 +161,7 @@ const SpotifyClaim = () => {
     try {
       // Save the form first (unpaid), then send the user to pay — just like
       // the upload-release flow. Payment success marks it paid + sends email.
-      const { data: inserted, error: insertError } = await (supabase as any)
+      const { data: inserted, error: insertError } = await (neon as any)
         .from("spotify_claims")
         .insert({
           user_id: user.id,

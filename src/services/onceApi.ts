@@ -1,4 +1,5 @@
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
+import { uploadFileToR2 } from "@/lib/r2Upload";
 import { CLIENT_AUDIO_SPECS } from "@/lib/onceCatalog";
 import type {
   DistributionStoresResponse,
@@ -27,7 +28,7 @@ import type {
 const API_BASE = "/api/once";
 
 async function getAccessToken(): Promise<string> {
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { session } } = await neon.auth.getSession();
   const accessToken = session?.access_token;
   if (!accessToken) {
     throw new Error("Please sign in to continue.");
@@ -285,44 +286,41 @@ export const onceApi = {
         verified: Boolean(completed.fileUrl),
       };
     } catch (err: any) {
-      // Only fall back to Zedbute Supabase storage if server reports ONCE token is not yet configured (412)
-      if (err?.code !== "once_token_missing" && err?.status !== 412) {
-        throw err;
+      // Fall back to Zedbute Cloudflare R2 storage on 402, 412, token missing, or backend errors
+      console.warn("[Upload] ONCE direct upload failed, falling back to Zedbute R2 storage staging:", err?.message || err);
+    }
+
+    // Fallback to Zedbute Cloudflare R2 Storage (for manual K70 releases or staging drafts before ONCE token connection)
+    const folder = type === "coverArt" ? "cover-art" : "audio-files";
+    onProgress?.(15, `Uploading ${type === "coverArt" ? "artwork" : "audio"} to Zedbute storage...`);
+
+    const uploaded = await uploadFileToR2(
+      {
+        folder,
+        file,
+        contentType: file.type || undefined,
+      },
+      (pct) => {
+        onProgress?.(
+          pct,
+          pct >= 100
+            ? "Upload verified & saved"
+            : `Uploading ${type === "coverArt" ? "artwork" : "audio"} to Zedbute storage...`
+        );
       }
+    );
+
+    if (!uploaded.publicUrl) {
+      throw new Error("Upload completed without a retrievable storage URL.");
     }
 
-    // Fallback to Zedbute Supabase Storage (for manual K70 releases or staging drafts before ONCE token connection)
-    const bucket = type === "coverArt" ? "cover-art" : "audio-files";
-    const safeExt = (file.name.split(".").pop() || (type === "coverArt" ? "jpg" : "wav")).toLowerCase();
-    const storagePath = `${userId}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${safeExt}`;
-
-    let simulatedPct = 15;
-    onProgress?.(simulatedPct, `Uploading ${type === "coverArt" ? "artwork" : "audio"} to Zedbute storage...`);
-    const timer = window.setInterval(() => {
-      simulatedPct = Math.min(88, simulatedPct + 9);
-      onProgress?.(simulatedPct, `Uploading ${type === "coverArt" ? "artwork" : "audio"} to Zedbute storage...`);
-    }, 350);
-
-    try {
-      const { error: uploadError } = await supabase.storage
-        .from(bucket)
-        .upload(storagePath, file, { upsert: false, contentType: file.type || undefined });
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl(storagePath);
-      if (!publicUrl) throw new Error("Upload completed without a retrievable storage URL.");
-
-      onProgress?.(100, "Upload verified & saved");
-      return {
-        fileUrl: publicUrl,
-        fileName: file.name,
-        type,
-        target: "zedbute_storage",
-        verified: true,
-      };
-    } finally {
-      window.clearInterval(timer);
-    }
+    return {
+      fileUrl: uploaded.publicUrl,
+      fileName: file.name,
+      type,
+      target: "zedbute_storage",
+      verified: true,
+    };
   },
 
   // Drafts & Quotes
@@ -385,7 +383,7 @@ export const onceApi = {
 
   async listReleases(userId?: string): Promise<OnceDistributionReleaseRecord[]> {
     const query = userId ? `?userId=${encodeURIComponent(userId)}` : "";
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await neon.auth.getSession();
     if (session?.access_token) {
       return fetchAuthJson<OnceDistributionReleaseRecord[]>(`${API_BASE}/releases${query}`);
     }
@@ -393,7 +391,7 @@ export const onceApi = {
   },
 
   async getRelease(id: string): Promise<OnceDistributionReleaseRecord> {
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await neon.auth.getSession();
     if (session?.access_token) {
       return fetchAuthJson<OnceDistributionReleaseRecord>(`${API_BASE}/releases/${encodeURIComponent(id)}`);
     }

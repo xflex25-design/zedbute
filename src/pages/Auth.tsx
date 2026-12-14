@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,14 +45,32 @@ const Auth = () => {
   const [authError, setAuthError] = useState<string | null>(null);
   const [resetStep, setResetStep] = useState<ResetStep>("idle");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectParam = searchParams.get("redirect");
+  const safeRedirect = redirectParam && redirectParam.startsWith("/") ? redirectParam : null;
   const { toast } = useToast();
   const { user, loading: authLoading, signIn, signUp, resetPassword } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && user) {
-      navigate("/dashboard");
-    }
-  }, [user, authLoading, navigate]);
+    if (authLoading || !user) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: roles } = await neon
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id);
+        if (cancelled) return;
+        const isAdmin = Boolean(roles?.some((r: { role?: string }) => r.role === "admin"));
+        navigate(safeRedirect || (isAdmin ? "/admin" : "/dashboard"));
+      } catch {
+        if (!cancelled) navigate(safeRedirect || "/dashboard");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, authLoading, navigate, safeRedirect]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,7 +90,20 @@ const Auth = () => {
           });
         } else {
           toast({ title: "Welcome back!", description: "You've successfully logged in." });
-          navigate("/dashboard");
+          let isAdmin = false;
+          try {
+            const { data: { session } } = await neon.auth.getSession();
+            if (session?.user?.id) {
+              const { data: roles } = await neon
+                .from("user_roles")
+                .select("role")
+                .eq("user_id", session.user.id);
+              isAdmin = Boolean(roles?.some((r: { role?: string }) => r.role === "admin"));
+            }
+          } catch {
+            isAdmin = false;
+          }
+          navigate(safeRedirect || (isAdmin ? "/admin" : "/dashboard"));
         }
       } else {
         if (!agreeToTerms) {
@@ -107,7 +138,7 @@ const Auth = () => {
               : "You're logged in! Welcome to ZedBute.",
           });
           if (!needsConfirmation) {
-            navigate("/dashboard");
+            navigate(safeRedirect || "/dashboard");
           } else {
             setEmail(signupEmail);
             setIsLogin(true);
@@ -153,23 +184,50 @@ const Auth = () => {
           description: "Check your inbox for a password reset link.",
         });
       }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to send recovery email.";
+      setAuthError(msg);
+      toast({ title: "Error", description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
     }
   };
 
   const handleGoogleLogin = async () => {
+    setAuthError(null);
     setGoogleLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const targetUrl = safeRedirect
+        ? `${window.location.origin}${safeRedirect}`
+        : `${window.location.origin}/dashboard`;
+      const res = await neon.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/dashboard`,
+          redirectTo: targetUrl,
         },
       });
-      if (error) {
-        toast({ title: "Google login failed", description: error.message, variant: "destructive" });
+      if (res?.error) {
+        const raw = res.error.message || "Google sign-in failed.";
+        const friendly = raw.toLowerCase().includes("oauth url") || raw.toLowerCase().includes("origin") || raw.toLowerCase().includes("callback")
+          ? `Google sign-in is blocked for ${window.location.origin}. Add this URL to Neon Console → Auth → Domains and enable the Google provider.`
+          : raw;
+        setAuthError(friendly);
+        toast({ title: "Google login failed", description: friendly, variant: "destructive" });
+      } else {
+        toast({ title: "Google login initiated", description: "Redirecting to Google..." });
+        setTimeout(() => {
+          window.location.href = `${window.location.origin}/dashboard`;
+        }, 1000);
       }
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : "Google sign-in failed.";
+      const lower = raw.toLowerCase();
+      const friendly =
+        lower.includes("failed to get oauth url") || lower.includes("origin") || lower.includes("callback")
+          ? `Google sign-in is blocked for ${window.location.origin}. Add this URL to Neon Console → Auth → Domains and enable the Google provider.`
+          : raw;
+      setAuthError(friendly);
+      toast({ title: "Google login failed", description: friendly, variant: "destructive" });
     } finally {
       setGoogleLoading(false);
     }

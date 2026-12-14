@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { onceApi } from "@/services/onceApi";
+import { submitMusicRelease } from "@/services/releaseSubmission";
 import { StoreSelector } from "@/components/once/StoreSelector";
 import { MetadataValidationBanner } from "@/components/once/MetadataValidationBanner";
 import {
@@ -172,7 +173,7 @@ function createInitialFormState(): WizardFormState {
     coverArtFileUrl: "",
     coverArtFileName: "",
     distributionStoreIds: [1, 9, 13, 319, 321, 334, 17, 14],
-    distributionMode: "once_api",
+    distributionMode: "manual_k70",
     rightsConfirmed: false,
     submissionConfirmed: false,
   };
@@ -257,7 +258,7 @@ export default function UploadRelease() {
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   // Validation, Quote, Submission & Status tracking
-  const [manualPriceZmw, setManualPriceZmw] = useState(70);
+  const [manualPriceZmw, setManualPriceZmw] = useState(24);
   const [metadataRules, setMetadataRules] = useState<{
     markdown: string;
     source?: "live" | "cached_spec";
@@ -318,16 +319,29 @@ export default function UploadRelease() {
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (!authUser) {
-        navigate("/auth");
-        return;
-      }
-      if (!mounted) return;
-      setUser(authUser);
-      setAuthChecked(true);
+      try {
+        const { data } = await neon.auth.getUser();
+        if (!mounted) return;
+        const authUser = data?.user ?? null;
+        setUser(authUser);
+        setAuthChecked(true);
 
-      // Load dynamic K70 manual pricing from engine settings
+        if (authUser) {
+          // Load unfinished drafts
+          onceApi
+            .listDrafts()
+            .then((list) => {
+              if (mounted) setUnfinishedDrafts(list || []);
+            })
+            .catch(() => {});
+        }
+      } catch {
+        if (!mounted) return;
+        setUser(null);
+        setAuthChecked(true);
+      }
+
+      // Load dynamic K24 manual pricing from engine settings
       onceApi
         .getAdminSettings()
         .then((s) => {
@@ -346,19 +360,11 @@ export default function UploadRelease() {
           }
         })
         .catch(() => {});
-
-      // Load unfinished drafts
-      onceApi
-        .listDrafts()
-        .then((list) => {
-          if (mounted) setUnfinishedDrafts(list || []);
-        })
-        .catch(() => {});
     })();
     return () => {
       mounted = false;
     };
-  }, [navigate]);
+  }, []);
 
   // -------------------------------------------------------------
   // Hydrate from ?id= (edit existing release), ?draftId=, or localStorage
@@ -371,7 +377,7 @@ export default function UploadRelease() {
     };
 
     if (meta.wizardState?.form) {
-      setForm((prev) => ({ ...prev, ...meta.wizardState!.form }));
+      setForm((prev) => ({ ...prev, ...meta.wizardState!.form, distributionMode: "manual_k70" }));
       if (meta.wizardState.form.coverArtFileUrl) {
         setCoverPreview(meta.wizardState.form.coverArtFileUrl);
       }
@@ -439,17 +445,21 @@ export default function UploadRelease() {
   }, []);
 
   useEffect(() => {
-    if (!authChecked || !user) return;
+    if (!authChecked) return;
 
     const releaseId = searchParams.get("id");
     const draftId = searchParams.get("draftId");
 
     if (releaseId) {
+      if (!user) {
+        navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
       setIsEditMode(true);
       setEditingReleaseId(releaseId);
       setIsLoadingRelease(true);
       (async () => {
-        const { data, error } = await supabase
+        const { data, error } = await neon
           .from("music_releases")
           .select("*")
           .eq("id", releaseId)
@@ -495,7 +505,7 @@ export default function UploadRelease() {
         setCoverPreview(data.cover_art_url || null);
 
         if (data.release_type && data.release_type !== "single") {
-          const { data: trackRows } = await supabase
+          const { data: trackRows } = await neon
             .from("release_tracks")
             .select("*")
             .eq("release_id", releaseId)
@@ -533,6 +543,10 @@ export default function UploadRelease() {
     }
 
     if (draftId) {
+      if (!user) {
+        navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+        return;
+      }
       setIsLoadingRelease(true);
       onceApi
         .getDraft(draftId)
@@ -553,8 +567,8 @@ export default function UploadRelease() {
       const savedRaw = localStorage.getItem(LOCAL_DRAFT_STORAGE_KEY);
       if (savedRaw) {
         const parsed = JSON.parse(savedRaw);
-        if (parsed?.userId === user.id && parsed?.form) {
-          setForm((prev) => ({ ...prev, ...parsed.form }));
+        if ((!user || parsed?.userId === user.id || parsed?.userId === "guest" || !parsed?.userId) && parsed?.form) {
+          setForm((prev) => ({ ...prev, ...parsed.form, distributionMode: "manual_k70" }));
           if (parsed.form.coverArtFileUrl) setCoverPreview(parsed.form.coverArtFileUrl);
           if (Array.isArray(parsed.tracks) && parsed.tracks.length > 0) {
             setTracks(parsed.tracks.map((t: WizardTrackState) => ({ ...t, uploading: false })));
@@ -677,13 +691,13 @@ export default function UploadRelease() {
   // -------------------------------------------------------------
   const saveDraftNow = useCallback(
     async (silent = true) => {
-      if (!user || isEditMode || submittedResult) return;
+      if (isEditMode || submittedResult) return;
 
       try {
         localStorage.setItem(
           LOCAL_DRAFT_STORAGE_KEY,
           JSON.stringify({
-            userId: user.id,
+            userId: user?.id || "guest",
             localDraftId,
             onceDraftId,
             currentStep,
@@ -694,6 +708,8 @@ export default function UploadRelease() {
       } catch {
         // ignore storage quota errors
       }
+
+      if (!user) return;
 
       // Only hit backend once the artist has entered at least a title or artist name
       if (!form.title.trim() && !form.primaryArtistName.trim() && !form.coverArtFileUrl && !tracks[0]?.audioFileUrl) {
@@ -771,7 +787,15 @@ export default function UploadRelease() {
   // -------------------------------------------------------------
   const handleCoverFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in or create an account to upload your artwork and music tracks.",
+      });
+      navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
     setCoverError(null);
     setCoverValidating(true);
 
@@ -830,7 +854,15 @@ export default function UploadRelease() {
   // -------------------------------------------------------------
   const handleTrackAudioSelect = async (trackIdx: number, e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in or create an account to upload your track audio.",
+      });
+      navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
 
     setTracks((prev) =>
       prev.map((t, i) => (i === trackIdx ? { ...t, uploadError: undefined, uploading: true, uploadProgress: 5 } : t))
@@ -981,7 +1013,7 @@ export default function UploadRelease() {
         title: "Fix highlighted fields",
         description:
           firstStepIssue?.message ||
-          "Please resolve the highlighted ONCE metadata errors on this step before continuing.",
+          "Please resolve the highlighted metadata errors on this step before continuing.",
         variant: "destructive",
       });
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -993,10 +1025,17 @@ export default function UploadRelease() {
   };
 
   // -------------------------------------------------------------
-  // Final Submission Handlers (ONCE Automated vs Zedbute Manual K70 vs Edit Mode)
+  // Final Submission Handlers (Automated vs Zedbute Standard K24 vs Edit Mode)
   // -------------------------------------------------------------
   const handleFinalSubmit = async () => {
-    if (!user) return;
+    if (!user) {
+      toast({
+        title: "Account required",
+        description: "Please sign in or create an account to finalize and submit your release.",
+      });
+      navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+      return;
+    }
 
     if (coverUploading || tracks.some((t) => t.uploading)) {
       toast({ title: "Uploads still finishing", description: "Please wait until all uploads complete.", variant: "destructive" });
@@ -1037,34 +1076,31 @@ export default function UploadRelease() {
       // Edit Mode for existing music_releases record
       if (isEditMode && editingReleaseId) {
         const languageLabels = [CODE_TO_ZEDBUTE_LANGUAGE[form.languageCode] || "English"];
-        const { error: updErr } = await supabase
-          .from("music_releases")
-          .update({
-            title: form.title.trim(),
-            artist_name: form.primaryArtistName.trim(),
-            producer_name: form.producerName.trim(),
-            legal_name: form.defaultSongwriterName.trim(),
-            language: languageLabels,
-            genre: form.genre,
-            release_date: form.releaseDate,
-            cover_art_url: form.coverArtFileUrl || existingRelease?.cover_art_url,
-            audio_url: tracks[0]?.audioFileUrl || existingRelease?.audio_url,
-            rights_confirmed: form.rightsConfirmed,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", editingReleaseId)
-          .eq("user_id", user.id);
-
-        if (updErr) throw updErr;
-
-        if (tracks.length > 0 && form.releaseType !== "single") {
-          for (let i = 0; i < tracks.length; i++) {
-            const tr = tracks[i];
-            if (tr.id && !tr.id.startsWith("track_") && !tr.id.startsWith("draft_")) {
-              await supabase.from("release_tracks").update({ title: tr.title }).eq("id", tr.id);
-            }
-          }
-        }
+        await submitMusicRelease({
+          releaseId: editingReleaseId,
+          title: form.title.trim(),
+          artistName: form.primaryArtistName.trim(),
+          producerName: form.producerName.trim(),
+          legalName: form.defaultSongwriterName.trim(),
+          language: languageLabels,
+          releaseType: form.releaseType,
+          genre: form.genre,
+          releaseDate: form.releaseDate,
+          coverArtUrl: form.coverArtFileUrl || existingRelease?.cover_art_url,
+          audioUrl: tracks[0]?.audioFileUrl || existingRelease?.audio_url,
+          rightsConfirmed: form.rightsConfirmed,
+          tracks:
+            form.releaseType !== "single"
+              ? tracks.map((tr) => ({
+                  id: tr.id,
+                  title: tr.title.trim(),
+                  audioUrl: tr.audioFileUrl,
+                  durationSeconds: tr.audioMetadata?.durationSeconds
+                    ? Math.round(tr.audioMetadata.durationSeconds)
+                    : null,
+                }))
+              : undefined,
+        });
 
         toast({ title: "Release updated", description: "Your release changes have been saved." });
         navigate("/dashboard");
@@ -1081,45 +1117,32 @@ export default function UploadRelease() {
         return;
       }
 
-      // Preserved Zedbute Manual Distribution Workflow (K70 single / EP / Album pricing untouched)
+      // Preserved Zedbute Standard Distribution Workflow (K24 single / EP / Album pricing)
       if (form.distributionMode === "manual_k70") {
         const languageLabels = [CODE_TO_ZEDBUTE_LANGUAGE[form.languageCode] || "English"];
-        const { data: insertedRelease, error: insertErr } = await supabase
-          .from("music_releases")
-          .insert({
-            user_id: user.id,
-            title: form.title.trim(),
-            artist_name: form.primaryArtistName.trim(),
-            producer_name: form.producerName.trim(),
-            legal_name: form.defaultSongwriterName.trim(),
-            language: languageLabels,
-            release_type: form.releaseType,
-            genre: form.genre,
-            release_date: form.releaseDate,
-            cover_art_url: form.coverArtFileUrl,
-            audio_url: form.releaseType === "single" ? tracks[0]?.audioFileUrl : null,
-            rights_confirmed: true,
-            status: "unpaid",
-            upload_progress: 0,
-          })
-          .select("id")
-          .single();
-
-        if (insertErr) throw insertErr;
-
-        if (form.releaseType !== "single" && insertedRelease?.id) {
-          await supabase.from("release_tracks").insert(
-            tracks.map((tr, i) => ({
-              release_id: insertedRelease.id,
-              track_number: i + 1,
-              title: tr.title.trim(),
-              audio_url: tr.audioFileUrl,
-              duration_seconds: tr.audioMetadata?.durationSeconds
-                ? Math.round(tr.audioMetadata.durationSeconds)
-                : null,
-            }))
-          );
-        }
+        const insertedRelease = await submitMusicRelease({
+          title: form.title.trim(),
+          artistName: form.primaryArtistName.trim(),
+          producerName: form.producerName.trim(),
+          legalName: form.defaultSongwriterName.trim(),
+          language: languageLabels,
+          releaseType: form.releaseType,
+          genre: form.genre,
+          releaseDate: form.releaseDate,
+          coverArtUrl: form.coverArtFileUrl,
+          audioUrl: form.releaseType === "single" ? tracks[0]?.audioFileUrl : null,
+          rightsConfirmed: true,
+          tracks:
+            form.releaseType !== "single"
+              ? tracks.map((tr) => ({
+                  title: tr.title.trim(),
+                  audioUrl: tr.audioFileUrl,
+                  durationSeconds: tr.audioMetadata?.durationSeconds
+                    ? Math.round(tr.audioMetadata.durationSeconds)
+                    : null,
+                }))
+              : undefined,
+        });
 
         // Link draft record to music_releases as pending manual payment
         await onceApi.saveDraft({
@@ -1160,8 +1183,8 @@ export default function UploadRelease() {
         upc: res.upc,
       });
       toast({
-        title: "Submitted to ONCE Distribution Engine!",
-        description: `ONCE Release ID: ${res.onceReleaseId}`,
+        title: "Submitted to ZedBute Distribution Network!",
+        description: `Distribution ID: ${res.onceReleaseId}`,
       });
     } catch (err: any) {
       if (err?.status === 402 || err?.code === "balance_insufficient") {
@@ -1197,7 +1220,7 @@ export default function UploadRelease() {
             }
           : prev
       );
-      toast({ title: "Status synced", description: `Current ONCE status: ${liveStatus.aggregateStatus}` });
+      toast({ title: "Status synced", description: `Current status: ${liveStatus.aggregateStatus}` });
     } catch (err: any) {
       toast({ title: "Status sync error", description: err?.message, variant: "destructive" });
     } finally {
@@ -1255,7 +1278,7 @@ export default function UploadRelease() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-sm">
                 <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground">ONCE Release ID</p>
+                  <p className="text-xs text-muted-foreground">Distribution ID</p>
                   <p className="font-mono font-medium text-foreground break-all">
                     {submittedResult.onceReleaseId}
                   </p>
@@ -1324,6 +1347,23 @@ export default function UploadRelease() {
                   : "Complete the details below to submit your release for distribution."}
               </p>
             </div>
+
+            {!user && (
+              <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+                <div>
+                  <p className="font-semibold text-foreground">Drafting as guest</p>
+                  <p className="text-muted-foreground text-xs">Your release details are saved locally in this browser. Sign in or register to sync to your account and submit.</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
+                >
+                  Sign In
+                </Button>
+              </div>
+            )}
 
             <Card className="hover:translate-y-0 hover:shadow-card">
               <CardContent className="p-6 sm:p-8 space-y-8">
@@ -1880,10 +1920,10 @@ export default function UploadRelease() {
                       </div>
 
                       <div className="rounded-lg border border-dashed border-border p-6 text-center bg-muted/20">
-                        {coverPreview ? (
+                        {coverPreview || form.coverArtFileUrl ? (
                           <div className="space-y-3">
                             <img
-                              src={coverPreview}
+                              src={coverPreview || form.coverArtFileUrl}
                               alt="Cover art preview"
                               className="mx-auto w-44 h-44 object-cover rounded-lg border border-border"
                             />
@@ -2078,33 +2118,11 @@ export default function UploadRelease() {
                         <Separator />
                         <div className="space-y-3">
                           <Label className="text-sm font-semibold">Distribution Workflow *</Label>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <button
-                              type="button"
-                              onClick={() => setForm({ ...form, distributionMode: "once_api" })}
-                              className={`p-4 rounded-lg border text-left space-y-1.5 transition-colors ${
-                                form.distributionMode === "once_api"
-                                  ? "border-primary bg-primary/5"
-                                  : "border-border hover:bg-muted/40"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="font-medium text-sm">ONCE Automated API</span>
-                                <span className="text-xs font-medium text-primary">Automated</span>
-                              </div>
-                              <p className="text-xs text-muted-foreground">
-                                Direct submission to ONCE (1 credit human, 2 credits AI) with live tracking.
-                              </p>
-                            </button>
-
+                          <div className="grid grid-cols-1 gap-4">
                             <button
                               type="button"
                               onClick={() => setForm({ ...form, distributionMode: "manual_k70" })}
-                              className={`p-4 rounded-lg border text-left space-y-1.5 transition-colors ${
-                                form.distributionMode === "manual_k70"
-                                  ? "border-primary bg-primary/5"
-                                  : "border-border hover:bg-muted/40"
-                              }`}
+                              className="p-4 rounded-lg border text-left space-y-1.5 transition-colors border-primary bg-primary/5"
                             >
                               <div className="flex items-center justify-between">
                                 <span className="font-medium text-sm">Zedbute Standard (K{manualPriceZmw})</span>
@@ -2210,7 +2228,7 @@ export default function UploadRelease() {
                         ) : (
                           <p className="text-muted-foreground">
                             {quoteNotice ||
-                              "Human songs cost 1 ONCE credit ($1) and AI-detected tracks cost 2 credits ($2)."}
+                              "Standard credit rate applies for automated global store delivery."}
                           </p>
                         )}
                       </div>
@@ -2266,7 +2284,7 @@ export default function UploadRelease() {
                               </Label>
                               <p className="text-xs text-muted-foreground">
                                 {form.distributionMode === "once_api"
-                                  ? "Submitting dispatches this release to ONCE for store delivery."
+                                  ? "Submitting dispatches this release for automated global store delivery."
                                   : "Submitting saves this release and proceeds to Zedbute Mobile Money checkout."}
                               </p>
                             </div>

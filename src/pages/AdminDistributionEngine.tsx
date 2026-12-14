@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -93,7 +93,7 @@ export default function AdminDistributionEngine() {
   const [auditSearch, setAuditSearch] = useState("");
 
   // Form state for settings
-  const [singlePrice, setSinglePrice] = useState("70");
+  const [singlePrice, setSinglePrice] = useState("50");
   const [autoDistribute, setAutoDistribute] = useState(false);
   const [requireApproval, setRequireApproval] = useState(true);
 
@@ -123,7 +123,7 @@ export default function AdminDistributionEngine() {
       setAuditLogs(logs || []);
       if (engineSettings) {
         setSettings(engineSettings);
-        setSinglePrice(String(engineSettings.single_upload_price_zmw || 70));
+        setSinglePrice(String(engineSettings.single_upload_price_zmw || 24));
         setAutoDistribute(Boolean(engineSettings.auto_distribute_default));
         setRequireApproval(Boolean(engineSettings.require_admin_approval));
       }
@@ -136,12 +136,12 @@ export default function AdminDistributionEngine() {
 
   useEffect(() => {
     const checkAdminAndLoad = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
-      const { data: roles } = await supabase
+      const { data: roles } = await neon
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
@@ -160,7 +160,7 @@ export default function AdminDistributionEngine() {
     setSavingSettings(true);
     try {
       const updated = await onceApi.updateAdminSettings({
-        single_upload_price_zmw: Number(singlePrice) || 70,
+        single_upload_price_zmw: Number(singlePrice) || 24,
         auto_distribute_default: autoDistribute,
         require_admin_approval: requireApproval,
       });
@@ -453,7 +453,7 @@ export default function AdminDistributionEngine() {
                     Financial & Currency Ledger (ZMW / USD)
                   </CardTitle>
                   <CardDescription className="text-xs mt-0.5">
-                    Customer payments remain in Zambian Kwacha (ZMW) via Lenco (K70 single preserved). Each transaction locks its ZMW to USD rate for accounting, ONCE expenses, processing fees, and net profit without mutating ONCE credits.
+                    Customer payments remain in Zambian Kwacha (ZMW) via Lenco (K24 single preserved). Each transaction locks its ZMW to USD rate for accounting, ONCE expenses, processing fees, and net profit without mutating ONCE credits.
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -751,7 +751,7 @@ export default function AdminDistributionEngine() {
                 Distribution Engine Controls
               </CardTitle>
               <CardDescription className="text-xs">
-                Configure pricing and automation policies. Zedbute's K70 single upload fee is kept separate from ONCE credits.
+                Configure pricing and automation policies. Zedbute's K24 single upload fee is kept separate from ONCE credits.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
@@ -759,7 +759,7 @@ export default function AdminDistributionEngine() {
                 <div className="space-y-0.5">
                   <Label className="text-xs font-semibold">Single-Song Upload Price (ZMW)</Label>
                   <p className="text-[11px] text-muted-foreground">
-                    Zedbute distribution fee charged to artist (Standard: K70)
+                    Zedbute distribution fee charged to artist (Standard: K24)
                   </p>
                 </div>
                 <div className="w-24">

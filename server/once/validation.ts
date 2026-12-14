@@ -155,6 +155,8 @@ const GENERIC_ARTIST_PATTERNS = [
   /^lofi chill beats$/i,
   /^chill beats$/i,
   /^relaxing music$/i,
+  /^various(\s+(artists?|hits))?$/i,
+  /^unknown\s+artists?$/i,
 ];
 
 const PLACEHOLDER_TITLE_PATTERNS = [
@@ -166,7 +168,7 @@ const PLACEHOLDER_TITLE_PATTERNS = [
   /\.(wav|mp3|flac|aac|m4a|ogg|aiff|mp4)$/i,
 ];
 
-const UGC_RESTRICTED_LANGUAGES = new Set(["hi", "ur", "id", "vi", "pt", "pt-br", "tr"]);
+const UGC_RESTRICTED_LANGUAGES = new Set(["hi", "ur", "id", "vi", "pt", "pt-br", "tr", "yo"]);
 const UGC_STORE_IDS = new Set([307, 310]);
 
 // Regex for emojis, copyright (©), trademark (™). Note: ® and ℗ are allowed per ONCE docs!
@@ -433,7 +435,16 @@ export async function validateReleaseSubmission(params: {
   if (!primaryArtist) {
     addError("release.primary_artist_name", "required_field", "Enter your primary artist or band name.", true);
   } else {
-    if (GENERIC_ARTIST_PATTERNS.some((p) => p.test(primaryArtist))) {
+    const artistWithoutForbiddenSymbols = primaryArtist
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}©™]/gu, "")
+      .trim();
+    if (
+      GENERIC_ARTIST_PATTERNS.some(
+        (p) =>
+          p.test(primaryArtist) ||
+          (artistWithoutForbiddenSymbols ? p.test(artistWithoutForbiddenSymbols) : false)
+      )
+    ) {
       addError(
         "release.primary_artist_name",
         "generic_artist_name",
@@ -598,7 +609,7 @@ export async function validateReleaseSubmission(params: {
     addWarning(
       "release.upc",
       "upc_auto_assigned",
-      "ONCE automatically generates a fresh UPC barcode at distribution; custom UPCs are ignored."
+      "ZedBute automatically generates a fresh UPC barcode at distribution; custom UPCs are ignored."
     );
   }
 

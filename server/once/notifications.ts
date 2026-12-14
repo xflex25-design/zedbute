@@ -1,5 +1,5 @@
-import crypto from "crypto";
-import { getSupabaseAdmin } from "./supabaseAdmin";
+import crypto from "node:crypto";
+import { getNeonSql, isValidUuid } from "../neon";
 
 export type NotificationType =
   | "release_status"
@@ -18,13 +18,8 @@ export interface NotificationRecord {
   metadata?: Record<string, unknown>;
 }
 
-// In-memory fallback notification cache (for offline/testing resilience)
 const inMemoryNotifications: NotificationRecord[] = [];
 
-/**
- * Creates and persists a notification for an artist.
- * Attempts Supabase Admin first, falls back to internal memory store.
- */
 export async function sendNotification(params: {
   userId: string;
   title: string;
@@ -47,40 +42,43 @@ export async function sendNotification(params: {
     metadata: params.metadata,
   };
 
-  // Always keep in fallback memory cache
   inMemoryNotifications.unshift(record);
   if (inMemoryNotifications.length > 500) {
     inMemoryNotifications.pop();
   }
 
-  const client = getSupabaseAdmin();
-  if (client) {
+  const sql = getNeonSql();
+  if (sql && isValidUuid(record.user_id)) {
     try {
-      const { error } = await client.from("notifications").insert({
-        id: record.id,
-        user_id: record.user_id,
-        title: record.title,
-        message: record.message,
-        type: record.type,
-        is_read: false,
-        created_at: record.created_at,
-      });
-
-      if (error) {
-        console.warn("[Notifications] Failed inserting notification to Supabase:", error.message);
-      }
+      await sql`
+        INSERT INTO public.notifications (
+          id,
+          user_id,
+          title,
+          message,
+          type,
+          metadata,
+          is_read,
+          created_at
+        ) VALUES (
+          ${record.id}::uuid,
+          ${record.user_id}::uuid,
+          ${record.title},
+          ${record.message},
+          ${record.type},
+          ${JSON.stringify(record.metadata || {})}::jsonb,
+          FALSE,
+          ${record.created_at}
+        )
+      `;
     } catch (err) {
-      console.warn("[Notifications] Exception inserting notification to Supabase:", err);
+      console.warn("[Notifications] Failed inserting notification to Neon:", err);
     }
   }
 
   return record;
 }
 
-/**
- * Sends a notification alerting the artist about a release status update
- * (e.g. approved, rejected, live, under review).
- */
 export async function notifyReleaseStatusChange(params: {
   userId: string;
   releaseId?: string;
@@ -133,18 +131,16 @@ export async function notifyReleaseStatusChange(params: {
     message,
     type: "release_status",
     metadata: {
+      releaseId,
       release_id: releaseId,
       release_title: releaseTitle,
       status: normalized,
       reason,
+      storeNames,
     },
   });
 }
 
-/**
- * Sends a notification confirming an artist payment
- * (e.g. single upload K70, EP K200, Album K500, promotion K20, premium subscription).
- */
 export async function notifyPaymentConfirmation(params: {
   userId: string;
   transactionId: string;
@@ -178,8 +174,10 @@ export async function notifyPaymentConfirmation(params: {
     message,
     type: "payment_confirmation",
     metadata: {
+      transactionId,
       transaction_id: transactionId,
       payment_type: paymentType,
+      amount: amountZmw,
       amount_zmw: amountZmw,
       amount_usd: amountUsd,
       release_title: releaseTitle,
@@ -188,9 +186,6 @@ export async function notifyPaymentConfirmation(params: {
   });
 }
 
-/**
- * Sends a notification when a release is submitted to the ONCE distribution engine.
- */
 export async function notifyOnceSubmission(params: {
   userId: string;
   releaseTitle: string;
@@ -210,55 +205,47 @@ export async function notifyOnceSubmission(params: {
   });
 }
 
-/**
- * Retrieves notifications for a given user.
- */
 export async function getUserNotifications(userId: string): Promise<NotificationRecord[]> {
-  const client = getSupabaseAdmin();
-  if (client) {
+  const sql = getNeonSql();
+  if (sql && isValidUuid(userId)) {
     try {
-      const { data, error } = await client
-        .from("notifications")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (!error && Array.isArray(data) && data.length > 0) {
-        return data as NotificationRecord[];
+      const rows = await sql`
+        SELECT id, user_id, title, message, type, is_read, created_at, metadata
+        FROM public.notifications
+        WHERE user_id = ${userId}::uuid
+        ORDER BY created_at DESC
+        LIMIT 50
+      `;
+      if (rows.length > 0) {
+        return rows as NotificationRecord[];
       }
     } catch (err) {
-      console.warn("[Notifications] Failed reading notifications from Supabase:", err);
+      console.warn("[Notifications] Failed reading notifications from Neon:", err);
     }
   }
 
-  // Fallback to memory store
   return inMemoryNotifications.filter((n) => n.user_id === userId);
 }
 
-/**
- * Marks a notification as read.
- */
 export async function markNotificationRead(
   notificationId: string,
   userId: string
 ): Promise<boolean> {
-  // Update memory store
   const match = inMemoryNotifications.find((n) => n.id === notificationId && n.user_id === userId);
   if (match) {
     match.is_read = true;
   }
 
-  const client = getSupabaseAdmin();
-  if (client) {
+  const sql = getNeonSql();
+  if (sql && isValidUuid(notificationId) && isValidUuid(userId)) {
     try {
-      const { error } = await client
-        .from("notifications")
-        .update({ is_read: true })
-        .eq("id", notificationId)
-        .eq("user_id", userId);
-
-      return !error;
+      await sql`
+        UPDATE public.notifications
+        SET is_read = TRUE
+        WHERE id = ${notificationId}::uuid
+          AND user_id = ${userId}::uuid
+      `;
+      return true;
     } catch (err) {
       console.warn("[Notifications] Failed updating notification read status:", err);
       return false;
@@ -268,9 +255,6 @@ export async function markNotificationRead(
   return true;
 }
 
-/**
- * Marks all notifications for a user as read.
- */
 export async function markAllNotificationsRead(userId: string): Promise<boolean> {
   for (const n of inMemoryNotifications) {
     if (n.user_id === userId) {
@@ -278,15 +262,15 @@ export async function markAllNotificationsRead(userId: string): Promise<boolean>
     }
   }
 
-  const client = getSupabaseAdmin();
-  if (client) {
+  const sql = getNeonSql();
+  if (sql && isValidUuid(userId)) {
     try {
-      const { error } = await client
-        .from("notifications")
-        .update({ is_read: true })
-        .eq("user_id", userId);
-
-      return !error;
+      await sql`
+        UPDATE public.notifications
+        SET is_read = TRUE
+        WHERE user_id = ${userId}::uuid
+      `;
+      return true;
     } catch (err) {
       console.warn("[Notifications] Failed marking all notifications as read:", err);
       return false;

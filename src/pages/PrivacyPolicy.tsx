@@ -47,7 +47,7 @@ const PrivacyPolicy = () => (
       </Section>
 
       <Section title="Third-party services">
-        <p>We use a small number of trusted providers to operate ZedBute: Supabase (authentication and database), Vercel (hosting), Pesapal, Lenco and mobile money providers (payments), and Google (optional sign-in). These providers process data only as needed to deliver their service to us.</p>
+        <p>We use a small number of trusted providers to operate ZedBute: Neon (authentication and database), Cloudflare Pages and R2 (hosting and media storage), Pesapal, Lenco and mobile money providers (payments), and Google (optional sign-in). These providers process data only as needed to deliver their service to us.</p>
       </Section>
 
       <Section title="Cookies" >

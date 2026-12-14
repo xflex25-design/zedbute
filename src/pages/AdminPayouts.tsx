@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
+import { callAuthenticatedApi } from "@/lib/r2Upload";
 import { Navbar } from "@/components/Navbar";
 import {
   Card,
@@ -70,12 +71,12 @@ const AdminPayouts = () => {
     const init = async () => {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
-      const { data: roles } = await supabase
+      const { data: roles } = await neon
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
@@ -90,15 +91,39 @@ const AdminPayouts = () => {
 
   async function loadPayouts() {
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await neon
       .from("payout_requests")
-      .select("*, profiles(full_name, email)")
+      .select("*")
       .order("created_at", { ascending: false });
     if (error) {
       toast({ title: "Failed to load payouts", description: error.message, variant: "destructive" });
-    } else {
-      setPayouts((data as unknown as Payout[]) ?? []);
+      setLoading(false);
+      return;
     }
+
+    const rows = (data ?? []) as any[];
+    const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
+    let profileMap = new Map<string, { full_name: string | null; email: string }>();
+
+    if (userIds.length > 0) {
+      const { data: profilesData } = await neon
+        .from("profiles")
+        .select("id, full_name, email")
+        .in("id", userIds);
+      profileMap = new Map(
+        (profilesData ?? []).map((pr: any) => [
+          pr.id,
+          { full_name: pr.full_name ?? null, email: pr.email ?? "" },
+        ])
+      );
+    }
+
+    setPayouts(
+      rows.map((r) => ({
+        ...r,
+        profiles: profileMap.get(r.user_id) ?? null,
+      })) as Payout[]
+    );
     setLoading(false);
   }
 
@@ -110,10 +135,9 @@ const AdminPayouts = () => {
   async function markPaid(p: Payout) {
     setProcessing(p.id);
     try {
-      const { error } = await supabase.rpc("complete_payout_request", {
-        p_payout_request_id: p.id,
+      await callAuthenticatedApi("/api/admin/payouts/complete", {
+        payoutRequestId: p.id,
       });
-      if (error) throw error;
       toast({ title: "Marked as paid", description: `K${p.amount.toFixed(2)} sent to ${p.account_name}.` });
       await loadPayouts();
     } catch (err) {
@@ -133,11 +157,10 @@ const AdminPayouts = () => {
     }
     setProcessing(p.id);
     try {
-      const { error } = await supabase.rpc("complete_payout_request", {
-        p_payout_request_id: p.id,
-        p_rejection_reason: reason.trim(),
+      await callAuthenticatedApi("/api/admin/payouts/complete", {
+        payoutRequestId: p.id,
+        rejectionReason: reason.trim(),
       });
-      if (error) throw error;
       toast({ title: "Payout rejected", description: `${p.account_name}'s request was rejected.` });
       await loadPayouts();
     } catch (err) {
@@ -156,7 +179,7 @@ const AdminPayouts = () => {
     }
     setCrediting(true);
     try {
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile, error: profileError } = await neon
         .from("profiles")
         .select("id, full_name")
         .eq("email", creditEmail.trim().toLowerCase())
@@ -166,11 +189,10 @@ const AdminPayouts = () => {
         toast({ title: "Artist not found", description: "No user with that email.", variant: "destructive" });
         return;
       }
-      const { error } = await supabase.rpc("admin_credit_wallet", {
-        p_user_id: profile.id,
-        p_amount: parsed,
+      await callAuthenticatedApi("/api/admin/wallets/credit", {
+        userId: profile.id,
+        amount: parsed,
       });
-      if (error) throw error;
       toast({
         title: "Wallet credited",
         description: `Added K${parsed.toFixed(2)} to ${profile.full_name ?? creditEmail}.`,

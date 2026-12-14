@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSEO } from "@/hooks/useSEO";
 import { useToast } from "@/hooks/use-toast";
 import { PlatformLogos } from "@/components/PlatformLogos";
+import { resolvePublicShowcaseUrl } from "@/lib/r2Upload";
 import emailjs from "@emailjs/browser";
 
 const EMAILJS = {
@@ -21,9 +22,9 @@ const EMAILJS = {
   templateId: "template_h6m0hkf",
 };
 
-const SectionLabel = ({ index, children }: { index: string; children: React.ReactNode }) => (
+const SectionLabel = ({ index: _index, children }: { index?: string; children: React.ReactNode }) => (
   <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.25em] text-muted-foreground mb-4">
-    {index} — {children}
+    {children}
   </p>
 );
 
@@ -38,9 +39,9 @@ const faqs = [
 
 const homePlans = [
   {
-    label: "// // SINGLE",
-    price: "K50",
-    usd: "≈ $2.00",
+    label: "SINGLE",
+    price: "K24",
+    usd: "≈ $0.96",
     blurb: "One track, delivered worldwide.",
     cta: "CHOOSE SINGLE",
     path: "/upload-release",
@@ -49,7 +50,7 @@ const homePlans = [
     features: ["1 track per release", "150+ platforms", "Keep 100% of royalties", "Mobile money or card", "Live within ~2 weeks"],
   },
   {
-    label: "// // EP",
+    label: "EP",
     price: "K200",
     usd: "≈ $8.00",
     blurb: "Up to 7 tracks in one release.",
@@ -60,7 +61,7 @@ const homePlans = [
     features: ["Everything in Single", "Up to 7 tracks", "Keep 100% of royalties", "Mobile money or card", "Live within ~2 weeks"],
   },
   {
-    label: "// // ALBUM",
+    label: "ALBUM",
     price: "K500",
     usd: "≈ $20.00",
     blurb: "Your full project, everywhere.",
@@ -73,14 +74,14 @@ const homePlans = [
 ];
 
 const artists = [
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/IMG-20260609-WA0066(1).jpg", title: "MR GBP", artist: "Emcee zm" },
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/1780489640980.jpg", title: "You Are Holy", artist: "Elc. Zulu" },
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/IMG-20260604-WA0239.jpg", title: "Birthday to You", artist: "Bambiwamafruities" },
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/20260606_081535.jpg", title: "Baoyo", artist: "Ice Fam" },
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/Gioconda_(copia_del_Museo_del_Prado_restaurada).jpg", title: "Mona Lisa", artist: "Wizzo zm" },
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/1764965608368.jpg", title: "mpaka fye", artist: "Emi ft sensedanger" },
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/InShot_20260613_172906691.jpg", title: "You let me dawn", artist: "Lildney ft jea stones" },
-  { src: "https://focothurmwepjqbyrtnn.supabase.co/storage/v1/object/public/cover-art/IMG-20260613-WA0107.jpg", title: "Bars After Bars", artist: "Dope suvage" },
+  { src: resolvePublicShowcaseUrl("IMG-20260609-WA0066(1).jpg", "/artist-recording.jpg"), title: "MR GBP", artist: "Emcee zm" },
+  { src: resolvePublicShowcaseUrl("1780489640980.jpg", "/artist-keys.jpg"), title: "You Are Holy", artist: "Elc. Zulu" },
+  { src: resolvePublicShowcaseUrl("IMG-20260604-WA0239.jpg", "/artist-studio.jpg"), title: "Birthday to You", artist: "Bambiwamafruities" },
+  { src: resolvePublicShowcaseUrl("20260606_081535.jpg", "/artist-recording.jpg"), title: "Baoyo", artist: "Ice Fam" },
+  { src: resolvePublicShowcaseUrl("Gioconda_(copia_del_Museo_del_Prado_restaurada).jpg", "/artist-keys.jpg"), title: "Mona Lisa", artist: "Wizzo zm" },
+  { src: resolvePublicShowcaseUrl("1764965608368.jpg", "/artist-studio.jpg"), title: "mpaka fye", artist: "Emi ft sensedanger" },
+  { src: resolvePublicShowcaseUrl("InShot_20260613_172906691.jpg", "/artist-recording.jpg"), title: "You let me dawn", artist: "Lildney ft jea stones" },
+  { src: resolvePublicShowcaseUrl("IMG-20260613-WA0107.jpg", "/artist-keys.jpg"), title: "Bars After Bars", artist: "Dope suvage" },
 ];
 
 const Index = () => {
@@ -193,10 +194,20 @@ const Index = () => {
                   <Button
                     size="lg"
                     className="rounded-none px-9 py-6 text-base font-bold tracking-wider bg-white text-black hover:bg-white/95 shadow-xl transition-all duration-300 hover:scale-105"
-                    onClick={() => user ? navigate('/dashboard') : navigate('/auth')}
+                    onClick={() => navigate("/upload-release")}
                   >
-                    {user ? "Go to Dashboard" : "Start Distributing"}
+                    Start a Release
                   </Button>
+                  {user && (
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      onClick={() => navigate("/dashboard")}
+                      className="rounded-none px-9 py-6 text-base font-bold tracking-wider border-white/40 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-all duration-300"
+                    >
+                      Dashboard
+                    </Button>
+                  )}
                   <Button
                     size="lg"
                     variant="outline"
@@ -278,6 +289,13 @@ const Index = () => {
                       src={a.src}
                       alt={`${a.title} by ${a.artist} – distributed by ZedBute`}
                       loading="lazy"
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (!img.dataset.fallbackApplied) {
+                          img.dataset.fallbackApplied = "1";
+                          img.src = "/artist-recording.jpg";
+                        }
+                      }}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
@@ -335,7 +353,7 @@ const Index = () => {
                   </p>
                   <Button
                     data-testid={`${plan.testid}-cta`}
-                    onClick={() => navigate(user ? plan.path : "/auth")}
+                    onClick={() => navigate(plan.path)}
                     className={`mt-6 w-full h-12 rounded-none font-bold tracking-widest text-sm ${
                       plan.highlight
                         ? "bg-primary-foreground text-primary hover:bg-primary-foreground/90"
@@ -535,9 +553,9 @@ const Index = () => {
               size="lg"
               variant="default"
               className="rounded-none px-10 bg-background text-foreground border border-background hover:bg-background/90 shadow-lg"
-              onClick={() => navigate(user ? "/dashboard" : "/auth")}
+              onClick={() => navigate("/upload-release")}
             >
-              {user ? "Go to Dashboard" : "Get Started"}
+              Start a Release
             </Button>
           </div>
         </section>

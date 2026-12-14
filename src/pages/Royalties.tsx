@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { useToast } from "@/hooks/use-toast";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,12 +39,12 @@ const Royalties = () => {
 
   const fetchData = async (userId: string) => {
     const [{ data: royaltiesData }, { data: withdrawalsData }] = await Promise.all([
-      supabase
+      neon
         .from("royalty_records")
         .select("*")
         .eq("user_id", userId)
         .order("date_earned", { ascending: false }),
-      supabase
+      neon
         .from("withdrawal_requests")
         .select("*")
         .eq("user_id", userId)
@@ -56,7 +56,7 @@ const Royalties = () => {
 
   useEffect(() => {
     let ignore = false;
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    neon.auth.getSession().then(({ data: { session } }) => {
       if (ignore) return;
       if (session) {
         setUser(session.user);
@@ -67,7 +67,7 @@ const Royalties = () => {
         setLoading(false);
       }
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = neon.auth.onAuthStateChange((_event, session) => {
       if (ignore) return;
       if (session) {
         setUser(session.user);
@@ -83,7 +83,7 @@ const Royalties = () => {
   const handleWithdraw = async () => {
     if (!user || !withdrawAmount || parseFloat(withdrawAmount) <= 0) return;
     setSubmittingWithdraw(true);
-    const { error } = await supabase.from("withdrawal_requests").insert({
+    const { error } = await neon.from("withdrawal_requests").insert({
       user_id: user.id,
       amount: parseFloat(withdrawAmount),
       bank_name: withdrawBank,

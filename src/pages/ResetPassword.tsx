@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,30 +12,45 @@ import { Music2, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [resetToken, setResetToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [status, setStatus] = useState<"loading" | "ready" | "done" | "error">("loading");
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { updatePassword } = useAuth();
 
   useEffect(() => {
     let cancelled = false;
+    let formReady = false;
 
     const setup = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-
-      if (cancelled) return;
-
-      if (session) {
+      const urlToken = new URLSearchParams(window.location.search).get("token");
+      if (urlToken) {
+        if (cancelled) return;
+        formReady = true;
+        setResetToken(urlToken);
         setShowForm(true);
         setStatus("ready");
         return;
       }
 
-      const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      const { data: { session } } = await neon.auth.getSession();
+
+      if (cancelled) return;
+
+      if (session) {
+        formReady = true;
+        setShowForm(true);
+        setStatus("ready");
+        return;
+      }
+
+      const { data: { subscription } } = neon.auth.onAuthStateChange(
         (event, session) => {
           if (cancelled) return;
           if ((event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") && session) {
+            formReady = true;
             setShowForm(true);
             setStatus("ready");
           }
@@ -43,7 +59,7 @@ const ResetPassword = () => {
 
       setTimeout(() => {
         if (cancelled) return;
-        if (!session && !showForm) {
+        if (!session && !formReady) {
           setStatus("error");
         }
       }, 5000);
@@ -76,13 +92,16 @@ const ResetPassword = () => {
     }
 
     try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) {
-        toast({ title: "Error", description: error.message, variant: "destructive" });
+      const errorMsg = await updatePassword(
+        password,
+        resetToken ? { token: resetToken } : undefined
+      );
+      if (errorMsg) {
+        toast({ title: "Error", description: errorMsg, variant: "destructive" });
       } else {
         setStatus("done");
         toast({ title: "Password updated!", description: "You can now login with your new password." });
-        await supabase.auth.signOut();
+        await neon.auth.signOut().catch(() => {});
         setTimeout(() => navigate("/auth"), 2000);
       }
     } catch {

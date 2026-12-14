@@ -1,12 +1,28 @@
 import express from "express";
-import path from "path";
-import { fileURLToPath } from "url";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import multer from "multer";
+import cors from "cors";
 import { createServer as createViteServer } from "vite";
 import { onceRouter } from "./server/once/routes";
 import { onceWebhookHandler } from "./server/once/webhook";
+import { adminAuthRouter } from "./server/adminAuth";
+import { storageRouter } from "./server/storageRoutes";
+import { createAppRoutesRouter } from "./server/appRoutes";
+import { getAllowedOrigins } from "./server/runtimeEnv";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const uploadSingleFile = multer({
+  limits: { fileSize: 100 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+});
+
+const uploadChunkFile = multer({
+  limits: { fileSize: 10 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+});
 
 async function startServer() {
   const app = express();
@@ -14,6 +30,21 @@ async function startServer() {
   const port = Number(process.env.PORT) || 3000;
 
   app.set("trust proxy", 1);
+
+  app.use(
+    "/api",
+    cors({
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const allowed = getAllowedOrigins(origin);
+        if (allowed.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("CORS origin not allowed"));
+      },
+      credentials: true,
+    })
+  );
 
   // Capture raw body buffer on incoming requests for webhook HMAC signature verification
   app.use(
@@ -29,7 +60,19 @@ async function startServer() {
   // Public HTTPS ONCE Release Status Webhook Endpoint
   app.post("/api/webhooks/once", onceWebhookHandler);
 
-  // Mount ONCE Distribution Engine API endpoints
+  // Mount Admin Login Provisioning Bridge
+  app.use("/api/auth", adminAuthRouter);
+
+  // Mount Cloudflare R2 presigned upload routes
+  app.use("/api/storage", storageRouter);
+  app.use("/api/r2", storageRouter);
+
+  // Mount Lenco payment verification, claim/playlist Resend emails & transactional admin routes
+  app.use("/api", createAppRoutesRouter());
+
+  // Parse multipart uploads in Express before delegating to framework-agnostic ONCE EdgeRouter
+  app.post("/api/once/upload/file", uploadSingleFile.single("file"), onceRouter);
+  app.post("/api/once/upload/chunk", uploadChunkFile.single("chunk"), onceRouter);
   app.use("/api/once", onceRouter);
 
   // Return clean JSON errors for malformed request bodies on API endpoints

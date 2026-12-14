@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export const Navbar = () => {
       setIsAdmin(false);
       return;
     }
-    supabase
+    neon
       .from("user_roles")
       .select("role")
       .eq("user_id", user.id)
@@ -66,21 +66,18 @@ export const Navbar = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-2 shrink-0" onClick={closeMobile}>
-            <img src="/logo.png" alt="ZedBute logo" className="h-9 w-9 rounded-lg shrink-0" />
-            <span className="text-xl font-bold whitespace-nowrap tracking-tight text-foreground">
-              zed<span className="text-muted-foreground">B</span>ute
-            </span>
+            <img src="/logo.png" alt="ZedBute logo" className="h-10 w-auto object-contain shrink-0" />
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1">
             <Link to="/" className={linkClass(location.pathname === "/")}>Home</Link>
+            <Link to="/upload-release" className={linkClass(location.pathname === "/upload-release")}>Upload Release</Link>
             {user && (
               <>
                 <Link to="/dashboard" className={linkClass(location.pathname === "/dashboard")}>Dashboard</Link>
                 <Link to="/dashboard/analytics" className={linkClass(location.pathname === "/dashboard/analytics")}>Analytics</Link>
                 <Link to="/dashboard/royalties" className={linkClass(location.pathname === "/dashboard/royalties")}>Royalties</Link>
-                <Link to="/upload-release" className={linkClass(location.pathname === "/upload-release")}>Upload Release</Link>
                 <Link to="/verify" className={linkClass(location.pathname === "/verify")}>Get Verified</Link>
                 <Link to="/spotify-claim" className={linkClass(location.pathname === "/spotify-claim")}>Claim Spotify</Link>
                 <Link to="/boomplay-claim" className={linkClass(location.pathname === "/boomplay-claim")}>Claim Boomplay</Link>
@@ -88,6 +85,8 @@ export const Navbar = () => {
                 <Link to="/settings" className={linkClass(location.pathname === "/settings")}>Settings</Link>
                 {isAdmin && (
                   <>
+                    <Link to="/admin" className={linkClass(location.pathname === "/admin")}>Admin</Link>
+                    <Link to="/admin/distribution-engine" className={linkClass(location.pathname === "/admin/distribution-engine")}>Engine</Link>
                     <Link to="/admin/payouts" className={linkClass(location.pathname === "/admin/payouts")}>Manage Payouts</Link>
                     <Link to="/admin/premium" className={linkClass(location.pathname === "/admin/premium")}>Premium Subs</Link>
                   </>
@@ -103,7 +102,7 @@ export const Navbar = () => {
             ) : (
               <div className="flex gap-3">
                 <Button variant="ghost" size="sm" onClick={() => navigate('/auth')}>Login</Button>
-                <Button variant="hero" size="sm" className="rounded-full px-5" onClick={() => navigate('/auth')}>Get Started</Button>
+                <Button variant="hero" size="sm" className="rounded-full px-5" onClick={() => navigate('/upload-release')}>Start Release</Button>
               </div>
             )}
           </div>
@@ -136,12 +135,12 @@ export const Navbar = () => {
       >
         <div className="container mx-auto px-4 pb-4 space-y-1 border-t border-border pt-2">
           <Link to="/" className={mobileLinkClass(location.pathname === "/")} onClick={closeMobile}>Home</Link>
+          <Link to="/upload-release" className={mobileLinkClass(location.pathname === "/upload-release")} onClick={closeMobile}>Upload Release</Link>
           {user && (
             <>
               <Link to="/dashboard" className={mobileLinkClass(location.pathname === "/dashboard")} onClick={closeMobile}>Dashboard</Link>
               <Link to="/dashboard/analytics" className={mobileLinkClass(location.pathname === "/dashboard/analytics")} onClick={closeMobile}>Analytics</Link>
               <Link to="/dashboard/royalties" className={mobileLinkClass(location.pathname === "/dashboard/royalties")} onClick={closeMobile}>Royalties</Link>
-              <Link to="/upload-release" className={mobileLinkClass(location.pathname === "/upload-release")} onClick={closeMobile}>Upload Release</Link>
               <Link to="/verify" className={mobileLinkClass(location.pathname === "/verify")} onClick={closeMobile}>Get Verified</Link>
               <Link to="/spotify-claim" className={mobileLinkClass(location.pathname === "/spotify-claim")} onClick={closeMobile}>Claim Spotify</Link>
               <Link to="/boomplay-claim" className={mobileLinkClass(location.pathname === "/boomplay-claim")} onClick={closeMobile}>Claim Boomplay</Link>
@@ -149,6 +148,8 @@ export const Navbar = () => {
               <Link to="/settings" className={mobileLinkClass(location.pathname === "/settings")} onClick={closeMobile}>Settings</Link>
               {isAdmin && (
                 <>
+                  <Link to="/admin" className={mobileLinkClass(location.pathname === "/admin")} onClick={closeMobile}>Admin</Link>
+                  <Link to="/admin/distribution-engine" className={mobileLinkClass(location.pathname === "/admin/distribution-engine")} onClick={closeMobile}>Distribution Engine</Link>
                   <Link to="/admin/payouts" className={mobileLinkClass(location.pathname === "/admin/payouts")} onClick={closeMobile}>Manage Payouts</Link>
                   <Link to="/admin/premium" className={mobileLinkClass(location.pathname === "/admin/premium")} onClick={closeMobile}>Premium Subs</Link>
                 </>
@@ -167,7 +168,7 @@ export const Navbar = () => {
             ) : (
               <div className="flex flex-col gap-2">
                 <Button variant="ghost" size="sm" onClick={() => { navigate("/auth"); closeMobile(); }} className="w-full h-11">Login</Button>
-                <Button variant="hero" size="sm" onClick={() => { navigate("/auth"); closeMobile(); }} className="w-full h-11 rounded-full">Get Started</Button>
+                <Button variant="hero" size="sm" onClick={() => { navigate("/upload-release"); closeMobile(); }} className="w-full h-11 rounded-full">Start Release</Button>
               </div>
             )}
           </div>

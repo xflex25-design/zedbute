@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
+import { callAuthenticatedApi } from "@/lib/r2Upload";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ const AdminPremium = () => {
 
   const loadSubs = async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any)
+    const { data, error } = await neon
       .from("premium_subscriptions")
       .select("*")
       .order("created_at", { ascending: false });
@@ -63,7 +64,7 @@ const AdminPremium = () => {
     const rows = (data ?? []) as PremiumSub[];
     const userIds = [...new Set(rows.map((r) => r.user_id))];
     if (userIds.length > 0) {
-      const { data: profiles } = await supabase
+      const { data: profiles } = await neon
         .from("profiles")
         .select("id, full_name, email")
         .in("id", userIds);
@@ -80,12 +81,12 @@ const AdminPremium = () => {
 
   useEffect(() => {
     const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
-      const { data: roles } = await supabase
+      const { data: roles } = await neon
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
@@ -101,10 +102,9 @@ const AdminPremium = () => {
   const approve = async (sub: PremiumSub) => {
     setApproving(sub.id);
     try {
-      const { error } = await supabase.rpc("admin_approve_premium" as any, {
-        p_subscription_id: sub.id,
+      await callAuthenticatedApi("/api/admin/premium/approve", {
+        subscriptionId: sub.id,
       });
-      if (error) throw error;
       toast({
         title: "Premium approved",
         description: `${sub.full_name || sub.email || "Subscriber"} now has ${sub.plan} access.`,

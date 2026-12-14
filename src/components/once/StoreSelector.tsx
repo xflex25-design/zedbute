@@ -37,7 +37,7 @@ const FALLBACK_STORES: DistributionStore[] = [
   { storeId: 310, name: "Facebook Rights Manager", featured: false, enabledByDefault: false, partnerOnly: true, aliases: ["meta rights"] },
 ];
 
-const UGC_RESTRICTED_LANGS = new Set(["hi", "ur", "id", "vi", "pt", "pt-br", "tr"]);
+const UGC_RESTRICTED_LANGS = new Set(["hi", "ur", "id", "vi", "pt", "pt-br", "tr", "yo"]);
 const UGC_IDS = new Set([307, 310]);
 
 export function StoreSelector({ selectedStoreIds, onChange, languageCode }: StoreSelectorProps) {

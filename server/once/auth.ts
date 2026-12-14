@@ -1,120 +1,29 @@
-import type { Request, Response } from "express";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { ApiRequest, ApiResponse } from "../edgeRouter";
+import { authenticateBearerToken, getNeonSql, isValidUuid } from "../neon";
+import { getEnvVar } from "../runtimeEnv";
 import { decryptToken } from "./crypto";
 import { onceStore } from "./store";
-import { getSupabaseAdmin, resolveServerSupabaseUrl } from "./supabaseAdmin";
 import type { OnceDistributionReleaseRecord } from "./types";
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export interface AuthenticatedZedbuteUser {
   id: string;
   email?: string;
   jwt: string;
   isAdmin: boolean;
-  dbClient: SupabaseClient;
 }
 
-function getSupabaseServerConfig(): { url: string; key: string } | null {
-  const url = resolveServerSupabaseUrl();
-  const rawKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    process.env.VITE_SUPABASE_ANON_KEY;
-  const key = rawKey?.trim().replace(/^["']+|["']+$/g, "");
-
-  if (!url || !key || key === "placeholder-anon-key") {
-    return null;
-  }
-  return { url, key };
-}
-
-function createUserScopedClient(url: string, key: string, jwt: string): SupabaseClient {
-  return createClient(url, key, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-    global: {
-      headers: {
-        Authorization: `Bearer ${jwt}`,
-      },
-    },
-  });
-}
-
-export async function authenticateRequest(req: Request): Promise<
+export async function authenticateRequest(req: ApiRequest): Promise<
   | { ok: true; user: AuthenticatedZedbuteUser }
   | { ok: false; status: number; error: string }
 > {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return { ok: false, status: 401, error: "Authentication required" };
-  }
-
-  const jwt = authHeader.slice(7).trim();
-  if (!jwt) {
-    return { ok: false, status: 401, error: "Missing bearer session token" };
-  }
-
-  const config = getSupabaseServerConfig();
-  if (!config) {
-    return {
-      ok: false,
-      status: 503,
-      error: "Server authentication requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY)",
-    };
-  }
-
-  let authClient: SupabaseClient;
-  let dbClient: SupabaseClient;
-  try {
-    authClient =
-      getSupabaseAdmin() ||
-      createClient(config.url, config.key, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-    dbClient = getSupabaseAdmin() || createUserScopedClient(config.url, config.key, jwt);
-  } catch (err: any) {
-    console.error("[ONCE Auth] Supabase client initialization error:", err?.message || err);
-    return {
-      ok: false,
-      status: 503,
-      error: "Server authentication configuration error (invalid Supabase URL or key)",
-    };
-  }
-
-  const { data, error } = await authClient.auth.getUser(jwt);
-  if (error || !data?.user) {
-    return { ok: false, status: 401, error: "Invalid or expired user session" };
-  }
-
-  let isAdmin = false;
-  try {
-    const { data: roles } = await dbClient
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", data.user.id);
-    isAdmin = Boolean(roles?.some((r: { role?: string }) => r.role === "admin"));
-  } catch {
-    isAdmin = false;
-  }
-
-  return {
-    ok: true,
-    user: {
-      id: data.user.id,
-      email: data.user.email,
-      jwt,
-      isAdmin,
-      dbClient,
-    },
-  };
+  return authenticateBearerToken(
+    typeof req.headers.authorization === "string" ? req.headers.authorization : undefined
+  );
 }
 
 export async function requireAuthenticatedUser(
-  req: Request,
-  res: Response
+  req: ApiRequest,
+  res: ApiResponse
 ): Promise<AuthenticatedZedbuteUser | null> {
   const result = await authenticateRequest(req);
   if ("error" in result) {
@@ -125,8 +34,8 @@ export async function requireAuthenticatedUser(
 }
 
 export async function requireAdminUser(
-  req: Request,
-  res: Response
+  req: ApiRequest,
+  res: ApiResponse
 ): Promise<AuthenticatedZedbuteUser | null> {
   const user = await requireAuthenticatedUser(req, res);
   if (!user) return null;
@@ -138,8 +47,7 @@ export async function requireAdminUser(
 }
 
 export async function resolveOnceTokenForUser(
-  userId: string,
-  dbClient?: SupabaseClient
+  userId: string
 ): Promise<{ token: string; isDedicatedUserToken: boolean }> {
   const localAccount = onceStore.getAccount(userId);
   if (localAccount?.encryptedAccessToken) {
@@ -149,16 +57,18 @@ export async function resolveOnceTokenForUser(
     }
   }
 
-  if (dbClient) {
+  const sql = getNeonSql();
+  if (sql && isValidUuid(userId)) {
     try {
-      const { data } = await dbClient
-        .from("once_accounts")
-        .select("encrypted_access_token")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (data?.encrypted_access_token) {
-        const decrypted = decryptToken(data.encrypted_access_token);
+      const rows = await sql`
+        SELECT encrypted_access_token
+        FROM public.once_accounts
+        WHERE user_id = ${userId}::uuid
+        LIMIT 1
+      `;
+      const encrypted = rows[0]?.encrypted_access_token;
+      if (typeof encrypted === "string" && encrypted) {
+        const decrypted = decryptToken(encrypted);
         if (decrypted) {
           return { token: decrypted, isDedicatedUserToken: true };
         }
@@ -169,7 +79,7 @@ export async function resolveOnceTokenForUser(
   }
 
   return {
-    token: process.env.ONCE_ACCESS_TOKEN || "",
+    token: getEnvVar("ONCE_ACCESS_TOKEN"),
     isDedicatedUserToken: false,
   };
 }
@@ -220,7 +130,6 @@ function deduplicateReleases(records: OnceDistributionReleaseRecord[]): OnceDist
     if (!existing) {
       map.set(key, r);
     } else {
-      // Prefer the more recently updated record
       const existingTime = Date.parse(existing.updated_at || "") || 0;
       const candidateTime = Date.parse(r.updated_at || "") || 0;
       if (candidateTime >= existingTime) {
@@ -237,18 +146,19 @@ export async function getUserOwnedReleases(
   const localOwned = onceStore.listReleases(authUser.id);
   let dbOwned: OnceDistributionReleaseRecord[] = [];
 
-  try {
-    const { data, error } = await authUser.dbClient
-      .from("once_distribution_releases")
-      .select("*")
-      .eq("user_id", authUser.id)
-      .order("created_at", { ascending: false });
-
-    if (!error && Array.isArray(data)) {
-      dbOwned = data.map((row) => normalizeDbRelease(row as Record<string, unknown>));
+  const sql = getNeonSql();
+  if (sql && isValidUuid(authUser.id)) {
+    try {
+      const rows = await sql`
+        SELECT *
+        FROM public.once_distribution_releases
+        WHERE user_id = ${authUser.id}::uuid
+        ORDER BY created_at DESC
+      `;
+      dbOwned = rows.map((row) => normalizeDbRelease(row as Record<string, unknown>));
+    } catch {
+      // Use local store records if Neon SQL query fails
     }
-  } catch {
-    // Use local store records if Supabase query fails
   }
 
   return deduplicateReleases([...localOwned, ...dbOwned]);
@@ -266,7 +176,6 @@ export async function getVerifiedOwnedRelease(
     return { ok: false, status: 400, error: "Release ID is required" };
   }
 
-  // 1. Check local engine store
   const localMatch = onceStore.getRelease(targetId) || onceStore.getReleaseByOnceId(targetId);
   if (localMatch) {
     if (localMatch.user_id !== authUser.id) {
@@ -275,36 +184,32 @@ export async function getVerifiedOwnedRelease(
     return { ok: true, release: localMatch };
   }
 
-  // 2. Check Supabase once_distribution_releases (using admin if available to distinguish 403 vs 404 safely)
-  const reader = getSupabaseAdmin() || authUser.dbClient;
+  const sql = getNeonSql();
+  if (!sql) {
+    return { ok: false, status: 403, error: "Release not found or not owned by your account" };
+  }
+
   try {
     let matchedRow: Record<string, unknown> | null = null;
 
-    if (UUID_REGEX.test(targetId)) {
-      const { data: byId } = await reader
-        .from("once_distribution_releases")
-        .select("*")
-        .eq("id", targetId)
-        .maybeSingle();
-      if (byId) matchedRow = byId as Record<string, unknown>;
-
-      if (!matchedRow) {
-        const { data: byMusicReleaseId } = await reader
-          .from("once_distribution_releases")
-          .select("*")
-          .eq("release_id", targetId)
-          .maybeSingle();
-        if (byMusicReleaseId) matchedRow = byMusicReleaseId as Record<string, unknown>;
-      }
+    if (isValidUuid(targetId)) {
+      const byId = await sql`
+        SELECT *
+        FROM public.once_distribution_releases
+        WHERE id = ${targetId}::uuid OR release_id = ${targetId}::uuid
+        LIMIT 1
+      `;
+      if (byId.length > 0) matchedRow = byId[0] as Record<string, unknown>;
     }
 
     if (!matchedRow) {
-      const { data: byOnceId } = await reader
-        .from("once_distribution_releases")
-        .select("*")
-        .eq("once_release_id", targetId)
-        .maybeSingle();
-      if (byOnceId) matchedRow = byOnceId as Record<string, unknown>;
+      const byOnceId = await sql`
+        SELECT *
+        FROM public.once_distribution_releases
+        WHERE once_release_id = ${targetId}
+        LIMIT 1
+      `;
+      if (byOnceId.length > 0) matchedRow = byOnceId[0] as Record<string, unknown>;
     }
 
     if (!matchedRow) {
@@ -331,19 +236,19 @@ export async function getAllManagedReleases(
 
   const localAll = onceStore.listReleases();
   let dbAll: OnceDistributionReleaseRecord[] = [];
-  const reader = getSupabaseAdmin() || authUser.dbClient;
+  const sql = getNeonSql();
 
-  try {
-    const { data, error } = await reader
-      .from("once_distribution_releases")
-      .select("*")
-      .order("created_at", { ascending: false });
-
-    if (!error && Array.isArray(data)) {
-      dbAll = data.map((row) => normalizeDbRelease(row as Record<string, unknown>));
+  if (sql) {
+    try {
+      const rows = await sql`
+        SELECT *
+        FROM public.once_distribution_releases
+        ORDER BY created_at DESC
+      `;
+      dbAll = rows.map((row) => normalizeDbRelease(row as Record<string, unknown>));
+    } catch {
+      // Use local records if Neon SQL fails
     }
-  } catch {
-    // Use local records if Supabase query fails
   }
 
   return deduplicateReleases([...localAll, ...dbAll]);

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import type { AuthUser } from "@supabase/supabase-js";
+import { neon, type AuthUser } from "@/integrations/neon/client";
+import { uploadFileToR2 } from "@/lib/r2Upload";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { submitMusicRelease } from "@/services/releaseSubmission";
 import { Loader2, Upload, Calendar as CalendarIcon, Plus, Minus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -141,14 +142,15 @@ const UploadAlbum = () => {
   }, [toast]);
 
   const checkUser = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      navigate("/auth");
-      return;
+    try {
+      const { data } = await neon.auth.getUser();
+      setUser(data?.user ?? null);
+    } catch {
+      setUser(null);
+    } finally {
+      setAuthChecked(true);
     }
-    setUser(user);
-    setAuthChecked(true);
-  }, [navigate]);
+  }, []);
 
   useEffect(() => {
     checkUser();
@@ -396,52 +398,36 @@ const UploadAlbum = () => {
       return;
     }
 
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in or create an account to finalize and submit your album.",
+      });
+      navigate("/auth?redirect=/upload-album");
+      return;
+    }
+
     setLoading(true);
     setIsUploading(true);
     setUploadProgress(0);
 
     try {
-      const fileExt = formData.coverArt.name.split(".").pop();
-      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await withTimeout(
-        supabase.storage
-          .from("cover-art")
-          .upload(fileName, formData.coverArt),
+      const { publicUrl } = await withTimeout(
+        uploadFileToR2(
+          {
+            folder: "cover-art",
+            file: formData.coverArt,
+          },
+          (pct) => setUploadProgress(Math.round((pct / 100) * 20))
+        ),
         UPLOAD_TIMEOUT,
         "Cover art upload"
       );
-      if (uploadError) throw uploadError;
-      const { data: { publicUrl } } = supabase.storage
-        .from("cover-art")
-        .getPublicUrl(fileName);
 
       setUploadProgress(20);
 
-      const { data: inserted, error: insertError } = await supabase
-        .from("music_releases")
-        .insert({
-          user_id: user.id,
-          title: formData.title,
-          artist_name: formData.artistName,
-          producer_name: formData.producerName || null,
-          legal_name: formData.legalName || null,
-          language: selectedLanguages,
-          release_type: "album",
-          genre: formData.genre,
-          release_date: format(formData.releaseDate, "yyyy-MM-dd"),
-          cover_art_url: publicUrl,
-          rights_confirmed: formData.rightsConfirmed,
-          status: "unpaid",
-          upload_progress: 0,
-        })
-        .select("id")
-        .single();
-
-      if (insertError) throw insertError;
-
-      setUploadProgress(40);
-
       const trackUrls: { title: string; url: string; trackNumber: number }[] = [];
+      const activeTracksCount = tracks.filter((t) => t.file).length;
       for (let i = 0; i < tracks.length; i++) {
         const track = tracks[i];
         if (!track.file) continue;
@@ -449,55 +435,41 @@ const UploadAlbum = () => {
         setUploadingTrackIndex(i);
         setAudioUploadProgress(0);
 
-        if (progressIntervalRef.current) {
-          clearInterval(progressIntervalRef.current);
-        }
-
-        progressIntervalRef.current = setInterval(() => {
-          setAudioUploadProgress((prev) => (prev >= 90 ? 90 : prev + 10));
-        }, 300);
-
-        const audioExt = track.file.name.split(".").pop();
-        const audioFileName = `${user.id}/${inserted.id}/track_${track.trackNumber}_${Date.now()}.${audioExt}`;
-
-        const { error: audioUploadError } = await withTimeout(
-          supabase.storage
-            .from("audio-files")
-            .upload(audioFileName, track.file),
+        const { publicUrl: trackUrl } = await withTimeout(
+          uploadFileToR2(
+            {
+              folder: "audio-files",
+              file: track.file,
+            },
+            (pct) => setAudioUploadProgress(pct)
+          ),
           UPLOAD_TIMEOUT,
           "Audio upload"
         );
 
-        if (progressIntervalRef.current) {
-          clearInterval(progressIntervalRef.current);
-          progressIntervalRef.current = null;
-        }
-
-        if (audioUploadError) throw audioUploadError;
         setAudioUploadProgress(100);
-
-        const { data: { publicUrl: trackUrl } } = supabase.storage
-          .from("audio-files")
-          .getPublicUrl(audioFileName);
-
         trackUrls.push({ title: track.title, url: trackUrl, trackNumber: track.trackNumber });
 
-        const progressPerTrack = 60 / tracks.filter(t => t.file).length;
-        setUploadProgress(40 + (trackUrls.length * progressPerTrack));
+        const progressPerTrack = 60 / activeTracksCount;
+        setUploadProgress(20 + (trackUrls.length * progressPerTrack));
       }
 
-      const { error: tracksError } = await supabase
-        .from("release_tracks")
-        .insert(
-          trackUrls.map((t) => ({
-            release_id: inserted.id,
-            track_number: t.trackNumber,
-            title: t.title,
-            audio_url: t.url,
-          }))
-        );
-
-      if (tracksError) throw tracksError;
+      const inserted = await submitMusicRelease({
+        title: formData.title,
+        artistName: formData.artistName,
+        producerName: formData.producerName || undefined,
+        legalName: formData.legalName || undefined,
+        language: selectedLanguages,
+        releaseType: "album",
+        genre: formData.genre,
+        releaseDate: format(formData.releaseDate, "yyyy-MM-dd"),
+        coverArtUrl: publicUrl,
+        rightsConfirmed: formData.rightsConfirmed,
+        tracks: trackUrls.map((t) => ({
+          title: t.title,
+          audioUrl: t.url,
+        })),
+      });
 
       setUploadProgress(100);
 
@@ -531,7 +503,7 @@ const UploadAlbum = () => {
     }
   };
 
-  if (!user || !authChecked) {
+  if (!authChecked) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -554,6 +526,23 @@ const UploadAlbum = () => {
               Submit {ALBUM_MIN_TRACKS} to {ALBUM_MAX_TRACKS} tracks for global distribution. One-time K{ALBUM_PRICE} fee upon checkout.
             </p>
           </div>
+
+          {!user && (
+            <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+              <div>
+                <p className="font-semibold text-foreground">Drafting as guest</p>
+                <p className="text-muted-foreground text-xs">Fill out your album details. You can sign in anytime or right before payment.</p>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => navigate("/auth?redirect=/upload-album")}
+              >
+                Sign In
+              </Button>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <Card className="hover:translate-y-0 hover:shadow-card">

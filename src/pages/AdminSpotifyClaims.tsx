@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
+import { callAuthenticatedApi } from "@/lib/r2Upload";
 import { Navbar } from "@/components/Navbar";
 import {
   Card,
@@ -83,22 +84,17 @@ const AdminSpotifyClaims = () => {
   const tableFor = (platform: Claim["platform"]) =>
     platform === "Spotify" ? "spotify_claims" : "boomplay_claims";
 
-  const functionFor = (platform: Claim["platform"]) =>
-    platform === "Spotify"
-      ? "send-spotify-claim-instructions"
-      : "send-boomplay-claim-instructions";
-
   useEffect(() => {
     const init = async () => {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
       setUser(session.user);
-      const { data: roles } = await supabase
+      const { data: roles } = await neon
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
@@ -112,13 +108,13 @@ const AdminSpotifyClaims = () => {
 
   async function loadClaims() {
     const [spotifyRes, boomplayRes] = await Promise.all([
-      (supabase as any)
+      (neon as any)
         .from("spotify_claims")
         .select(
           "id, name, email, spotify_link, distributor, notes, country_code, mobile_number, email_verified, social_platform, social_profile_link, social_proof_file, label_proof_file, payment_status, payment_transaction_id, payment_amount, claim_status, admin_notes, created_at"
         )
         .order("created_at", { ascending: false }),
-      (supabase as any)
+      (neon as any)
         .from("boomplay_claims")
         .select(
           "id, name, email, boomplay_link, distributor, notes, country_code, mobile_number, email_verified, social_platform, social_profile_link, social_proof_file, label_proof_file, payment_status, payment_transaction_id, payment_amount, claim_status, admin_notes, created_at"
@@ -163,7 +159,7 @@ const AdminSpotifyClaims = () => {
   async function saveClaim(c: Claim) {
     setSaving(c.id);
     try {
-      const { error } = await (supabase as any)
+      const { error } = await (neon as any)
         .from(tableFor(c.platform))
         .update({
           claim_status: statusInputs[c.id],
@@ -189,19 +185,17 @@ const AdminSpotifyClaims = () => {
   async function resendInstructions(c: Claim) {
     setResending(c.id);
     try {
-      const { error } = await supabase.functions.invoke(functionFor(c.platform), {
-        body: {
-          to_email: c.email,
-          to_name: c.name,
-          spotify_link: c.platform === "Spotify" ? c.link : null,
-          boomplay_link: c.platform === "Boomplay" ? c.link : null,
-        },
+      await callAuthenticatedApi("/api/emails/claim-instructions", {
+        platform: c.platform === "Spotify" ? "spotify" : "boomplay",
+        claim_id: c.id,
+        to_email: c.email,
+        to_name: c.name,
+        spotify_link: c.platform === "Spotify" ? c.link : null,
+        boomplay_link: c.platform === "Boomplay" ? c.link : null,
       });
 
-      if (error) throw error;
-
       if (statusInputs[c.id] !== "Instructions Sent") {
-        await (supabase as any)
+        await (neon as any)
           .from(tableFor(c.platform))
           .update({ claim_status: "Instructions Sent" })
           .eq("id", c.id);

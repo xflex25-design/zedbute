@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Music, Disc3, Disc, Crown, Clock, ShieldCheck, ExternalLink, Globe, Headphones } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 
 const ZMW_PER_USD = 25;
 const usd = (zmw: number) => `≈ $${(zmw / ZMW_PER_USD).toFixed(2)} USD`;
@@ -13,8 +13,9 @@ const plans = [
   {
     icon: Music,
     name: "Single",
-    price: 70,
+    price: 24,
     tagline: "One track",
+    path: "/upload-release",
     features: [
       "1 track per release",
       "150+ platforms (Spotify, Apple, Boomplay, Audiomack, TikTok)",
@@ -31,6 +32,7 @@ const plans = [
     name: "EP",
     price: 200,
     tagline: "Up to 7 tracks",
+    path: "/upload-ep",
     features: [
       "Up to 7 tracks per release",
       "150+ platforms (Spotify, Apple, Boomplay, Audiomack, TikTok)",
@@ -47,6 +49,7 @@ const plans = [
     name: "Album",
     price: 500,
     tagline: "8+ tracks",
+    path: "/upload-album",
     features: [
       "Up to 15+ tracks per release",
       "150+ platforms (Spotify, Apple, Boomplay, Audiomack, TikTok)",
@@ -101,12 +104,12 @@ const Pricing = () => {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    neon.auth.getSession().then(({ data: { session } }) => {
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser) {
-        supabase
-          .from("premium_subscriptions" as any)
+        neon
+          .from("premium_subscriptions")
           .select("id, plan, status, payment_status, expires_at, created_at")
           .eq("user_id", currentUser.id)
           .order("created_at", { ascending: false })
@@ -188,9 +191,9 @@ const Pricing = () => {
                   variant="hero"
                   className="w-full hover:scale-105 transition-transform h-10"
                   data-testid={`${plan.testid}-cta`}
-                  onClick={() => navigate(user ? "/upload-release" : "/auth")}
+                  onClick={() => navigate(plan.path)}
                 >
-                  {user ? "Upload a Release" : "Get Started"}
+                  {user ? "Upload a Release" : `Start ${plan.name}`}
                 </Button>
               </CardContent>
             </Card>
@@ -200,7 +203,7 @@ const Pricing = () => {
         {/* Comparison line below 3 cards */}
         <div className="mt-8 text-center">
           <p className="text-xs sm:text-sm text-muted-foreground">
-            DistroKid charges $22.99/year EVERY year. ZedBute: K70 once. Forever.
+            DistroKid charges $22.99/year EVERY year. ZedBute: K24 once. Forever.
           </p>
         </div>
 

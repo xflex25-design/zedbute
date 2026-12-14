@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -41,20 +41,20 @@ const Verify = () => {
 
   useEffect(() => {
     const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session } } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
       setUser(session.user);
 
-      const { data: profileData } = await supabase
+      const { data: profileData } = await neon
         .from("profiles").select("*").eq("id", session.user.id).maybeSingle();
       setProfile(profileData);
       const ph = profileData?.phone_number || "";
       setYoutubeForm((f) => ({ ...f, phone: ph }));
 
-      const { data: existing } = await supabase
+      const { data: existing } = await neon
         .from("artist_verifications")
         .select("platform")
         .eq("user_id", session.user.id);
@@ -80,7 +80,7 @@ const Verify = () => {
 
   const submitToDb = async (platform: Platform, payload: any, transactionId: string) => {
     const { amount } = PLATFORM_CONFIG[platform];
-    const { error } = await supabase.from("artist_verifications").insert({
+    const { error } = await neon.from("artist_verifications").insert({
       user_id: user.id,
       platform,
       artist_name: payload.artist_name,
@@ -96,7 +96,7 @@ const Verify = () => {
   };
 
   const saveVerificationDraft = async (platform: Platform, payload: any) => {
-    const { data, error } = await (supabase as any)
+    const { data, error } = await (neon as any)
       .from("artist_verifications")
       .insert({
         user_id: user.id,

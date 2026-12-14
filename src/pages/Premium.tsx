@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Crown, Check, Clock, ExternalLink, ShieldCheck } from "lucide-react";
 
 const ZMW_PER_USD = 25;
@@ -66,8 +66,8 @@ const Premium = () => {
 
   useEffect(() => {
     if (!user) return;
-    supabase
-      .from("premium_subscriptions" as any)
+    neon
+      .from("premium_subscriptions")
       .select("id, plan, status, payment_status, expires_at, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })

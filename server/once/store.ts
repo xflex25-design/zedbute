@@ -1,7 +1,6 @@
-import fs from "fs";
-import path from "path";
-import crypto from "crypto";
-import { getSupabaseAdmin } from "./supabaseAdmin";
+import crypto from "node:crypto";
+import { getNeonSql, isValidUuid } from "../neon";
+import { isNodeRuntime } from "../runtimeEnv";
 import type {
   ExchangeRateSnapshot,
   OnceDistributionReleaseRecord,
@@ -10,9 +9,6 @@ import type {
   StoreStatus,
   ZedbuteFinancialTransactionRecord,
 } from "./types";
-
-const DATA_DIR = path.resolve(process.cwd(), ".data");
-const DATA_FILE = path.join(DATA_DIR, "once_engine_data.json");
 
 interface OnceStoreData {
   accounts: Record<string, {
@@ -45,58 +41,96 @@ interface OnceStoreData {
   financialTransactions: ZedbuteFinancialTransactionRecord[];
 }
 
-const defaultData: OnceStoreData = {
-  accounts: {},
-  releases: {},
-  webhooks: [],
-  auditLogs: [],
-  settings: {
-    id: "default",
-    auto_distribute_default: false,
-    require_admin_approval: true,
-    single_upload_price_zmw: 70,
-    updated_at: new Date().toISOString(),
-  },
-  exchangeRateCache: null,
-  financialTransactions: [],
-};
+function createDefaultData(): OnceStoreData {
+  return {
+    accounts: {},
+    releases: {},
+    webhooks: [],
+    auditLogs: [],
+    settings: {
+      id: "default",
+      auto_distribute_default: false,
+      require_admin_approval: true,
+      single_upload_price_zmw: 24,
+      updated_at: new Date().toISOString(),
+    },
+    exchangeRateCache: null,
+    financialTransactions: [],
+  };
+}
+
+let inMemoryStore: OnceStoreData = createDefaultData();
+
+function getNodeFsModules(): { fs: any; path: any } | null {
+  if (!isNodeRuntime()) return null;
+  try {
+    const getBuiltin = (process as any).getBuiltinModule as ((name: string) => any) | undefined;
+    if (!getBuiltin) return null;
+    const fsMod = getBuiltin("node:fs");
+    const pathMod = getBuiltin("node:path");
+    if (fsMod && pathMod && typeof fsMod.existsSync === "function") {
+      return { fs: fsMod, path: pathMod };
+    }
+  } catch {
+    // Non-Node environments (Cloudflare Workers) run purely on memory + Neon PostgreSQL
+  }
+  return null;
+}
 
 function ensureDataFile(): OnceStoreData {
+  const nodeMods = getNodeFsModules();
+  if (!nodeMods) {
+    return inMemoryStore;
+  }
+
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+    const { fs, path } = nodeMods;
+    const dataDir = path.resolve(process.cwd(), ".data");
+    const dataFile = path.join(dataDir, "once_engine_data.json");
+
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
     }
-    if (!fs.existsSync(DATA_FILE)) {
-      fs.writeFileSync(DATA_FILE, JSON.stringify(defaultData, null, 2), "utf8");
-      return { ...defaultData };
+    if (!fs.existsSync(dataFile)) {
+      const defaults = createDefaultData();
+      fs.writeFileSync(dataFile, JSON.stringify(defaults, null, 2), "utf8");
+      inMemoryStore = defaults;
+      return inMemoryStore;
     }
-    const content = fs.readFileSync(DATA_FILE, "utf8");
+    const content = fs.readFileSync(dataFile, "utf8");
     const parsed = JSON.parse(content) as Partial<OnceStoreData>;
-    return {
+    inMemoryStore = {
       accounts: parsed.accounts || {},
       releases: parsed.releases || {},
       webhooks: Array.isArray(parsed.webhooks) ? parsed.webhooks : [],
       auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
-      settings: parsed.settings || defaultData.settings,
+      settings: parsed.settings || createDefaultData().settings,
       exchangeRateCache: parsed.exchangeRateCache || null,
       financialTransactions: Array.isArray(parsed.financialTransactions)
         ? parsed.financialTransactions
         : [],
     };
-  } catch (err) {
-    console.error("[ONCE Store] Error reading data file:", err);
-    return { ...defaultData };
+    return inMemoryStore;
+  } catch {
+    return inMemoryStore;
   }
 }
 
 function persistData(data: OnceStoreData): void {
+  inMemoryStore = data;
+  const nodeMods = getNodeFsModules();
+  if (!nodeMods) return;
+
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
+    const { fs, path } = nodeMods;
+    const dataDir = path.resolve(process.cwd(), ".data");
+    const dataFile = path.join(dataDir, "once_engine_data.json");
+    if (!fs.existsSync(dataDir)) {
+      fs.mkdirSync(dataDir, { recursive: true });
     }
-    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2), "utf8");
-  } catch (err) {
-    console.error("[ONCE Store] Error persisting data file:", err);
+    fs.writeFileSync(dataFile, JSON.stringify(data, null, 2), "utf8");
+  } catch {
+    // Read-only filesystems fail safely without interrupting requests
   }
 }
 
@@ -119,57 +153,129 @@ export function mergeStoreStatuses(
   return Array.from(byStoreId.values());
 }
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+async function syncReleaseToDb(record: OnceDistributionReleaseRecord): Promise<void> {
+  const sql = getNeonSql();
+  if (!sql || !isValidUuid(record.user_id) || !isValidUuid(record.id)) return;
 
-async function syncReleaseToSupabase(record: OnceDistributionReleaseRecord): Promise<void> {
-  const supabase = getSupabaseAdmin();
-  if (!supabase || !UUID_REGEX.test(record.user_id) || !UUID_REGEX.test(record.id)) return;
+  const metadataPayload = record.exchange_rate_snapshot
+    ? { ...(record.metadata || {}), exchangeRateSnapshot: record.exchange_rate_snapshot }
+    : record.metadata || {};
+
   try {
-    await supabase.from("once_distribution_releases").upsert(
-      {
-        id: record.id,
-        release_id: record.release_id && UUID_REGEX.test(record.release_id) ? record.release_id : null,
-        user_id: record.user_id,
-        once_release_id: record.once_release_id || null,
-        once_draft_id: record.once_draft_id || null,
-        title: record.title,
-        primary_artist: record.primary_artist,
-        release_type: record.release_type,
-        upc: record.upc || null,
-        isrc: record.isrc || null,
-        cover_art_url: record.cover_art_url || null,
-        audio_url: record.audio_url || null,
-        metadata: record.exchange_rate_snapshot
-          ? { ...(record.metadata || {}), exchangeRateSnapshot: record.exchange_rate_snapshot }
-          : record.metadata || {},
-        distribution_store_ids: record.distribution_store_ids || [],
-        store_statuses: record.store_statuses || [],
-        artist_profiles: record.artist_profiles || [],
-        status: record.status,
-        is_ai_detected: Boolean(record.is_ai_detected),
-        ai_score: record.ai_score ?? null,
-        predicted_ai_model: record.predicted_ai_model || null,
-        acr_matched: Boolean(record.acr_matched),
-        acr_best_match: record.acr_best_match ?? null,
-        credit_cost: record.credit_cost || 1,
-        credits_debited: record.credits_debited || 0,
-        submission_error: record.submission_error || null,
-        validation_errors: record.validation_errors || [],
-        current_step: record.current_step || 1,
-        last_quote: record.last_quote ?? null,
-        reviewed_by: record.reviewed_by || null,
-        reviewed_at: record.reviewed_at || null,
-        review_notes: record.review_notes || null,
-        submitted_at: record.submitted_at || null,
-        approved_at: record.approved_at || null,
-        distributed_at: record.distributed_at || null,
-        created_at: record.created_at,
-        updated_at: record.updated_at,
-      },
-      { onConflict: "id" }
-    );
+    const releaseIdValue = record.release_id && isValidUuid(record.release_id) ? record.release_id : null;
+    await sql`
+      INSERT INTO public.once_distribution_releases (
+        id,
+        release_id,
+        user_id,
+        once_release_id,
+        once_draft_id,
+        title,
+        primary_artist,
+        release_type,
+        upc,
+        isrc,
+        cover_art_url,
+        audio_url,
+        metadata,
+        distribution_store_ids,
+        store_statuses,
+        artist_profiles,
+        status,
+        is_ai_detected,
+        ai_score,
+        predicted_ai_model,
+        acr_matched,
+        acr_best_match,
+        credit_cost,
+        credits_debited,
+        submission_error,
+        validation_errors,
+        current_step,
+        last_quote,
+        reviewed_by,
+        reviewed_at,
+        review_notes,
+        submitted_at,
+        approved_at,
+        distributed_at,
+        created_at,
+        updated_at
+      ) VALUES (
+        ${record.id}::uuid,
+        ${releaseIdValue},
+        ${record.user_id}::uuid,
+        ${record.once_release_id || null},
+        ${record.once_draft_id || null},
+        ${record.title},
+        ${record.primary_artist},
+        ${record.release_type},
+        ${record.upc || null},
+        ${record.isrc || null},
+        ${record.cover_art_url || null},
+        ${record.audio_url || null},
+        ${JSON.stringify(metadataPayload)}::jsonb,
+        ${record.distribution_store_ids || []},
+        ${JSON.stringify(record.store_statuses || [])}::jsonb,
+        ${JSON.stringify(record.artist_profiles || [])}::jsonb,
+        ${record.status},
+        ${Boolean(record.is_ai_detected)},
+        ${record.ai_score ?? null},
+        ${record.predicted_ai_model || null},
+        ${Boolean(record.acr_matched)},
+        ${record.acr_best_match ? JSON.stringify(record.acr_best_match) : null}::jsonb,
+        ${record.credit_cost || 1},
+        ${record.credits_debited || 0},
+        ${record.submission_error || null},
+        ${JSON.stringify(record.validation_errors || [])}::jsonb,
+        ${record.current_step || 1},
+        ${record.last_quote ? JSON.stringify(record.last_quote) : null}::jsonb,
+        ${record.reviewed_by || null},
+        ${record.reviewed_at || null},
+        ${record.review_notes || null},
+        ${record.submitted_at || null},
+        ${record.approved_at || null},
+        ${record.distributed_at || null},
+        ${record.created_at},
+        ${record.updated_at}
+      )
+      ON CONFLICT (id) DO UPDATE SET
+        release_id = EXCLUDED.release_id,
+        once_release_id = EXCLUDED.once_release_id,
+        once_draft_id = EXCLUDED.once_draft_id,
+        title = EXCLUDED.title,
+        primary_artist = EXCLUDED.primary_artist,
+        release_type = EXCLUDED.release_type,
+        upc = EXCLUDED.upc,
+        isrc = EXCLUDED.isrc,
+        cover_art_url = EXCLUDED.cover_art_url,
+        audio_url = EXCLUDED.audio_url,
+        metadata = EXCLUDED.metadata,
+        distribution_store_ids = EXCLUDED.distribution_store_ids,
+        store_statuses = EXCLUDED.store_statuses,
+        artist_profiles = EXCLUDED.artist_profiles,
+        status = EXCLUDED.status,
+        is_ai_detected = EXCLUDED.is_ai_detected,
+        ai_score = EXCLUDED.ai_score,
+        predicted_ai_model = EXCLUDED.predicted_ai_model,
+        acr_matched = EXCLUDED.acr_matched,
+        acr_best_match = EXCLUDED.acr_best_match,
+        credit_cost = EXCLUDED.credit_cost,
+        credits_debited = EXCLUDED.credits_debited,
+        submission_error = EXCLUDED.submission_error,
+        validation_errors = EXCLUDED.validation_errors,
+        current_step = EXCLUDED.current_step,
+        last_quote = EXCLUDED.last_quote,
+        reviewed_by = EXCLUDED.reviewed_by,
+        reviewed_at = EXCLUDED.reviewed_at,
+        review_notes = EXCLUDED.review_notes,
+        submitted_at = EXCLUDED.submitted_at,
+        approved_at = EXCLUDED.approved_at,
+        distributed_at = EXCLUDED.distributed_at,
+        updated_at = EXCLUDED.updated_at
+    `;
   } catch (err) {
-    console.warn("[ONCE Store] Supabase release sync notice:", err instanceof Error ? err.message : String(err));
+    console.warn("[ONCE Store] Neon release sync notice:", err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -257,7 +363,7 @@ export const onceStore = {
 
     store.releases[id] = newRelease;
     persistData(store);
-    void syncReleaseToSupabase(newRelease);
+    void syncReleaseToDb(newRelease);
     return newRelease;
   },
 
@@ -273,7 +379,7 @@ export const onceStore = {
     };
     store.releases[id] = updated;
     persistData(store);
-    void syncReleaseToSupabase(updated);
+    void syncReleaseToDb(updated);
     return updated;
   },
 
@@ -316,9 +422,13 @@ export const onceStore = {
     if (!["draft", "pending_submission"].includes(existing.status)) return false;
     delete store.releases[id];
     persistData(store);
-    const supabase = getSupabaseAdmin();
-    if (supabase && UUID_REGEX.test(id)) {
-      void supabase.from("once_distribution_releases").delete().eq("id", id).eq("user_id", userId);
+
+    const sql = getNeonSql();
+    if (sql && isValidUuid(id) && isValidUuid(userId)) {
+      void sql`
+        DELETE FROM public.once_distribution_releases
+        WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
+      `.catch(() => {});
     }
     return true;
   },
@@ -347,22 +457,39 @@ export const onceStore = {
     }
     persistData(store);
 
-    const supabase = getSupabaseAdmin();
-    if (supabase) {
-      void supabase.from("once_audit_logs").insert({
-        id: record.id,
-        actor_user_id: record.actor_user_id && UUID_REGEX.test(record.actor_user_id) ? record.actor_user_id : null,
-        actor_email: record.actor_email,
-        actor_role: record.actor_role,
-        action: record.action,
-        release_id: record.release_id && UUID_REGEX.test(record.release_id) ? record.release_id : null,
-        once_release_id: record.once_release_id,
-        status: record.status,
-        summary: record.summary,
-        details: record.details,
-        error_message: record.error_message,
-        created_at: record.created_at,
-      });
+    const sql = getNeonSql();
+    if (sql) {
+      const actorUuid = isValidUuid(record.actor_user_id) ? record.actor_user_id : null;
+      const releaseUuid = isValidUuid(record.release_id) ? record.release_id : null;
+      void sql`
+        INSERT INTO public.once_audit_logs (
+          id,
+          actor_user_id,
+          actor_email,
+          actor_role,
+          action,
+          release_id,
+          once_release_id,
+          status,
+          summary,
+          details,
+          error_message,
+          created_at
+        ) VALUES (
+          ${record.id}::uuid,
+          ${actorUuid},
+          ${record.actor_email},
+          ${record.actor_role},
+          ${record.action},
+          ${releaseUuid},
+          ${record.once_release_id},
+          ${record.status},
+          ${record.summary},
+          ${JSON.stringify(record.details || {})}::jsonb,
+          ${record.error_message},
+          ${record.created_at}
+        )
+      `.catch(() => {});
     }
 
     return record;
@@ -505,7 +632,6 @@ export const onceStore = {
 
     if (existingIdx >= 0) {
       const existing = list[existingIdx];
-      // Preserve historical locked exchange rate if already recorded on this transaction
       const preservedRate = existing.zmw_to_usd_rate !== null ? existing : null;
       const updated: ZedbuteFinancialTransactionRecord = {
         ...existing,

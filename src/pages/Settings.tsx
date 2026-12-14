@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,12 +39,12 @@ const Settings = () => {
   const fetchRoyaltyData = async (userId: string) => {
     setLoadingRoyalties(true);
     const [{ data: royaltiesData }, { data: withdrawalsData }] = await Promise.all([
-      supabase
+      neon
         .from("royalty_records")
         .select("*")
         .eq("user_id", userId)
         .order("date_earned", { ascending: false }),
-      supabase
+      neon
         .from("withdrawal_requests")
         .select("*")
         .eq("user_id", userId)
@@ -114,7 +114,7 @@ const Settings = () => {
   const handleWithdraw = async () => {
     if (!user || !withdrawAmount || parseFloat(withdrawAmount) <= 0) return;
     setSubmittingWithdraw(true);
-    const { error } = await supabase.from("withdrawal_requests").insert({
+    const { error } = await neon.from("withdrawal_requests").insert({
       user_id: user.id,
       amount: parseFloat(withdrawAmount),
       bank_name: withdrawBank,

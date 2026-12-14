@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { useToast } from "@/hooks/use-toast";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,8 +48,8 @@ const DashboardRoyalties = () => {
 
   const fetchData = async (userId: string) => {
     const [{ data: walletData }, { data: payoutsData }] = await Promise.all([
-      supabase.from("artist_royalties").select("*").eq("user_id", userId).maybeSingle(),
-      supabase.from("payout_requests").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+      neon.from("artist_royalties").select("*").eq("user_id", userId).maybeSingle(),
+      neon.from("payout_requests").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
     ]);
     setWallet(walletData);
     setPayouts(payoutsData ?? []);
@@ -57,14 +57,14 @@ const DashboardRoyalties = () => {
 
   useEffect(() => {
     let ignore = false;
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    neon.auth.getSession().then(({ data: { session } }) => {
       if (ignore) return;
       if (!session) {
         navigate("/auth");
         return;
       }
       setUser(session.user);
-      supabase
+      neon
         .from("profiles")
         .select("full_name")
         .eq("id", session.user.id)
@@ -76,7 +76,7 @@ const DashboardRoyalties = () => {
         if (!ignore) setLoading(false);
       });
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data: { subscription } } = neon.auth.onAuthStateChange((_event, session) => {
       if (ignore) return;
       if (session) {
         setUser(session.user);
@@ -116,7 +116,7 @@ const DashboardRoyalties = () => {
     }
 
     setSubmitting(true);
-    const { error } = await supabase.from("payout_requests").insert({
+    const { error } = await neon.from("payout_requests").insert({
       user_id: user.id,
       amount: parsedAmount,
       payment_method: selectedMethod,

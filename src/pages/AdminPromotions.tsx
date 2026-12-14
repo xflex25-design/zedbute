@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,24 +21,51 @@ const AdminPromotions = () => {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
 
   const checkAdmin = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await neon.auth.getSession();
     if (!session?.user) {
       window.location.href = "/auth";
       return;
     }
-    const { data } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "admin").maybeSingle();
+    const { data } = await neon.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "admin").maybeSingle();
     setIsAdmin(!!data);
     if (data) loadPromotions();
   };
 
   const loadPromotions = async () => {
-    const { data } = await supabase.from("promotions").select("*, music_releases(title, artist_name, cover_art_url), promotion_payments(*)").order("created_at", { ascending: false });
-    setPromotions(data ?? []);
+    const { data: promoRows } = await neon.from("promotions").select("*").order("created_at", { ascending: false });
+    const rows = promoRows ?? [];
+    const releaseIds = [...new Set(rows.map((r: any) => r.release_id).filter(Boolean))];
+    const promoIds = rows.map((r: any) => r.id).filter(Boolean);
+
+    const [{ data: releasesData }, { data: paymentsData }] = await Promise.all([
+      releaseIds.length > 0
+        ? neon.from("music_releases").select("id, title, artist_name, cover_art_url").in("id", releaseIds)
+        : Promise.resolve({ data: [] as any[] }),
+      promoIds.length > 0
+        ? neon.from("promotion_payments").select("*").in("promotion_id", promoIds)
+        : Promise.resolve({ data: [] as any[] }),
+    ]);
+
+    const releaseMap = new Map((releasesData ?? []).map((r: any) => [r.id, r]));
+    const paymentMap = new Map<string, any[]>();
+    for (const pay of paymentsData ?? []) {
+      const list = paymentMap.get(pay.promotion_id) ?? [];
+      list.push(pay);
+      paymentMap.set(pay.promotion_id, list);
+    }
+
+    setPromotions(
+      rows.map((p: any) => ({
+        ...p,
+        music_releases: releaseMap.get(p.release_id) ?? null,
+        promotion_payments: paymentMap.get(p.id) ?? [],
+      }))
+    );
     setLoading(false);
   };
 
   const updateStatus = async (id: string, status: string) => {
-    const { error } = await supabase.from("promotions").update({ status }).eq("id", id);
+    const { error } = await neon.from("promotions").update({ status }).eq("id", id);
     if (error) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } else {

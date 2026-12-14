@@ -67,6 +67,8 @@ const GENERIC_ARTIST_PATTERNS = [
   /^lofi chill beats$/i,
   /^chill beats$/i,
   /^relaxing music$/i,
+  /^various(\s+(artists?|hits))?$/i,
+  /^unknown\s+artists?$/i,
 ];
 
 const PLACEHOLDER_TITLE_PATTERNS = [
@@ -78,7 +80,7 @@ const PLACEHOLDER_TITLE_PATTERNS = [
   /\.(wav|mp3|flac|aac|m4a|ogg|aiff|mp4)$/i,
 ];
 
-const UGC_RESTRICTED_LANGUAGES = new Set(["hi", "ur", "id", "vi", "pt", "pt-br", "tr"]);
+const UGC_RESTRICTED_LANGUAGES = new Set(["hi", "ur", "id", "vi", "pt", "pt-br", "tr", "yo"]);
 const UGC_STORE_IDS = new Set([307, 310]);
 const FORBIDDEN_SYMBOL_REGEX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}©™]/u;
 const CJK_KANA_HANGUL_REGEX = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF]/;
@@ -180,8 +182,15 @@ export function validateWizardFields(
     );
   } else {
     const lowerArtist = primaryArtist.toLowerCase();
+    const artistWithoutForbiddenSymbols = primaryArtist
+      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}©™]/gu, "")
+      .trim();
     if (
-      GENERIC_ARTIST_PATTERNS.some((p) => p.test(primaryArtist)) ||
+      GENERIC_ARTIST_PATTERNS.some(
+        (p) =>
+          p.test(primaryArtist) ||
+          (artistWithoutForbiddenSymbols ? p.test(artistWithoutForbiddenSymbols) : false)
+      ) ||
       extraGenericNames.includes(lowerArtist)
     ) {
       pushIssue(

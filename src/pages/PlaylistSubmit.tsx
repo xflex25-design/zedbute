@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,16 +64,20 @@ const PlaylistSubmit = () => {
   }, []);
 
   async function load() {
+    const { data: { session } } = await neon.auth.getSession();
     const [playlistsRes, profileRes] = await Promise.all([
-      (supabase as any)
+      (neon as any)
         .from("playlists")
         .select("id, name, genre, submission_fee, cover_image")
         .eq("is_active", true)
         .order("created_at", { ascending: true }),
-      supabase
-        .from("profiles")
-        .select("artist_name, full_name")
-        .maybeSingle(),
+      session?.user
+        ? neon
+            .from("profiles")
+            .select("artist_name, full_name")
+            .eq("id", session.user.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
 
     if (playlistsRes.error) {
@@ -130,7 +134,7 @@ const PlaylistSubmit = () => {
 
     const {
       data: { session },
-    } = await supabase.auth.getSession();
+    } = await neon.auth.getSession();
     if (!session?.user) {
       navigate("/auth");
       return;
@@ -151,7 +155,7 @@ const PlaylistSubmit = () => {
         review_status: "pending_review",
       }));
 
-      const { error } = await (supabase as any)
+      const { error } = await (neon as any)
         .from("playlist_submissions")
         .insert(rows);
 

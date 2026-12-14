@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import {
   Send,
   Smartphone,
   XCircle,
+  Plus,
 } from "lucide-react";
 import type { OnceDistributionReleaseRecord, StoreStatus } from "../../../server/once/types";
 
@@ -206,7 +208,8 @@ export function ReleaseSubmissionTracker({
   onPayNow,
   onResumeDraft,
 }: ReleaseSubmissionTrackerProps) {
-  const [activeFilter, setActiveFilter] = useState<"all" | CanonicalSubmissionStage>("all");
+  const navigate = useNavigate();
+  const [activeFilter, setActiveFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
   const [showAll, setShowAll] = useState(false);
   const [syncingId, setSyncingId] = useState<string | null>(null);
 
@@ -311,19 +314,21 @@ export function ReleaseSubmissionTracker({
     return {
       all: submissions.length,
       pending: submissions.filter((s) => s.stage === "pending").length,
-      in_review: submissions.filter((s) => s.stage === "in_review").length,
-      delivered: submissions.filter((s) => s.stage === "delivered").length,
+      approved: submissions.filter((s) => s.stage === "in_review" || s.stage === "delivered").length,
       rejected: submissions.filter((s) => s.stage === "rejected").length,
     };
   }, [submissions]);
 
   const filtered = useMemo(() => {
     if (activeFilter === "all") return submissions;
+    if (activeFilter === "approved") {
+      return submissions.filter((s) => s.stage === "in_review" || s.stage === "delivered");
+    }
     return submissions.filter((s) => s.stage === activeFilter);
   }, [submissions, activeFilter]);
 
   const visibleItems = showAll ? filtered : filtered.slice(0, 4);
-  const hasActiveProgress = counts.pending > 0 || counts.in_review > 0;
+  const hasActiveProgress = counts.pending > 0;
 
   const handleSyncSingle = async (onceReleaseId: string) => {
     setSyncingId(onceReleaseId);
@@ -402,8 +407,7 @@ export function ReleaseSubmissionTracker({
               [
                 { key: "all", label: "All", count: counts.all },
                 { key: "pending", label: "Pending", count: counts.pending },
-                { key: "in_review", label: "In Review", count: counts.in_review },
-                { key: "delivered", label: "Delivered", count: counts.delivered },
+                { key: "approved", label: "Approved", count: counts.approved },
                 { key: "rejected", label: "Rejected", count: counts.rejected },
               ] as const
             ).map((tab) => {
@@ -438,12 +442,25 @@ export function ReleaseSubmissionTracker({
 
         {/* Empty State */}
         {submissions.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border/80 bg-muted/20 p-6 text-center space-y-2">
-            <Radio className="h-8 w-8 text-muted-foreground/50 mx-auto" />
-            <p className="text-sm font-medium">No active release submissions yet</p>
-            <p className="text-xs text-muted-foreground max-w-md mx-auto">
-              Once you submit a single, EP, or album, you can track its real-time progress across Pending, In Review, and Delivered stages right here.
-            </p>
+          <div className="rounded-xl border border-dashed border-border/80 bg-muted/15 p-8 sm:p-10 text-center space-y-4">
+            <div className="w-14 h-14 rounded-2xl bg-black text-white flex items-center justify-center mx-auto shadow-sm">
+              <Disc className="h-7 w-7 text-white" />
+            </div>
+            <div className="space-y-1.5 max-w-sm mx-auto">
+              <h3 className="text-base font-black text-black">No music releases or submissions yet</h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Ready to share your music with the world? Distribute your singles, EPs, or albums to Spotify, Apple Music, Boomplay, and 150+ streaming platforms instantly.
+              </p>
+            </div>
+            <div className="pt-1">
+              <Button
+                type="button"
+                onClick={() => navigate("/upload-release")}
+                className="rounded-none font-black text-xs gap-2 px-6 h-10 bg-black text-white hover:bg-gray-800 shadow"
+              >
+                <Plus className="h-4 w-4 text-white" /> Start New Release Upload
+              </Button>
+            </div>
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-lg border border-border/70 bg-muted/20 p-6 text-center">

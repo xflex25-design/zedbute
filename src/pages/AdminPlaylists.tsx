@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { neon } from "@/integrations/neon/client";
 import { Navbar } from "@/components/Navbar";
 import {
   Card,
@@ -48,12 +48,12 @@ const AdminPlaylists = () => {
     const init = async () => {
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await neon.auth.getSession();
       if (!session) {
         navigate("/auth");
         return;
       }
-      const { data: roles } = await supabase
+      const { data: roles } = await neon
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
@@ -66,7 +66,7 @@ const AdminPlaylists = () => {
   }, [navigate]);
 
   async function load() {
-    const { data } = await (supabase as any)
+    const { data } = await (neon as any)
       .from("playlists")
       .select("id, name, genre, description, cover_image, submission_fee, is_active")
       .order("created_at", { ascending: true });
@@ -107,12 +107,12 @@ const AdminPlaylists = () => {
       };
       let error;
       if (editingId) {
-        ({ error } = await (supabase as any)
+        ({ error } = await (neon as any)
           .from("playlists")
           .update(payload)
           .eq("id", editingId));
       } else {
-        ({ error } = await (supabase as any).from("playlists").insert(payload));
+        ({ error } = await (neon as any).from("playlists").insert(payload));
       }
       if (error) throw error;
       toast({ title: editingId ? "Playlist updated" : "Playlist added" });
@@ -131,7 +131,7 @@ const AdminPlaylists = () => {
 
   async function remove(id: string) {
     if (!confirm("Delete this playlist?")) return;
-    const { error } = await (supabase as any).from("playlists").delete().eq("id", id);
+    const { error } = await (neon as any).from("playlists").delete().eq("id", id);
     if (error) {
       toast({ title: "Delete failed", description: error.message, variant: "destructive" });
     } else {
