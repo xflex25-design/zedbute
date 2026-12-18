@@ -52,7 +52,7 @@ const Auth = () => {
   const { user, loading: authLoading, signIn, signUp, resetPassword } = useAuth();
 
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !user || loading) return;
     let cancelled = false;
     (async () => {
       try {
@@ -90,7 +90,7 @@ const Auth = () => {
     return () => {
       cancelled = true;
     };
-  }, [user, authLoading, navigate, safeRedirect]);
+  }, [user, authLoading, loading, navigate, safeRedirect]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,9 +245,6 @@ const Auth = () => {
         toast({ title: "Google login failed", description: friendly, variant: "destructive" });
       } else {
         toast({ title: "Google login initiated", description: "Redirecting to Google..." });
-        setTimeout(() => {
-          window.location.href = `${window.location.origin}/dashboard`;
-        }, 1000);
       }
     } catch (err) {
       const raw = err instanceof Error ? err.message : "Google sign-in failed.";
@@ -350,7 +347,7 @@ const Auth = () => {
                   <Label htmlFor="password">Password</Label>
                   <div className="relative">
                     <Input id="password" type={showPassword ? "text" : "password"} placeholder="Enter password" value={password}
-                      onChange={(e) => setPassword(e.target.value)} required minLength={6} maxLength={100} />
+                      onChange={(e) => setPassword(e.target.value)} required minLength={isLogin ? 1 : 6} maxLength={200} />
                     <Button type="button" variant="ghost" size="sm" className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword(!showPassword)}>
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </Button>

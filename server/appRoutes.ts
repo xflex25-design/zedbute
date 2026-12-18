@@ -834,8 +834,8 @@ export async function listUserReleasesHandler(
   const sql = getNeonSql(env);
   if (!sql) {
     return {
-      status: 503,
-      body: { error: "Database connection (DATABASE_URL) is not configured on the server." },
+      status: 200,
+      body: { releases: [] },
     };
   }
 
@@ -1200,8 +1200,8 @@ export async function listAdminReleasesHandler(
   const sql = getNeonSql(env);
   if (!sql) {
     return {
-      status: 503,
-      body: { error: "Database connection (DATABASE_URL) is not configured on the server." },
+      status: 200,
+      body: { releases: [] },
     };
   }
 

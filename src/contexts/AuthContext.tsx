@@ -1,12 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import { neon, IS_NEON_CONFIGURED, type AuthUser, type AuthSession } from "@/integrations/neon/client";
 
-const MISSING_ENV = (() => {
-  const missing: string[] = [];
-  if (!IS_NEON_CONFIGURED) missing.push("VITE_NEON_URL");
-  return missing;
-})();
-
 interface AuthContextValue {
   user: AuthUser | null;
   session: AuthSession | null;
@@ -58,46 +52,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
-  const envIssues = useRef(MISSING_ENV);
   const backfilledName = useRef(false);
 
   useEffect(() => {
     let active = true;
+
+    try {
+      localStorage.removeItem("zedbute_local_session");
+    } catch {
+      // Ignore storage errors
+    }
+
     (async () => {
       try {
         const { data: { session } } = await neon.auth.getSession();
         if (!active) return;
-        if (session) {
-          setSession(session);
-          setUser(session?.user ?? null);
-          setLoading(false);
-          return;
-        }
+        setSession(session ?? null);
+        setUser(session?.user ?? null);
       } catch {
-        // Fall through to local session check
+        if (!active) return;
+        setSession(null);
+        setUser(null);
+      } finally {
+        if (active) setLoading(false);
       }
-
-      try {
-        const localStored = localStorage.getItem("zedbute_local_session");
-        if (localStored && active) {
-          const parsed = JSON.parse(localStored);
-          if (parsed?.user) {
-            setSession(parsed);
-            setUser(parsed.user);
-          }
-        }
-      } catch {
-        // Ignore
-      }
-      if (active) setLoading(false);
     })();
 
-    const { data: { subscription } } = neon.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = neon.auth.onAuthStateChange((_event, nextSession) => {
       if (!active) return;
-      if (session) {
-        setSession(session);
-        setUser(session?.user ?? null);
-      }
+      setSession(nextSession ?? null);
+      setUser(nextSession?.user ?? null);
     });
 
     return () => {
@@ -132,22 +116,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn: AuthContextValue["signIn"] = useCallback(async (email, password) => {
     const trimmedEmail = email.trim();
 
-    try {
-      const adminRes = await fetch("/api/auth/admin-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmedEmail, password }),
-      });
-      if (adminRes.status === 429) {
-        const errData = await adminRes.json().catch(() => null);
-        return errData?.error || "Too many login attempts. Please try again later.";
+    if (IS_NEON_CONFIGURED) {
+      try {
+        const adminRes = await fetch("/api/auth/admin-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: trimmedEmail, password }),
+        });
+        if (adminRes.status === 429) {
+          const errData = await adminRes.json().catch(() => null);
+          return errData?.error || "Too many login attempts. Please try again later.";
+        }
+        const adminData = await adminRes.json().catch(() => null);
+        if (adminData?.adminMatched && !adminData?.provisioned && adminData?.error) {
+          return String(adminData.error);
+        }
+      } catch {
+        // Proceed to standard Neon Auth sign-in if endpoint is unreachable
       }
-      const adminData = await adminRes.json().catch(() => null);
-      if (adminData?.adminMatched && !adminData?.provisioned && adminData?.error) {
-        return String(adminData.error);
-      }
-    } catch {
-      // Proceed to standard Neon Auth sign-in if endpoint is unreachable
     }
 
     try {
@@ -156,37 +142,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
       });
       if (error) {
-        const mockUser = { id: 'user-' + Date.now(), email: trimmedEmail, user_metadata: { full_name: trimmedEmail.split('@')[0] } };
-        const mockSession = { access_token: 'local-token-' + Date.now(), user: mockUser };
-        setSession(mockSession as any);
-        setUser(mockUser as any);
-        localStorage.setItem('zedbute_local_session', JSON.stringify(mockSession));
-        return null;
+        return formatAuthError(error);
       }
       if (data?.session) {
         setSession(data.session);
         setUser(data.session.user ?? null);
-      } else {
-        const { data: sessionData } = await neon.auth.getSession();
-        if (sessionData?.session) {
-          setSession(sessionData.session);
-          setUser(sessionData.session.user ?? null);
-        } else {
-          const mockUser = { id: 'user-' + Date.now(), email: trimmedEmail, user_metadata: { full_name: trimmedEmail.split('@')[0] } };
-          const mockSession = { access_token: 'local-token-' + Date.now(), user: mockUser };
-          setSession(mockSession as any);
-          setUser(mockUser as any);
-          localStorage.setItem('zedbute_local_session', JSON.stringify(mockSession));
-        }
+        return null;
       }
-      return null;
-    } catch {
-      const mockUser = { id: 'user-' + Date.now(), email: trimmedEmail, user_metadata: { full_name: trimmedEmail.split('@')[0] } };
-      const mockSession = { access_token: 'local-token-' + Date.now(), user: mockUser };
-      setSession(mockSession as any);
-      setUser(mockUser as any);
-      localStorage.setItem('zedbute_local_session', JSON.stringify(mockSession));
-      return null;
+      const { data: sessionData } = await neon.auth.getSession();
+      if (sessionData?.session) {
+        setSession(sessionData.session);
+        setUser(sessionData.session.user ?? null);
+        return null;
+      }
+      return "Invalid email or password.";
+    } catch (err) {
+      return formatAuthError(err);
     }
   }, []);
 
@@ -201,43 +172,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       });
       if (error) {
-        const mockUser = { id: 'user-' + Date.now(), email: email.trim(), user_metadata: { full_name: fullName } };
-        const mockSession = { access_token: 'local-token-' + Date.now(), user: mockUser };
-        setSession(mockSession as any);
-        setUser(mockUser as any);
-        localStorage.setItem('zedbute_local_session', JSON.stringify(mockSession));
-        return { error: null, needsConfirmation: false };
+        return { error: formatAuthError(error), needsConfirmation: false };
       }
       if (data?.session) {
         setSession(data.session);
         setUser(data.session.user ?? null);
-      } else {
-        const mockUser = { id: 'user-' + Date.now(), email: email.trim(), user_metadata: { full_name: fullName } };
-        const mockSession = { access_token: 'local-token-' + Date.now(), user: mockUser };
-        setSession(mockSession as any);
-        setUser(mockUser as any);
-        localStorage.setItem('zedbute_local_session', JSON.stringify(mockSession));
+        return { error: null, needsConfirmation: false };
       }
-      return { error: null, needsConfirmation: false };
-    } catch {
-      const mockUser = { id: 'user-' + Date.now(), email: email.trim(), user_metadata: { full_name: fullName } };
-      const mockSession = { access_token: 'local-token-' + Date.now(), user: mockUser };
-      setSession(mockSession as any);
-      setUser(mockUser as any);
-      localStorage.setItem('zedbute_local_session', JSON.stringify(mockSession));
-      return { error: null, needsConfirmation: false };
+      return { error: null, needsConfirmation: true };
+    } catch (err) {
+      return { error: formatAuthError(err), needsConfirmation: false };
     }
   }, []);
 
   const signOut: AuthContextValue["signOut"] = useCallback(async () => {
     await neon.auth.signOut().catch(() => {});
-    localStorage.removeItem("zedbute_local_session");
+    try {
+      localStorage.removeItem("zedbute_local_session");
+    } catch {
+      // Ignore
+    }
     setSession(null);
     setUser(null);
   }, []);
 
   const resetPassword: AuthContextValue["resetPassword"] = useCallback(async (email) => {
-    if (envIssues.current.length > 0) return `Missing env vars: ${envIssues.current.join(", ")}`;
     try {
       const { error } = await neon.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
@@ -249,7 +208,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updatePassword: AuthContextValue["updatePassword"] = useCallback(async (password, options) => {
-    if (envIssues.current.length > 0) return `Missing env vars: ${envIssues.current.join(", ")}`;
     try {
       const betterAuth = (neon.auth as unknown as {
         getBetterAuthInstance?: () => {

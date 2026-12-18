@@ -7,7 +7,16 @@ import {
   isValidUuid,
   resolveNeonUrl,
 } from "./neon";
-import { getEnvVar, type RuntimeEnv } from "./runtimeEnv";
+import { getEnvVar, getAllowedOrigins, type RuntimeEnv } from "./runtimeEnv";
+import {
+  clearSessionCookie,
+  extractRequestAuthToken,
+  handleLocalLogin,
+  handleLocalSession,
+  handleLocalSignup,
+  handleLocalUpdateUser,
+  setSessionCookie,
+} from "./localAuth";
 
 const MAX_REQUESTS_PER_WINDOW = 30;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
@@ -378,8 +387,58 @@ export function createAdminAuthRouter(deps: AdminAuthDeps = defaultDeps): Router
   });
 
   router.get("/admin-status", async (req: Request, res: Response) => {
-    const result = await handleAdminStatus(req.headers.authorization);
+    const token = extractRequestAuthToken(req);
+    const authHeader = req.headers.authorization || (token ? `Bearer ${token}` : undefined);
+    const result = await handleAdminStatus(authHeader);
     return res.status(result.status).json(result.body);
+  });
+
+  router.post("/signup", async (req: Request, res: Response) => {
+    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+    const result = await handleLocalSignup({ clientIp, body: req.body });
+    if (result.token) {
+      setSessionCookie(req, res, result.token);
+    }
+    return res.status(result.status).json(result.body);
+  });
+
+  router.post("/login", async (req: Request, res: Response) => {
+    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+    const result = await handleLocalLogin({ clientIp, body: req.body });
+    if (result.token) {
+      setSessionCookie(req, res, result.token);
+    }
+    return res.status(result.status).json(result.body);
+  });
+
+  router.get("/session", async (req: Request, res: Response) => {
+    const token = extractRequestAuthToken(req);
+    const result = await handleLocalSession(token);
+    return res.status(result.status).json(result.body);
+  });
+
+  router.post("/logout", (req: Request, res: Response) => {
+    const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+    if (origin && !getAllowedOrigins(origin).includes(origin)) {
+      return res.status(403).json({ error: "Origin not allowed" });
+    }
+    clearSessionCookie(req, res);
+    return res.status(200).json({ ok: true });
+  });
+
+  router.post("/update-user", async (req: Request, res: Response) => {
+    const token = extractRequestAuthToken(req);
+    const result = await handleLocalUpdateUser({ token, body: req.body });
+    if (result.token) {
+      setSessionCookie(req, res, result.token);
+    }
+    return res.status(result.status).json(result.body);
+  });
+
+  router.post("/reset-password", (_req: Request, res: Response) => {
+    return res.status(503).json({
+      error: "Password reset emails require Neon Auth (VITE_NEON_URL) or email delivery (RESEND_API_KEY) to be configured.",
+    });
   });
 
   return router;

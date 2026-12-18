@@ -42,7 +42,10 @@ export function getAllowedOrigins(requestOrigin?: string, override?: RuntimeEnv)
       if (cleaned) origins.add(cleaned);
     }
   }
-  if (requestOrigin && /^https:\/\/[a-z0-9.-]+\.pages\.dev$/i.test(requestOrigin)) {
+  if (
+    requestOrigin &&
+    /^https:\/\/[a-z0-9.-]+\.(?:pages\.dev|run\.app|aistudio\.google\.com)$/i.test(requestOrigin)
+  ) {
     origins.add(requestOrigin);
   }
   return Array.from(origins);

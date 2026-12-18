@@ -1,4 +1,4 @@
-import { neon, IS_NEON_CONFIGURED } from "@/integrations/neon/client";
+import { neon } from "@/integrations/neon/client";
 
 export type R2StorageFolder = "cover-art" | "audio-files" | "verification-screenshots";
 
@@ -10,7 +10,6 @@ export interface R2PresignResponse {
 }
 
 async function getAuthToken(): Promise<string | null> {
-  if (!IS_NEON_CONFIGURED) return null;
   try {
     const { data } = await neon.auth.getSession();
     return data.session?.access_token ?? null;

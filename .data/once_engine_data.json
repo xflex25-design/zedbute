@@ -2126,6 +2126,151 @@
   },
   "webhooks": [
     {
+      "id": "2f8b90cc-891e-4bd5-9fcd-2f0c8cb8a4b4",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:3b244624d3f81845e135973387ae0cd8677056604256d8b789c76f3a71ca0160",
+      "occurredAt": "2026-12-18T13:14:28.909Z",
+      "processedAt": "2026-12-18T13:14:28.922Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-18T13:14:28.909Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-18T13:14:28.923Z"
+    },
+    {
+      "id": "854f6412-cad2-487b-9531-934fa0924160",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-18T13:14:28.914Z"
+    },
+    {
+      "id": "f539b7cb-a348-4cc3-bfe7-e6041eeabd38",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:005d069bee9955870ed75819fa196a6b04533409d499f83e21b30110521af64e",
+      "occurredAt": "2026-12-18T13:13:39.816Z",
+      "processedAt": "2026-12-18T13:13:39.830Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-18T13:13:39.816Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-18T13:13:39.831Z"
+    },
+    {
+      "id": "e17a2b08-9be0-495d-8ec5-44fe5569e069",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-18T13:13:39.820Z"
+    },
+    {
+      "id": "6f70c995-df3b-4375-9735-5287899f2a8a",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:811b900efee158f3360ac055f742f4340d3fb323e6593fad6a01d340449e4d80",
+      "occurredAt": "2026-12-18T13:12:56.650Z",
+      "processedAt": "2026-12-18T13:12:56.669Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-18T13:12:56.650Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-18T13:12:56.671Z"
+    },
+    {
+      "id": "00b60b3f-e2f9-4389-88c1-0f87bece1aa5",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-18T13:12:56.658Z"
+    },
+    {
+      "id": "28bba03f-63e9-46b3-8b44-f279c6c3081f",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:3cde1c5757d6579915626c01ac297e9365005015a148d1e55f4050a78eac7ccc",
+      "occurredAt": "2026-12-18T12:58:46.169Z",
+      "processedAt": "2026-12-18T12:58:46.186Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-18T12:58:46.169Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-18T12:58:46.188Z"
+    },
+    {
+      "id": "3161740e-2077-4176-9b0e-ab4a1902d773",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-18T12:58:46.176Z"
+    },
+    {
+      "id": "a4adfc4a-95e5-4f15-87b8-1a204476ed79",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:986eb1e9cc3a575c8eb82fc4adefe26b02130bd160f2ce0a2d3601d19e5dddbb",
+      "occurredAt": "2026-12-18T12:57:00.336Z",
+      "processedAt": "2026-12-18T12:57:00.355Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-18T12:57:00.336Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-18T12:57:00.356Z"
+    },
+    {
+      "id": "05bdc2e3-1f85-40af-9680-ecf3f24fc28d",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-18T12:57:00.343Z"
+    },
+    {
       "id": "b15b9ec5-4974-4f4b-8b42-6c434f81f460",
       "eventType": "release.status_changed",
       "onceReleaseId": "once_rel_webhook_1",

@@ -187,10 +187,19 @@ export async function authenticateBearerToken(
   const neonUrl = resolveNeonUrl(env);
   const endpoints = deriveNeonEndpoints(neonUrl);
   if (!endpoints) {
+    const { verifyLocalAuthToken } = await import("./localAuth");
+    const localVerified = await verifyLocalAuthToken(token, env);
+    if (!localVerified) {
+      return { ok: false, status: 401, error: "Invalid or expired user session" };
+    }
     return {
-      ok: false,
-      status: 503,
-      error: "Server authentication requires NEON_URL (or VITE_NEON_URL) configured",
+      ok: true,
+      user: {
+        id: localVerified.id,
+        email: localVerified.email,
+        jwt: token,
+        isAdmin: localVerified.isAdmin,
+      },
     };
   }
 
