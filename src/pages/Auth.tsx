@@ -14,7 +14,7 @@ import { z } from "zod";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Invalid email address").max(255),
-  password: z.string().min(6, { message: "Password must be at least 6 characters" }).max(100),
+  password: z.string().min(1, { message: "Password is required" }).max(200),
 });
 
 const signupSchema = z.object({
@@ -61,10 +61,30 @@ const Auth = () => {
           .select("role")
           .eq("user_id", user.id);
         if (cancelled) return;
-        const isAdmin = Boolean(roles?.some((r: { role?: string }) => r.role === "admin"));
-        navigate(safeRedirect || (isAdmin ? "/admin" : "/dashboard"));
+        let isAdmin = Boolean(roles?.some((r: { role?: string }) => r.role === "admin"));
+        if (!isAdmin) {
+          try {
+            const { data: { session } } = await neon.auth.getSession();
+            if (session?.access_token) {
+              const res = await fetch("/api/auth/admin-status", {
+                headers: { Authorization: `Bearer ${session.access_token}` },
+              });
+              if (res.ok) {
+                const payload = (await res.json()) as { isAdmin?: boolean };
+                isAdmin = Boolean(payload?.isAdmin);
+              }
+            }
+          } catch {
+            // Keep false if status endpoint unavailable
+          }
+        }
+        if (cancelled) return;
+        const targetPath = isAdmin
+          ? (safeRedirect && safeRedirect.startsWith("/admin") ? safeRedirect : "/admin")
+          : "/dashboard";
+        navigate(targetPath, { replace: true });
       } catch {
-        if (!cancelled) navigate(safeRedirect || "/dashboard");
+        if (!cancelled) navigate("/dashboard", { replace: true });
       }
     })();
     return () => {
@@ -99,11 +119,23 @@ const Auth = () => {
                 .select("role")
                 .eq("user_id", session.user.id);
               isAdmin = Boolean(roles?.some((r: { role?: string }) => r.role === "admin"));
+              if (!isAdmin && session.access_token) {
+                const res = await fetch("/api/auth/admin-status", {
+                  headers: { Authorization: `Bearer ${session.access_token}` },
+                });
+                if (res.ok) {
+                  const payload = (await res.json()) as { isAdmin?: boolean };
+                  isAdmin = Boolean(payload?.isAdmin);
+                }
+              }
             }
           } catch {
             isAdmin = false;
           }
-          navigate(safeRedirect || (isAdmin ? "/admin" : "/dashboard"));
+          const targetPath = isAdmin
+            ? (safeRedirect && safeRedirect.startsWith("/admin") ? safeRedirect : "/admin")
+            : "/dashboard";
+          navigate(targetPath, { replace: true });
         }
       } else {
         if (!agreeToTerms) {
@@ -197,9 +229,7 @@ const Auth = () => {
     setAuthError(null);
     setGoogleLoading(true);
     try {
-      const targetUrl = safeRedirect
-        ? `${window.location.origin}${safeRedirect}`
-        : `${window.location.origin}/dashboard`;
+      const targetUrl = `${window.location.origin}/dashboard`;
       const res = await neon.auth.signInWithOAuth({
         provider: "google",
         options: {

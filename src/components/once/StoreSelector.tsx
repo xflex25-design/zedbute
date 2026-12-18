@@ -137,7 +137,7 @@ export function StoreSelector({ selectedStoreIds, onChange, languageCode }: Stor
         <div className="p-3 rounded-lg border border-border bg-muted/50 text-xs text-foreground flex items-start gap-2">
           <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
-            YouTube Content ID and Facebook Rights Manager are unavailable for releases in this language/region per ONCE distribution policy. Standard streaming stores (including YouTube Music) remain active.
+            YouTube Content ID and Facebook Rights Manager are unavailable for releases in this language/region per ZedBute distribution policy. Standard streaming stores (including YouTube Music) remain active.
           </span>
         </div>
       )}

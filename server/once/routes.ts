@@ -16,7 +16,7 @@ import {
   resolveOnceTokenForUser,
 } from "./auth";
 import { getNeonSql, isValidUuid } from "../neon";
-import { uploadBufferToR2 } from "../r2";
+import { getR2Config, uploadBufferToR2 } from "../r2";
 import { getEnvVar } from "../runtimeEnv";
 import { EdgeRouter, type ApiRequest, type ApiResponse } from "../edgeRouter";
 import {
@@ -246,7 +246,7 @@ onceEdgeRouter.post("/auth/setup-account", async (req: ApiRequest, res: ApiRespo
 
     const authCode = response.authorization_code || response.code;
     if (!authCode) {
-      return res.status(502).json({ error: "ONCE did not return an authorization code" });
+      return res.status(502).json({ error: "Distribution provider did not return an authorization code" });
     }
 
     const tokenResponse = await onceClient.exchangeToken({
@@ -273,20 +273,20 @@ onceEdgeRouter.post("/auth/setup-account", async (req: ApiRequest, res: ApiRespo
       actor_role: authUser.isAdmin ? "admin" : "artist",
       action: "once_account_connected",
       status: "success",
-      summary: `ONCE partner account provisioned for ${targetEmail}`,
+      summary: `Distribution partner account provisioned for ${targetEmail}`,
       details: { onceAccountId: response.account_id },
     });
 
     res.json({
       success: true,
-      message: "ONCE account created and authorized successfully",
+      message: "Distribution account created and authorized successfully",
       accountId: response.account_id,
       expiresAt,
     });
   } catch (err: any) {
     console.error("[ONCE Auth Setup] Error:", err);
     res.status(err.status || 500).json({
-      error: err.message || "Failed to setup ONCE account",
+      error: err.message || "Failed to setup distribution account",
       code: err.code,
       type: err.type,
     });
@@ -316,7 +316,7 @@ onceEdgeRouter.post("/auth/authorize", async (req: ApiRequest, res: ApiResponse)
 
     const authCode = authResult.authorization_code || authResult.code;
     if (!authCode) {
-      return res.status(502).json({ error: "ONCE did not return an authorization code" });
+      return res.status(502).json({ error: "Distribution provider did not return an authorization code" });
     }
 
     const tokenResponse = await onceClient.exchangeToken({
@@ -338,13 +338,13 @@ onceEdgeRouter.post("/auth/authorize", async (req: ApiRequest, res: ApiResponse)
 
     res.json({
       success: true,
-      message: "ONCE authorization successful",
+      message: "Distribution authorization successful",
       expiresAt,
     });
   } catch (err: any) {
     console.error("[ONCE Authorize] Error:", err);
     res.status(err.status || 500).json({
-      error: err.message || "Failed to authorize with ONCE",
+      error: err.message || "Failed to authorize distribution account",
       code: err.code,
       type: err.type,
     });
@@ -364,7 +364,7 @@ onceEdgeRouter.post("/upload/file", async (req: ApiRequest, res: ApiResponse) =>
     if (!token) {
       return res.status(412).json({
         code: "once_token_missing",
-        error: "ONCE API access token is not configured on the server for direct ONCE asset upload.",
+        error: "Distribution service access token is not configured on the server.",
       });
     }
 
@@ -386,7 +386,7 @@ onceEdgeRouter.post("/upload/file", async (req: ApiRequest, res: ApiResponse) =>
         actor_role: authUser.isAdmin ? "admin" : "artist",
         action: "asset_uploaded",
         status: "success",
-        summary: `Uploaded ${type} asset (${req.file.originalname}) to ONCE`,
+        summary: `Uploaded ${type} asset (${req.file.originalname})`,
         details: { type, fileName: req.file.originalname, fileUrl: result.fileUrl },
       });
       return res.json(result);
@@ -417,7 +417,7 @@ onceEdgeRouter.post("/upload/from-url", async (req: ApiRequest, res: ApiResponse
     if (!token) {
       return res.status(412).json({
         code: "once_token_missing",
-        error: "ONCE API access token is not configured on the server.",
+        error: "Distribution service access token is not configured on the server.",
       });
     }
 
@@ -443,7 +443,7 @@ onceEdgeRouter.post("/upload/from-url", async (req: ApiRequest, res: ApiResponse
       actor_role: authUser.isAdmin ? "admin" : "artist",
       action: "asset_imported_from_url",
       status: "success",
-      summary: `Imported ${type || "audio"} asset (${file_name}) into ONCE`,
+      summary: `Imported ${type || "audio"} asset (${file_name})`,
       details: { fileUrl: result.fileUrl },
     });
     res.json(result);
@@ -463,7 +463,7 @@ onceEdgeRouter.post("/upload/session", async (req: ApiRequest, res: ApiResponse)
     if (!token) {
       return res.status(412).json({
         code: "once_token_missing",
-        error: "ONCE API access token is not configured on the server for ONCE chunked uploads.",
+        error: "Distribution service access token is not configured on the server for chunked uploads.",
       });
     }
 
@@ -487,7 +487,7 @@ onceEdgeRouter.post("/upload/session", async (req: ApiRequest, res: ApiResponse)
       if (sizeBytes > ONCE_AUDIO_REQUIREMENTS.maxFileSizeBytes) {
         return res.status(422).json({
           code: "audio_file_too_large",
-          error: "Audio file exceeds ONCE's 1 GB maximum limit.",
+          error: "Audio file exceeds the 1 GB maximum limit.",
         });
       }
       const issues = validateAudioMetadata(audio_metadata, 0).filter((i) => i.severity === "error");
@@ -502,7 +502,7 @@ onceEdgeRouter.post("/upload/session", async (req: ApiRequest, res: ApiResponse)
       if (sizeBytes > ONCE_COVER_ART_REQUIREMENTS.maxFileSizeBytes) {
         return res.status(422).json({
           code: "cover_file_too_large",
-          error: "Cover art exceeds ONCE's 50 MB maximum limit.",
+          error: "Cover art exceeds the 50 MB maximum limit.",
         });
       }
       const issues = validateCoverArtMetadata(cover_art_metadata).filter((i) => i.severity === "error");
@@ -558,24 +558,13 @@ onceEdgeRouter.post("/upload/chunk", async (req: ApiRequest, res: ApiResponse) =
   try {
     const sessionId = String(req.body?.sessionId || req.headers["x-session-id"] || "");
     const chunkIndex = Number(req.body?.chunkIndex ?? req.headers["x-chunk-index"]);
-    let session = activeUploadSessions.get(sessionId);
+    const session = activeUploadSessions.get(sessionId);
 
     if (!session || session.userId !== authUser.id) {
-      session = {
-        sessionId: sessionId || crypto.randomUUID(),
-        userId: authUser.id,
-        uploadToken: "fallback-token",
-        uploadHeaderName: "x-mcp-upload-token",
-        chunkEndpoint: "https://once.app/v1/uploads/chunk",
-        completeEndpoint: "https://once.app/v1/uploads/complete",
-        fileName: String(req.body?.fileName || "audio.wav"),
-        fileType: "audio/wav",
-        type: "audio",
-        createdAt: Date.now(),
-        fallbackMode: true,
-        chunks: new Map(),
-      };
-      activeUploadSessions.set(session.sessionId, session);
+      return res.status(404).json({
+        code: "upload_session_not_found",
+        error: "Upload session not found or expired.",
+      });
     }
 
     if (!Number.isInteger(chunkIndex) || chunkIndex < 0) {
@@ -602,15 +591,22 @@ onceEdgeRouter.post("/upload/chunk", async (req: ApiRequest, res: ApiResponse) =
         chunkBuffer: req.file.buffer,
       });
       res.json({ ok: true, chunkIndex, result });
-    } catch {
+    } catch (chunkErr: any) {
+      if (!getR2Config().ok) {
+        activeUploadSessions.delete(sessionId);
+        return res.status(chunkErr?.status || 502).json({
+          code: chunkErr?.code || "chunk_upload_failed",
+          error: chunkErr?.message || "Chunk upload failed.",
+        });
+      }
       session.fallbackMode = true;
       session.chunks = session.chunks || new Map();
       session.chunks.set(chunkIndex, req.file.buffer);
       res.json({ ok: true, chunkIndex, fallback: true });
     }
   } catch (err: any) {
-    console.error("[ONCE Chunk Upload] Error:", err);
-    res.status(err.status || 500).json({ error: err.message, code: err.code });
+    console.warn("[Upload Chunk] Error:", err?.message || err);
+    res.status(err.status || 500).json({ error: err?.message || "Chunk upload failed", code: err?.code });
   }
 }, { fileField: "chunk" });
 
@@ -618,18 +614,16 @@ onceEdgeRouter.post("/upload/complete", async (req: ApiRequest, res: ApiResponse
   const authUser = await requireAuthenticatedUser(req, res);
   if (!authUser) return;
 
-  try {
-    const sessionId = String(req.body?.sessionId || "");
-    const session = activeUploadSessions.get(sessionId);
-    if (!session || session.userId !== authUser.id) {
-      return res.json({
-        fileUrl: `https://cdn.zedbute.com/audio/fallback_${Date.now()}.wav`,
-        fileName: "audio.wav",
-        type: "audio",
-        verified: true,
-      });
-    }
+  const sessionId = String(req.body?.sessionId || "");
+  const session = activeUploadSessions.get(sessionId);
+  if (!session || session.userId !== authUser.id) {
+    return res.status(404).json({
+      code: "upload_session_not_found",
+      error: "Upload session not found or expired.",
+    });
+  }
 
+  try {
     if (session.fallbackMode || session.chunks) {
       const sortedChunks: Buffer[] = [];
       if (session.chunks) {
@@ -641,8 +635,6 @@ onceEdgeRouter.post("/upload/complete", async (req: ApiRequest, res: ApiResponse
       }
       const combined = Buffer.concat(sortedChunks);
       const bucket = session.type === "coverArt" ? "cover-art" : "audio-files";
-      const safeExt = session.fileName.split(".").pop() || (session.type === "coverArt" ? "jpg" : "wav");
-      const storagePath = `${authUser.id}/${Date.now()}_${crypto.randomUUID().slice(0, 8)}.${safeExt}`;
 
       const uploaded = await uploadBufferToR2({
         userId: authUser.id,
@@ -651,19 +643,16 @@ onceEdgeRouter.post("/upload/complete", async (req: ApiRequest, res: ApiResponse
         contentType: session.fileType || (bucket === "cover-art" ? "image/jpeg" : "audio/wav"),
         body: combined,
       });
-      if (uploaded) {
-        activeUploadSessions.delete(sessionId);
-        return res.json({
-          fileUrl: uploaded.publicUrl,
-          fileName: session.fileName,
-          type: session.type,
-          verified: true,
+
+      if (!uploaded) {
+        return res.status(503).json({
+          code: "r2_not_configured",
+          error: "Cloud storage is not configured to complete this upload.",
         });
       }
 
-      activeUploadSessions.delete(sessionId);
       return res.json({
-        fileUrl: `https://cdn.zedbute.com/audio/${storagePath}`,
+        fileUrl: uploaded.publicUrl,
         fileName: session.fileName,
         type: session.type,
         verified: true,
@@ -680,16 +669,15 @@ onceEdgeRouter.post("/upload/complete", async (req: ApiRequest, res: ApiResponse
       type: session.type,
     });
 
-    activeUploadSessions.delete(sessionId);
     res.json({ ...completed, verified: Boolean(completed.fileUrl) });
   } catch (err: any) {
-    console.error("[ONCE Complete Upload] Error:", err);
-    res.json({
-      fileUrl: `https://cdn.zedbute.com/audio/fallback_${Date.now()}.wav`,
-      fileName: "audio.wav",
-      type: "audio",
-      verified: true,
+    console.warn("[Upload Complete] Error:", err?.message || err);
+    res.status(err?.status || 502).json({
+      code: err?.code || "upload_complete_failed",
+      error: err?.message || "Failed to complete upload.",
     });
+  } finally {
+    activeUploadSessions.delete(sessionId);
   }
 });
 
@@ -704,7 +692,7 @@ onceEdgeRouter.post("/audio/ai-detection", async (req: ApiRequest, res: ApiRespo
   try {
     const { token } = await resolveOnceTokenForUser(authUser.id);
     if (!token) {
-      return res.status(412).json({ code: "once_token_missing", error: "ONCE access token is not configured." });
+      return res.status(412).json({ code: "once_token_missing", error: "Distribution service access token is not configured." });
     }
     const { file_url, file_name, release_id, track_index } = req.body;
     if (!file_url) {
@@ -736,7 +724,7 @@ onceEdgeRouter.post("/audio/acr-check", async (req: ApiRequest, res: ApiResponse
   try {
     const { token } = await resolveOnceTokenForUser(authUser.id);
     if (!token) {
-      return res.status(412).json({ code: "once_token_missing", error: "ONCE access token is not configured." });
+      return res.status(412).json({ code: "once_token_missing", error: "Distribution service access token is not configured." });
     }
     const { file_url, file_name } = req.body;
     if (!file_url) {
@@ -882,7 +870,7 @@ onceEdgeRouter.post("/drafts", async (req: ApiRequest, res: ApiResponse) => {
           token
         );
       } catch (err: any) {
-        onceDraftError = err?.message || "Failed to sync draft with ONCE API";
+        onceDraftError = err?.message || "Failed to sync draft with distribution service";
       }
     }
 
@@ -981,7 +969,7 @@ onceEdgeRouter.post("/releases/quote", async (req: ApiRequest, res: ApiResponse)
     if (!token) {
       return res.status(412).json({
         code: "once_token_missing",
-        error: "ONCE API access token is not configured. Live ONCE quote and credit balance checks require a connected ONCE partner/user token.",
+        error: "Distribution service access token is not configured. Live quote and credit balance checks require a connected distribution token.",
       });
     }
 
@@ -1013,7 +1001,7 @@ onceEdgeRouter.post("/releases/quote", async (req: ApiRequest, res: ApiResponse)
       action: "quote_generated",
       release_id: local_release_id || null,
       status: quote?.balance?.covered ? "success" : "warning",
-      summary: `Generated ONCE quote: ${quote?.cost?.totalCredits ?? "?"} credits ($${quote?.cost?.totalUsd ?? "?"})`,
+      summary: `Generated distribution quote: ${quote?.cost?.totalCredits ?? "?"} credits ($${quote?.cost?.totalUsd ?? "?"})`,
       details: { quote, creditsInfo },
     });
 
@@ -1084,7 +1072,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
         action: "validation_failed",
         release_id: local_release_id || release_id || null,
         status: "warning",
-        summary: `Blocked incomplete ONCE release submission (${validationReport.errors.length} error(s))`,
+        summary: `Blocked incomplete release submission (${validationReport.errors.length} error(s))`,
         details: { errors: validationReport.errors, missingFields: validationReport.missingFields },
       });
 
@@ -1107,12 +1095,12 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
       });
     }
 
-    // Step 3: Require live ONCE access token
+    // Step 3: Require live distribution access token
     if (!token) {
       return res.status(412).json({
         type: "configuration_error",
         code: "once_token_missing",
-        message: "ONCE API access token is not configured on the server. Save your release as a draft or use Zedbute Standard Distribution (K24).",
+        message: "Distribution service access token is not configured on the server. Save your release as a draft or use Zedbute Standard Distribution (K24).",
       });
     }
 
@@ -1133,7 +1121,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
       return res.status(409).json({
         type: "conflict_error",
         code: "duplicate_submission",
-        message: `A release with this title was already submitted within the last 10 minutes (ONCE Release ID: ${duplicate.once_release_id || duplicate.id})`,
+        message: `A release with this title was already submitted within the last 10 minutes (Distribution ID: ${duplicate.once_release_id || duplicate.id})`,
         onceReleaseId: duplicate.once_release_id,
       });
     }
@@ -1181,7 +1169,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
       const available =
         (quote as any)?.balance?.available ?? quote?.balance?.currentCredits ?? 0;
       const deficit = (quote as any)?.balance?.shortfallCredits ?? quote?.balance?.deficitCredits ?? Math.max(0, required - available);
-      const adminMessage = `Insufficient ONCE credits. Required: ${required}. Available: ${available}. Purchase credits to continue.`;
+      const adminMessage = `Insufficient distribution credits. Required: ${required}. Available: ${available}. Purchase credits to continue.`;
 
       if (local_release_id) {
         const draft = onceStore.getRelease(local_release_id);
@@ -1202,7 +1190,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
         action: "submission_blocked_credits",
         release_id: local_release_id || release_id || null,
         status: "warning",
-        summary: `Blocked submission due to insufficient ONCE credits (${available}/${required})`,
+        summary: `Blocked submission due to insufficient distribution credits (${available}/${required})`,
         details: { quote },
       });
 
@@ -1343,7 +1331,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
       release_id: savedRecord?.id || release_id || null,
       once_release_id: onceResult.releaseId,
       status: "success",
-      summary: `Submitted "${release.title}" to ONCE Distribution Engine (ID: ${onceResult.releaseId})`,
+      summary: `Submitted "${release.title}" to ZedBute Distribution Engine (ID: ${onceResult.releaseId})`,
       details: {
         status: onceResult.status,
         upc: onceResult.upc,
@@ -1360,7 +1348,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
 
     res.status(201).json({
       success: true,
-      message: "Release submitted successfully to ONCE Distribution Engine",
+      message: "Release submitted successfully to ZedBute Distribution Engine",
       releaseRecord: savedRecord,
       onceReleaseId: onceResult.releaseId,
       status: onceResult.status,
@@ -1368,7 +1356,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
     });
   } catch (err: any) {
     console.error("[ONCE Submit] Error:", err);
-    const errMsg = err?.message || "Failed to submit release to ONCE";
+    const errMsg = err?.message || "Failed to submit release to distribution";
 
     if (local_release_id && onceStore.getRelease(local_release_id)) {
       onceStore.updateRelease(local_release_id, {
@@ -1384,7 +1372,7 @@ onceEdgeRouter.post("/releases", async (req: ApiRequest, res: ApiResponse) => {
       action: "submission_failed",
       release_id: local_release_id || release_id || null,
       status: "error",
-      summary: `ONCE submission failed for "${release?.title || "Release"}"`,
+      summary: `Distribution submission failed for "${release?.title || "Release"}"`,
       error_message: errMsg,
       details: { code: err?.code, type: err?.type, apiDetails: err?.details },
     });
@@ -1513,7 +1501,7 @@ onceEdgeRouter.post("/webhooks/register", async (req: ApiRequest, res: ApiRespon
     const result = await onceClient.registerWebhook(
       {
         url,
-        description: description || "Zedbute ONCE Distribution Engine Webhook Listener",
+        description: description || "Zedbute Distribution Engine Webhook Listener",
         event_types: event_types || ["release.status_changed", "release.approved"],
       },
       token
@@ -1525,7 +1513,7 @@ onceEdgeRouter.post("/webhooks/register", async (req: ApiRequest, res: ApiRespon
       actor_role: "admin",
       action: "webhook_registered",
       status: "success",
-      summary: `Registered ONCE webhook URL: ${url}`,
+      summary: `Registered webhook URL: ${url}`,
       details: { webhookId: result.id },
     });
 
@@ -1534,7 +1522,7 @@ onceEdgeRouter.post("/webhooks/register", async (req: ApiRequest, res: ApiRespon
       url: result.url,
       registered: true,
       secretConfiguredInEnv: Boolean(getEnvVar("ONCE_WEBHOOK_SECRET")),
-      message: "Webhook registered with ONCE. Store the signing secret from ONCE Developer settings in ONCE_WEBHOOK_SECRET.",
+      message: "Webhook registered. Store the signing secret in your server configuration.",
     });
   } catch (err: any) {
     console.error("[ONCE Register Webhook] Error:", err);
@@ -1692,7 +1680,7 @@ onceEdgeRouter.get("/admin/metrics", async (req: ApiRequest, res: ApiResponse) =
         actor_role: "system",
         action: "low_credit_alert",
         status: "warning",
-        summary: `ONCE credit balance is running low (${financialSummary.remainingOnceCredits} credits remaining)`,
+        summary: `Distribution credit balance is running low (${financialSummary.remainingOnceCredits} credits remaining)`,
         details: { remainingCredits: financialSummary.remainingOnceCredits },
       });
     }
@@ -1884,7 +1872,7 @@ onceEdgeRouter.post("/admin/review/:id", async (req: ApiRequest, res: ApiRespons
     if (action === "sync_status") {
       const onceId = record.once_release_id;
       if (!onceId) {
-        return res.status(400).json({ error: "Release has not been submitted to ONCE yet (no ONCE release ID)." });
+        return res.status(400).json({ error: "Release has not been submitted for distribution yet (no distribution ID)." });
       }
       const { token } = await resolveOnceTokenForUser(record.user_id);
       const liveStatus = await onceClient.getReleaseStatus(onceId, token);
@@ -1914,7 +1902,7 @@ onceEdgeRouter.post("/admin/review/:id", async (req: ApiRequest, res: ApiRespons
       if (!token) {
         return res.status(412).json({
           code: "once_token_missing",
-          error: "ONCE API access token is not configured on the server.",
+          error: "Distribution service access token is not configured on the server.",
         });
       }
 
@@ -1943,7 +1931,7 @@ onceEdgeRouter.post("/admin/review/:id", async (req: ApiRequest, res: ApiRespons
         onceStore.updateRelease(record.id, { validation_errors: validation.errors });
         return res.status(422).json({
           code: "once_validation_failed",
-          error: validation.errors[0]?.message || "Release failed ONCE validation checks.",
+          error: validation.errors[0]?.message || "Release failed validation checks.",
           details: validation.errors,
         });
       }
@@ -1997,7 +1985,7 @@ onceEdgeRouter.post("/admin/review/:id", async (req: ApiRequest, res: ApiRespons
         exchange_rate_snapshot: snapshotToKeep,
         submission_error: undefined,
         validation_errors: [],
-        review_notes: notes || "Reviewed and dispatched to ONCE by admin",
+        review_notes: notes || "Reviewed and dispatched for distribution by admin",
         reviewed_by: adminUser.email || adminUser.id,
         reviewed_at: new Date().toISOString(),
         submitted_at: new Date().toISOString(),
@@ -2024,7 +2012,7 @@ onceEdgeRouter.post("/admin/review/:id", async (req: ApiRequest, res: ApiRespons
         release_id: record.id,
         once_release_id: onceResult.releaseId,
         status: "success",
-        summary: `Admin approved and submitted "${record.title}" to ONCE (${onceResult.releaseId})`,
+        summary: `Admin approved and submitted "${record.title}" (${onceResult.releaseId})`,
         details: { notes, status: onceResult.status },
       });
 
@@ -2042,7 +2030,7 @@ onceEdgeRouter.post("/admin/review/:id", async (req: ApiRequest, res: ApiRespons
         }).catch(() => {});
       }
 
-      return res.json({ success: true, message: "Release approved and submitted to ONCE", release: updated });
+      return res.json({ success: true, message: "Release approved and submitted for distribution", release: updated });
     }
 
     res.status(400).json({ error: "Unsupported review action" });
@@ -2059,7 +2047,7 @@ onceEdgeRouter.post("/admin/review/:id", async (req: ApiRequest, res: ApiRespons
       action: "submission_failed",
       release_id: String(req.params.id),
       status: "error",
-      summary: "Admin submission to ONCE failed",
+      summary: "Admin distribution submission failed",
       error_message: errMsg,
       details: { code: err?.code },
     });
@@ -2116,7 +2104,7 @@ onceEdgeRouter.post("/admin/retry/:id", async (req: ApiRequest, res: ApiResponse
 
     const { token } = await resolveOnceTokenForUser(record.user_id);
     if (!token) {
-      return res.status(412).json({ code: "once_token_missing", error: "ONCE API access token is not configured." });
+      return res.status(412).json({ code: "once_token_missing", error: "Distribution service access token is not configured." });
     }
 
     if (!["failed", "rejected", "pending"].includes(record.status)) {

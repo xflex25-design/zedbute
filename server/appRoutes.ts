@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { authenticateBearerToken, getNeonSql, isValidUuid } from "./neon";
+import { notifyReleaseStatusChange } from "./once/notifications";
 import { getEnvVar, type RuntimeEnv } from "./runtimeEnv";
 import type { HttpResponseResult } from "./storageRoutes";
 
@@ -753,11 +754,23 @@ async function ensureReleaseTableAccess(sql: any) {
       DO $$
       BEGIN
         BEGIN
-          GRANT ALL ON TABLE public.music_releases TO authenticated, anon, public;
+          GRANT USAGE ON SCHEMA public TO PUBLIC;
         EXCEPTION WHEN OTHERS THEN NULL;
         END;
         BEGIN
-          GRANT ALL ON TABLE public.release_tracks TO authenticated, anon, public;
+          GRANT ALL ON TABLE public.profiles TO PUBLIC;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          GRANT ALL ON TABLE public.music_releases TO PUBLIC;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          GRANT ALL ON TABLE public.release_tracks TO PUBLIC;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          GRANT ALL ON TABLE public.notifications TO PUBLIC;
         EXCEPTION WHEN OTHERS THEN NULL;
         END;
         BEGIN
@@ -768,12 +781,92 @@ async function ensureReleaseTableAccess(sql: any) {
           ALTER TABLE public.release_tracks DISABLE ROW LEVEL SECURITY;
         EXCEPTION WHEN OTHERS THEN NULL;
         END;
+        BEGIN
+          ALTER TABLE public.music_releases DROP CONSTRAINT IF EXISTS music_releases_status_check;
+          ALTER TABLE public.music_releases ADD CONSTRAINT music_releases_status_check
+            CHECK (status = ANY (ARRAY[
+              'draft'::text,
+              'unpaid'::text,
+              'pending'::text,
+              'pending_submission'::text,
+              'queued'::text,
+              'under_review'::text,
+              'in_review'::text,
+              'processing'::text,
+              'approved'::text,
+              'delivered'::text,
+              'distributed'::text,
+              'live'::text,
+              'rejected'::text,
+              'failed'::text
+            ]));
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          ALTER TABLE public.music_releases ADD COLUMN IF NOT EXISTS admin_comments TEXT;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          ALTER TABLE public.music_releases ADD COLUMN IF NOT EXISTS distributed_at TIMESTAMPTZ;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+        BEGIN
+          ALTER TABLE public.music_releases ADD COLUMN IF NOT EXISTS completion_email_sent_at TIMESTAMPTZ;
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
       END $$;
     `;
     releasePermissionsEnsured = true;
   } catch {
     // Non-fatal if database user has restricted DDL rights
   }
+}
+
+export async function listUserReleasesHandler(
+  params: { authorizationHeader?: string | null },
+  env?: RuntimeEnv
+): Promise<HttpResponseResult> {
+  const auth = await authenticateBearerToken(params.authorizationHeader, env);
+  if ("error" in auth) {
+    return { status: auth.status, body: { error: auth.error } };
+  }
+
+  const sql = getNeonSql(env);
+  if (!sql) {
+    return {
+      status: 503,
+      body: { error: "Database connection (DATABASE_URL) is not configured on the server." },
+    };
+  }
+
+  await ensureReleaseTableAccess(sql);
+
+  const releases = await sql`
+    SELECT
+      id,
+      user_id,
+      title,
+      artist_name,
+      release_type,
+      release_date,
+      cover_art_url,
+      status,
+      genre,
+      admin_comments,
+      updated_at,
+      created_at
+    FROM public.music_releases
+    WHERE user_id = ${auth.user.id}::uuid
+    ORDER BY created_at DESC
+  `;
+
+  return {
+    status: 200,
+    body: {
+      success: true,
+      releases,
+    },
+  };
 }
 
 export async function submitReleaseHandler(
@@ -1085,8 +1178,282 @@ export async function markReleasePendingHandler(
   };
 }
 
+const ALLOWED_ADMIN_REVIEW_STATUSES = new Set([
+  "pending",
+  "in_review",
+  "delivered",
+  "rejected",
+]);
+
+export async function listAdminReleasesHandler(
+  params: { authorizationHeader?: string | null },
+  env?: RuntimeEnv
+): Promise<HttpResponseResult> {
+  const auth = await authenticateBearerToken(params.authorizationHeader, env);
+  if ("error" in auth) {
+    return { status: auth.status, body: { error: auth.error } };
+  }
+  if (!auth.user.isAdmin) {
+    return { status: 403, body: { error: "Administrator access required" } };
+  }
+
+  const sql = getNeonSql(env);
+  if (!sql) {
+    return {
+      status: 503,
+      body: { error: "Database connection (DATABASE_URL) is not configured on the server." },
+    };
+  }
+
+  await ensureReleaseTableAccess(sql);
+
+  const releases = await sql`
+    SELECT
+      mr.id,
+      mr.user_id,
+      mr.title,
+      mr.artist_name,
+      mr.producer_name,
+      mr.legal_name,
+      mr.language,
+      mr.release_type,
+      mr.genre,
+      mr.release_date,
+      mr.cover_art_url,
+      mr.audio_url,
+      mr.rights_confirmed,
+      mr.status,
+      mr.upload_progress,
+      mr.admin_comments,
+      mr.distributed_at,
+      mr.completion_email_sent_at,
+      mr.created_at,
+      mr.updated_at,
+      p.email AS profile_email,
+      COALESCE(p.artist_name, p.full_name) AS profile_name
+    FROM public.music_releases mr
+    LEFT JOIN public.profiles p ON p.id = mr.user_id
+    WHERE COALESCE(LOWER(mr.status), 'pending') <> 'unpaid'
+    ORDER BY mr.created_at DESC
+  `;
+
+  const tracks = await sql`
+    SELECT
+      rt.id,
+      rt.release_id,
+      rt.track_number,
+      rt.title,
+      rt.audio_url,
+      rt.duration_seconds
+    FROM public.release_tracks rt
+    JOIN public.music_releases mr ON mr.id = rt.release_id
+    WHERE COALESCE(LOWER(mr.status), 'pending') <> 'unpaid'
+    ORDER BY rt.track_number ASC
+  `.catch(() => [] as Array<Record<string, unknown>>);
+
+  const tracksByRelease = new Map<string, Array<Record<string, unknown>>>();
+  for (const tr of tracks) {
+    const rid = String(tr.release_id || "");
+    if (!rid) continue;
+    const list = tracksByRelease.get(rid) || [];
+    list.push(tr);
+    tracksByRelease.set(rid, list);
+  }
+
+  const merged = releases.map((r: Record<string, unknown>) => ({
+    ...r,
+    tracks: tracksByRelease.get(String(r.id)) || [],
+  }));
+
+  return {
+    status: 200,
+    body: { releases: merged },
+  };
+}
+
+export async function reviewAdminReleaseHandler(
+  params: { authorizationHeader?: string | null; body: unknown },
+  env?: RuntimeEnv
+): Promise<HttpResponseResult> {
+  const auth = await authenticateBearerToken(params.authorizationHeader, env);
+  if ("error" in auth) {
+    return { status: auth.status, body: { error: auth.error } };
+  }
+  if (!auth.user.isAdmin) {
+    return { status: 403, body: { error: "Administrator access required" } };
+  }
+
+  const rawBody =
+    params.body && typeof params.body === "object" && !Array.isArray(params.body)
+      ? (params.body as Record<string, unknown>)
+      : null;
+
+  const releaseId =
+    typeof rawBody?.releaseId === "string" && isValidUuid(rawBody.releaseId)
+      ? rawBody.releaseId.trim()
+      : "";
+  if (!releaseId) {
+    return { status: 400, body: { error: "Valid releaseId is required" } };
+  }
+
+  const requestedStatus =
+    typeof rawBody?.status === "string" ? rawBody.status.trim().toLowerCase() : "";
+  if (requestedStatus && !ALLOWED_ADMIN_REVIEW_STATUSES.has(requestedStatus)) {
+    return {
+      status: 400,
+      body: { error: "Status must be pending, in_review, delivered, or rejected" },
+    };
+  }
+
+  const comments =
+    typeof rawBody?.comments === "string" ? rawBody.comments.trim() : null;
+
+  const sql = getNeonSql(env);
+  if (!sql) {
+    return {
+      status: 503,
+      body: { error: "Database connection (DATABASE_URL) is not configured on the server." },
+    };
+  }
+
+  await ensureReleaseTableAccess(sql);
+
+  const existingRows = await sql`
+    SELECT id, user_id, title, artist_name, producer_name, legal_name, genre, release_date, language, status, upload_progress, admin_comments
+    FROM public.music_releases
+    WHERE id = ${releaseId}::uuid
+    LIMIT 1
+  `;
+
+  if (existingRows.length === 0) {
+    return { status: 404, body: { error: "Release not found" } };
+  }
+
+  const existing = existingRows[0];
+  const nextStatus = requestedStatus || String(existing.status || "pending");
+  const nextProgress =
+    nextStatus === "delivered"
+      ? 100
+      : nextStatus === "in_review"
+        ? 50
+        : nextStatus === "rejected" || nextStatus === "pending"
+          ? 0
+          : Number(existing.upload_progress ?? 0);
+
+  const nextTitle =
+    typeof rawBody?.title === "string" && rawBody.title.trim()
+      ? rawBody.title.trim()
+      : String(existing.title);
+  const nextArtistName =
+    typeof rawBody?.artistName === "string" && rawBody.artistName.trim()
+      ? rawBody.artistName.trim()
+      : String(existing.artist_name);
+  const nextProducerName =
+    rawBody?.producerName !== undefined
+      ? typeof rawBody.producerName === "string" && rawBody.producerName.trim()
+        ? rawBody.producerName.trim()
+        : null
+      : existing.producer_name;
+  const nextLegalName =
+    rawBody?.legalName !== undefined
+      ? typeof rawBody.legalName === "string" && rawBody.legalName.trim()
+        ? rawBody.legalName.trim()
+        : null
+      : existing.legal_name;
+  const nextGenre =
+    typeof rawBody?.genre === "string" && rawBody.genre.trim()
+      ? rawBody.genre.trim()
+      : existing.genre;
+  const nextReleaseDate =
+    rawBody?.releaseDate !== undefined
+      ? typeof rawBody.releaseDate === "string" && rawBody.releaseDate.trim()
+        ? rawBody.releaseDate.trim()
+        : null
+      : existing.release_date;
+  const nextLanguage = Array.isArray(rawBody?.language)
+    ? rawBody.language.map(String).filter(Boolean)
+    : existing.language;
+  const nextComments =
+    rawBody?.comments !== undefined
+      ? comments || null
+      : existing.admin_comments;
+
+  const updated = await sql`
+    UPDATE public.music_releases
+    SET title = ${nextTitle},
+        artist_name = ${nextArtistName},
+        producer_name = ${nextProducerName},
+        legal_name = ${nextLegalName},
+        genre = ${nextGenre},
+        release_date = ${nextReleaseDate},
+        language = ${nextLanguage},
+        status = ${nextStatus},
+        upload_progress = ${nextProgress},
+        admin_comments = ${nextComments},
+        distributed_at = CASE
+          WHEN ${nextStatus} = 'delivered' THEN COALESCE(distributed_at, NOW())
+          ELSE distributed_at
+        END,
+        updated_at = NOW()
+    WHERE id = ${releaseId}::uuid
+    RETURNING id, user_id, title, artist_name, status, upload_progress, admin_comments, distributed_at, completion_email_sent_at
+  `;
+
+  if (Array.isArray(rawBody?.tracks)) {
+    for (const item of rawBody.tracks) {
+      if (!item || typeof item !== "object") continue;
+      const tr = item as Record<string, unknown>;
+      const trId = typeof tr.id === "string" && isValidUuid(tr.id) ? tr.id.trim() : "";
+      const trTitle = typeof tr.title === "string" ? tr.title.trim() : "";
+      if (trId && trTitle) {
+        await sql`
+          UPDATE public.release_tracks
+          SET title = ${trTitle}
+          WHERE id = ${trId}::uuid AND release_id = ${releaseId}::uuid
+        `;
+      }
+    }
+  }
+
+  const prevStatus = String(existing.status || "").toLowerCase();
+  const statusChangedToNotifiable =
+    requestedStatus &&
+    requestedStatus !== prevStatus &&
+    ["in_review", "delivered", "rejected"].includes(requestedStatus);
+
+  if (statusChangedToNotifiable || (requestedStatus === "rejected" && comments)) {
+    await notifyReleaseStatusChange({
+      userId: String(existing.user_id),
+      releaseId,
+      releaseTitle: nextTitle,
+      status: nextStatus,
+      reason: nextComments || undefined,
+    }).catch(() => {});
+  }
+
+  return {
+    status: 200,
+    body: {
+      success: true,
+      release: updated[0],
+    },
+  };
+}
+
 export function createAppRoutesRouter(): Router {
   const router = Router();
+
+  router.get("/releases/mine", async (req: Request, res: Response) => {
+    try {
+      const result = await listUserReleasesHandler({
+        authorizationHeader: req.headers.authorization,
+      });
+      return res.status(result.status).json(result.body);
+    } catch (err: any) {
+      console.error("[List User Releases Route] Error:", err?.message || err);
+      return res.status(500).json({ error: "Failed to load releases" });
+    }
+  });
 
   router.post("/releases/submit", async (req: Request, res: Response) => {
     try {
@@ -1189,6 +1556,31 @@ export function createAppRoutesRouter(): Router {
     } catch (err: any) {
       console.error("[Admin Credit Wallet] Error:", err?.message || err);
       return res.status(500).json({ error: "Failed to credit artist wallet" });
+    }
+  });
+
+  router.get("/admin/releases", async (req: Request, res: Response) => {
+    try {
+      const result = await listAdminReleasesHandler({
+        authorizationHeader: req.headers.authorization,
+      });
+      return res.status(result.status).json(result.body);
+    } catch (err: any) {
+      console.error("[Admin Releases List] Error:", err?.message || err);
+      return res.status(500).json({ error: "Failed to load releases" });
+    }
+  });
+
+  router.post("/admin/releases/review", async (req: Request, res: Response) => {
+    try {
+      const result = await reviewAdminReleaseHandler({
+        authorizationHeader: req.headers.authorization,
+        body: req.body,
+      });
+      return res.status(result.status).json(result.body);
+    } catch (err: any) {
+      console.error("[Admin Release Review] Error:", err?.message || err);
+      return res.status(500).json({ error: "Failed to update release review" });
     }
   });
 

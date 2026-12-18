@@ -143,10 +143,120 @@ export async function callAuthenticatedApi<T = unknown>(
   return payload;
 }
 
+export async function callAuthenticatedGet<T = unknown>(endpoint: string): Promise<T> {
+  const token = await getAuthToken();
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const res = await fetch(endpoint, {
+    method: "GET",
+    headers,
+  });
+
+  const payload = (await res.json().catch(() => ({}))) as T & {
+    error?: string;
+    message?: string;
+  };
+
+  if (!res.ok) {
+    const err = new Error(payload?.error || payload?.message || `Request failed (${res.status})`);
+    (err as any).status = res.status;
+    throw err;
+  }
+
+  return payload;
+}
+
+export async function downloadAdminMediaFile(
+  mediaUrlOrKey: string,
+  suggestedFilename?: string
+): Promise<void> {
+  const trimmed = (mediaUrlOrKey || "").trim();
+  if (!trimmed) {
+    throw new Error("No file URL available");
+  }
+
+  const keyMatch = trimmed.match(/((?:cover-art|audio-files)\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9._-]+)(?:\?.*)?$/);
+  let blob: Blob | null = null;
+  let filename = suggestedFilename || trimmed.split("/").pop()?.split("?")[0] || "file";
+
+  if (keyMatch) {
+    const token = await getAuthToken();
+    const res = await fetch(`/api/storage/admin-download?key=${encodeURIComponent(keyMatch[1])}`, {
+      method: "GET",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (res.ok) {
+      blob = await res.blob();
+      const disp = res.headers.get("Content-Disposition");
+      const m = disp?.match(/filename="([^"]+)"/);
+      if (m?.[1] && !suggestedFilename) {
+        filename = m[1];
+      }
+    }
+  }
+
+  if (!blob) {
+    const directRes = await fetch(trimmed);
+    if (!directRes.ok) {
+      throw new Error(`Could not download file (HTTP ${directRes.status})`);
+    }
+    blob = await directRes.blob();
+  }
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+}
+
 export function resolvePublicShowcaseUrl(fileName: string, fallbackLocalAsset: string): string {
   const base = (import.meta.env.VITE_R2_PUBLIC_URL as string | undefined)?.trim();
   if (!base) {
     return fallbackLocalAsset;
   }
   return `${base.replace(/\/+$/, "")}/cover-art/${encodeURIComponent(fileName)}`;
+}
+
+export function getR2CoverProxyUrl(imageUrl?: string | null): string | null {
+  if (!imageUrl || typeof imageUrl !== "string") return null;
+  const trimmed = imageUrl.trim();
+  if (!trimmed || trimmed.startsWith("blob:") || trimmed.startsWith("data:") || trimmed.startsWith("/api/storage/file")) {
+    return null;
+  }
+  const match = trimmed.match(/\/(cover-art\/[a-zA-Z0-9_-]+\/[a-zA-Z0-9._-]+)(?:\?.*)?$/);
+  if (!match) return null;
+  return `/api/storage/file?key=${encodeURIComponent(match[1])}`;
+}
+
+export function handleCoverImageError(
+  event: { currentTarget: HTMLImageElement },
+  localFallbackUrl?: string | null
+): void {
+  const img = event.currentTarget;
+  if (!img.dataset.r2ProxyTried) {
+    img.dataset.r2ProxyTried = "1";
+    const proxyUrl = getR2CoverProxyUrl(img.src);
+    if (proxyUrl) {
+      img.src = proxyUrl;
+      return;
+    }
+  }
+  if (localFallbackUrl && !img.dataset.localFallbackTried) {
+    img.dataset.localFallbackTried = "1";
+    img.src = localFallbackUrl;
+    return;
+  }
+  if (!img.dataset.defaultFallbackTried) {
+    img.dataset.defaultFallbackTried = "1";
+    img.src = "/covers/mr-gbp.jpg";
+    return;
+  }
+  img.style.display = "block";
 }

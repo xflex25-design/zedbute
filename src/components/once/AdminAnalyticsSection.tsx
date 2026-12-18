@@ -113,7 +113,7 @@ export function AdminAnalyticsSection() {
               Zedbute Admin Streaming Analytics
             </CardTitle>
             <CardDescription className="text-xs">
-              Aggregated ONCE streaming performance strictly scoped to Zedbute-managed artists and releases
+              Aggregated streaming performance strictly scoped to Zedbute-managed artists and releases
             </CardDescription>
           </div>
           {data && (
@@ -152,7 +152,7 @@ export function AdminAnalyticsSection() {
         {loading ? (
           <div className="py-12 flex flex-col items-center justify-center text-xs text-muted-foreground gap-2">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            Aggregating Zedbute-managed release analytics from ONCE...
+            Aggregating Zedbute-managed release analytics...
           </div>
         ) : error ? (
           <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-xs flex items-start gap-2.5">
@@ -181,7 +181,7 @@ export function AdminAnalyticsSection() {
               <div className="lg:col-span-2">
                 <DailyStreamsChartCard
                   title="Zedbute Catalogue Daily Streams"
-                  subtitle="Aggregated across Zedbute-managed ONCE releases only"
+                  subtitle="Aggregated across Zedbute-managed releases only"
                   metrics={data.metrics}
                 />
               </div>

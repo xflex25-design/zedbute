@@ -12,6 +12,17 @@ vi.mock('../../server/neon', async (importOriginal) => {
     ...actual,
     getNeonSql: vi.fn(() => null),
     authenticateBearerToken: vi.fn(async (authHeader?: string | null) => {
+      if (authHeader === 'Bearer valid-admin-token') {
+        return {
+          ok: true,
+          user: {
+            id: mockUserId,
+            email: 'admin@zedbute.com',
+            jwt: 'valid-admin-token',
+            isAdmin: true,
+          },
+        };
+      }
       if (authHeader === 'Bearer valid-test-token') {
         return {
           ok: true,
@@ -348,5 +359,73 @@ describe('Integration Tests: ONCE Metadata, Validation, Notifications, R2 Storag
     expect(okRes.status).toBe(200);
     const json = await okRes.json();
     expect(json.received).toBe(true);
+  });
+
+  it('POST /api/once/upload/complete returns 404 for unknown upload sessions instead of fake fallback URLs', async () => {
+    const res = await fetch(`${baseUrl}/api/once/upload/complete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-test-token',
+      },
+      body: JSON.stringify({ sessionId: 'nonexistent-session-id' }),
+    });
+    expect(res.status).toBe(404);
+    const data = await res.json();
+    expect(data.code).toBe('upload_session_not_found');
+  });
+
+  it('enforces admin role and input validation on /api/storage/admin-download, /api/admin/releases, and /api/admin/releases/review', async () => {
+    const unauthDownload = await fetch(
+      `${baseUrl}/api/storage/admin-download?key=audio-files/user_1/track.wav`
+    );
+    expect(unauthDownload.status).toBe(401);
+
+    const nonAdminDownload = await fetch(
+      `${baseUrl}/api/storage/admin-download?key=audio-files/user_1/track.wav`,
+      { headers: { Authorization: 'Bearer valid-test-token' } }
+    );
+    expect(nonAdminDownload.status).toBe(403);
+
+    const badAdminDownloadKey = await fetch(
+      `${baseUrl}/api/storage/admin-download?key=verification-screenshots/user_1/id.png`,
+      { headers: { Authorization: 'Bearer valid-admin-token' } }
+    );
+    expect(badAdminDownloadKey.status).toBe(400);
+
+    const nonAdminList = await fetch(`${baseUrl}/api/admin/releases`, {
+      headers: { Authorization: 'Bearer valid-test-token' },
+    });
+    expect(nonAdminList.status).toBe(403);
+
+    const nonAdminReview = await fetch(`${baseUrl}/api/admin/releases/review`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-test-token',
+      },
+      body: JSON.stringify({ releaseId: mockUserId, status: 'delivered' }),
+    });
+    expect(nonAdminReview.status).toBe(403);
+
+    const badReleaseId = await fetch(`${baseUrl}/api/admin/releases/review`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-admin-token',
+      },
+      body: JSON.stringify({ releaseId: 'not-a-uuid', status: 'delivered' }),
+    });
+    expect(badReleaseId.status).toBe(400);
+
+    const badReviewStatus = await fetch(`${baseUrl}/api/admin/releases/review`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer valid-admin-token',
+      },
+      body: JSON.stringify({ releaseId: mockUserId, status: 'hacked_status' }),
+    });
+    expect(badReviewStatus.status).toBe(400);
   });
 });

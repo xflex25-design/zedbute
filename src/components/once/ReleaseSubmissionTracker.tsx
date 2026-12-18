@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { handleCoverImageError } from "@/lib/r2Upload";
 import {
   Activity,
   AlertCircle,
@@ -30,6 +31,7 @@ export interface DashboardMusicRelease {
   cover_art_url: string | null;
   status: string | null;
   genre: string | null;
+  admin_comments?: string | null;
   updated_at: string | null;
 }
 
@@ -184,6 +186,16 @@ function formatSyncTime(iso: string | null): string {
   return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+function sanitizeUiText(text?: string | null): string | undefined {
+  if (!text) return undefined;
+  return text
+    .replace(/https?:\/\/(?:beta\.)?once\.app\S*/gi, "ZedBute Distribution")
+    .replace(/once\.app/gi, "ZedBute Distribution")
+    .replace(/\bONCE\s+MCP\b/gi, "ZedBute Analytics")
+    .replace(/\bONCE\s+API\b/gi, "ZedBute Distribution")
+    .replace(/\bONCE\b/g, "ZedBute");
+}
+
 function formatRelativeDate(iso?: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
@@ -263,10 +275,11 @@ export function ReleaseSubmissionTracker({
         updatedAt: matchedOnce?.updated_at || mr.updated_at,
         onceReleaseId: matchedOnce?.once_release_id,
         storeStatuses: matchedOnce?.store_statuses || [],
-        errorMessage:
+        errorMessage: sanitizeUiText(
           matchedOnce?.submission_error ||
-          matchedOnce?.validation_errors?.[0]?.message,
-        reviewNotes: matchedOnce?.review_notes,
+          matchedOnce?.validation_errors?.[0]?.message
+        ),
+        reviewNotes: sanitizeUiText(mr.admin_comments || matchedOnce?.review_notes),
         isManualUnpaid: effectiveStatus.toLowerCase() === "unpaid",
         isEditable,
       });
@@ -293,10 +306,11 @@ export function ReleaseSubmissionTracker({
         updatedAt: onceRec.updated_at || onceRec.submitted_at || onceRec.created_at,
         onceReleaseId: onceRec.once_release_id,
         storeStatuses: onceRec.store_statuses || [],
-        errorMessage:
+        errorMessage: sanitizeUiText(
           onceRec.submission_error ||
-          onceRec.validation_errors?.[0]?.message,
-        reviewNotes: onceRec.review_notes,
+          onceRec.validation_errors?.[0]?.message
+        ),
+        reviewNotes: sanitizeUiText(onceRec.review_notes),
         isManualUnpaid: false,
         isEditable,
       });
@@ -494,6 +508,7 @@ export function ReleaseSubmissionTracker({
                         <img
                           src={item.coverArtUrl}
                           alt={item.title}
+                          onError={(e) => handleCoverImageError(e)}
                           className="w-11 h-11 rounded object-cover shrink-0 border border-border/50"
                         />
                       ) : (
@@ -583,6 +598,11 @@ export function ReleaseSubmissionTracker({
                           })}
                         </div>
                         <p className="text-[11px] text-muted-foreground">{item.statusDetail}</p>
+                        {item.reviewNotes && (
+                          <div className="mt-1.5 rounded-md bg-muted/60 border border-border/70 px-2.5 py-1.5 text-xs text-foreground">
+                            <span className="font-semibold">Team note:</span> {item.reviewNotes}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -626,7 +646,7 @@ export function ReleaseSubmissionTracker({
                         ) : (
                           <span className="text-muted-foreground">
                             {item.onceReleaseId
-                              ? `ONCE ID: ${item.onceReleaseId}`
+                              ? `Distribution ID: ${item.onceReleaseId}`
                               : item.isManualUnpaid
                                 ? "Mobile Money payment pending"
                                 : "Standard Zedbute distribution queue"}

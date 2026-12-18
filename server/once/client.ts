@@ -18,6 +18,16 @@ export interface OnceApiErrorDetails {
   details?: unknown;
 }
 
+export function sanitizeProviderMessage(msg?: string): string {
+  if (!msg) return "";
+  return msg
+    .replace(/https?:\/\/(?:beta\.)?once\.app\S*/gi, "ZedBute Distribution")
+    .replace(/once\.app/gi, "ZedBute Distribution")
+    .replace(/\bONCE\s+MCP\b/gi, "ZedBute Analytics")
+    .replace(/\bONCE\s+API\b/gi, "ZedBute Distribution")
+    .replace(/\bONCE\b/g, "ZedBute Distribution");
+}
+
 export class OnceApiError extends Error {
   status: number;
   type?: string;
@@ -26,7 +36,7 @@ export class OnceApiError extends Error {
   details?: unknown;
 
   constructor(err: OnceApiErrorDetails) {
-    super(err.message || `ONCE API Error ${err.status}`);
+    super(sanitizeProviderMessage(err.message) || `Distribution service error ${err.status}`);
     this.name = "OnceApiError";
     this.status = err.status;
     this.type = err.type;
@@ -153,7 +163,7 @@ export class OnceClient {
         }
         throw new OnceApiError({
           status: 500,
-          message: err instanceof Error ? err.message : "Network error contacting ONCE API",
+          message: err instanceof Error ? err.message : "Network error contacting distribution service",
         });
       }
     }
@@ -317,18 +327,29 @@ export class OnceClient {
     type: "audio" | "coverArt";
     chunkBuffer: Buffer;
   }): Promise<Record<string, unknown>> {
-    const response = await fetch(params.chunkEndpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "X-Once-Provenance": this.provenanceTag,
-        [params.uploadHeaderName]: params.uploadToken,
-        "x-session-id": params.sessionId,
-        "x-chunk-index": String(params.chunkIndex),
-        "x-upload-type": params.type,
-      },
-      body: new Uint8Array(params.chunkBuffer),
-    });
+    let response: Response;
+    try {
+      response = await fetch(params.chunkEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Once-Provenance": this.provenanceTag,
+          [params.uploadHeaderName]: params.uploadToken,
+          "x-session-id": params.sessionId,
+          "x-chunk-index": String(params.chunkIndex),
+          "x-upload-type": params.type,
+        },
+        body: new Uint8Array(params.chunkBuffer),
+      });
+    } catch (err: any) {
+      const causeMsg = err?.cause?.message || err?.message || "Network error uploading chunk";
+      throw new OnceApiError({
+        status: 502,
+        type: "upload_error",
+        code: "chunk_upload_network_error",
+        message: causeMsg,
+      });
+    }
 
     if (!response.ok) {
       let errMsg = `Chunk upload failed with status ${response.status}`;
@@ -359,20 +380,31 @@ export class OnceClient {
     fileType: string;
     type: "audio" | "coverArt";
   }): Promise<{ fileUrl: string; fileName: string; type: string }> {
-    const response = await fetch(params.completeEndpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Once-Provenance": this.provenanceTag,
-        [params.uploadHeaderName]: params.uploadToken,
-      },
-      body: JSON.stringify({
-        sessionId: params.sessionId,
-        fileName: params.fileName,
-        fileType: params.fileType,
-        type: params.type,
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch(params.completeEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Once-Provenance": this.provenanceTag,
+          [params.uploadHeaderName]: params.uploadToken,
+        },
+        body: JSON.stringify({
+          sessionId: params.sessionId,
+          fileName: params.fileName,
+          fileType: params.fileType,
+          type: params.type,
+        }),
+      });
+    } catch (err: any) {
+      const causeMsg = err?.cause?.message || err?.message || "Network error completing upload";
+      throw new OnceApiError({
+        status: 502,
+        type: "upload_error",
+        code: "chunk_complete_network_error",
+        message: causeMsg,
+      });
+    }
 
     if (!response.ok) {
       let errMsg = `Failed to complete chunked upload (${response.status})`;

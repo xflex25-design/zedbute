@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { getEnvVar, type RuntimeEnv } from "./runtimeEnv";
 
@@ -65,16 +65,37 @@ export interface R2Config {
   secretAccessKey: string;
   bucketName: string;
   publicUrl: string;
+  endpoint: string;
+}
+
+function extractR2AccountIdFromHost(hostOrUrl: string): string {
+  const match = hostOrUrl.match(/(?:^|:\/\/)([a-zA-Z0-9_-]+)\.(?:(?:eu|fedramp)\.)?r2\.cloudflarestorage\.com/i);
+  return match ? match[1] : "";
 }
 
 export function getR2Config(env?: RuntimeEnv): { ok: true; config: R2Config } | { ok: false; error: string } {
-  let accountId = getEnvVar("R2_ACCOUNT_ID", env);
-  const endpoint = getEnvVar("R2_ENDPOINT", env);
-  if (!accountId && endpoint) {
-    const match = endpoint.match(/:\/\/([a-zA-Z0-9_-]+)\.r2\.cloudflarestorage\.com/);
-    if (match) {
-      accountId = match[1];
+  const rawAccountId = getEnvVar("R2_ACCOUNT_ID", env);
+  const rawEndpoint = getEnvVar("R2_ENDPOINT", env);
+
+  let accountId = rawAccountId;
+  let derivedEndpoint = "";
+
+  if (rawAccountId && /r2\.cloudflarestorage\.com/i.test(rawAccountId)) {
+    const extracted = extractR2AccountIdFromHost(rawAccountId);
+    if (extracted) {
+      accountId = extracted;
     }
+    if (/^https?:\/\//i.test(rawAccountId)) {
+      try {
+        derivedEndpoint = new URL(rawAccountId).origin;
+      } catch {
+        // ignore invalid URL; validated below
+      }
+    }
+  }
+
+  if (!accountId && rawEndpoint) {
+    accountId = extractR2AccountIdFromHost(rawEndpoint);
   }
 
   const accessKeyId = getEnvVar("R2_ACCESS_KEY_ID", env);
@@ -87,7 +108,7 @@ export function getR2Config(env?: RuntimeEnv): { ok: true; config: R2Config } | 
   ).replace(/\/+$/, "");
 
   const missing: string[] = [];
-  if (!accountId) missing.push("R2_ACCOUNT_ID (or R2_ENDPOINT)");
+  if (!accountId && !rawEndpoint) missing.push("R2_ACCOUNT_ID (or R2_ENDPOINT)");
   if (!accessKeyId) missing.push("R2_ACCESS_KEY_ID");
   if (!secretAccessKey) missing.push("R2_SECRET_ACCESS_KEY");
   if (!bucketName) missing.push("R2_BUCKET_NAME");
@@ -100,8 +121,23 @@ export function getR2Config(env?: RuntimeEnv): { ok: true; config: R2Config } | 
     };
   }
 
-  if (!/^[a-zA-Z0-9_-]{8,64}$/.test(accountId)) {
+  if (accountId && !/^[a-zA-Z0-9_-]{8,64}$/.test(accountId)) {
     return { ok: false, error: "Invalid R2_ACCOUNT_ID format" };
+  }
+
+  let endpoint = derivedEndpoint;
+  if (rawEndpoint) {
+    try {
+      const parsedEndpoint = new URL(rawEndpoint);
+      if (parsedEndpoint.protocol !== "https:") {
+        return { ok: false, error: "R2_ENDPOINT must use https://" };
+      }
+      endpoint = parsedEndpoint.origin;
+    } catch {
+      return { ok: false, error: "R2_ENDPOINT must be a valid https:// URL" };
+    }
+  } else if (!endpoint) {
+    endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
   }
 
   try {
@@ -116,11 +152,12 @@ export function getR2Config(env?: RuntimeEnv): { ok: true; config: R2Config } | 
   return {
     ok: true,
     config: {
-      accountId,
+      accountId: accountId || "custom",
       accessKeyId,
       secretAccessKey,
       bucketName,
       publicUrl,
+      endpoint,
     },
   };
 }
@@ -128,7 +165,7 @@ export function getR2Config(env?: RuntimeEnv): { ok: true; config: R2Config } | 
 export function createR2S3Client(config: R2Config): S3Client {
   return new S3Client({
     region: "auto",
-    endpoint: `https://${config.accountId}.r2.cloudflarestorage.com`,
+    endpoint: config.endpoint || `https://${config.accountId}.r2.cloudflarestorage.com`,
     credentials: {
       accessKeyId: config.accessKeyId,
       secretAccessKey: config.secretAccessKey,
@@ -255,17 +292,126 @@ export async function uploadBufferToR2(
   const objectKey = `${params.folder}/${safeUserSegment}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
 
   const client = createR2S3Client(cfgResult.config);
-  await client.send(
-    new PutObjectCommand({
-      Bucket: cfgResult.config.bucketName,
-      Key: objectKey,
-      Body: params.body,
-      ContentType: normalizedMime,
-    })
-  );
+  try {
+    await client.send(
+      new PutObjectCommand({
+        Bucket: cfgResult.config.bucketName,
+        Key: objectKey,
+        Body: params.body,
+        ContentType: normalizedMime,
+      })
+    );
+  } catch (err: any) {
+    const rawMsg = String(err?.message || err || "");
+    if (/EPROTO|SSL|TLS|handshake failure|alert number 40/i.test(rawMsg)) {
+      throw new Error(
+        `Cloudflare R2 TLS handshake failed (${cfgResult.config.endpoint}). Verify R2_ACCOUNT_ID or R2_ENDPOINT matches your bucket's Cloudflare R2 S3 endpoint.`
+      );
+    }
+    throw new Error(rawMsg || "Cloudflare R2 upload failed");
+  }
 
   return {
     objectKey,
     publicUrl: `${cfgResult.config.publicUrl}/${objectKey}`,
   };
+}
+
+const COVER_ART_KEY_REGEX = /^cover-art\/[a-zA-Z0-9_-]{1,128}\/[a-zA-Z0-9._-]{1,160}$/;
+
+export function isValidCoverArtObjectKey(key: string): boolean {
+  if (!key || key.includes("..")) return false;
+  return COVER_ART_KEY_REGEX.test(key);
+}
+
+export async function readR2CoverArtObject(
+  objectKey: string,
+  env?: RuntimeEnv
+): Promise<
+  | { ok: true; body: Uint8Array; contentType: string }
+  | { ok: false; status: number; error: string }
+> {
+  if (!isValidCoverArtObjectKey(objectKey)) {
+    return { ok: false, status: 400, error: "Invalid cover art key" };
+  }
+
+  const cfgResult = getR2Config(env);
+  if (!cfgResult.ok) {
+    return { ok: false, status: 503, error: cfgResult.error };
+  }
+
+  const client = createR2S3Client(cfgResult.config);
+  try {
+    const response = await client.send(
+      new GetObjectCommand({
+        Bucket: cfgResult.config.bucketName,
+        Key: objectKey,
+      })
+    );
+    if (!response.Body) {
+      return { ok: false, status: 404, error: "Cover art not found" };
+    }
+    const bytes = await response.Body.transformToByteArray();
+    const contentType =
+      typeof response.ContentType === "string" && response.ContentType.startsWith("image/")
+        ? response.ContentType
+        : "image/jpeg";
+    return { ok: true, body: bytes, contentType };
+  } catch (err: any) {
+    const code = Number(err?.$metadata?.httpStatusCode || 0);
+    if (code === 404 || err?.name === "NoSuchKey") {
+      return { ok: false, status: 404, error: "Cover art not found" };
+    }
+    return { ok: false, status: 502, error: err?.message || "Failed to fetch cover art from R2" };
+  }
+}
+
+const ADMIN_DOWNLOAD_KEY_REGEX = /^(cover-art|audio-files)\/[a-zA-Z0-9_-]{1,128}\/[a-zA-Z0-9._-]{1,160}$/;
+
+export function isValidAdminDownloadKey(key: string): boolean {
+  if (!key || key.includes("..")) return false;
+  return ADMIN_DOWNLOAD_KEY_REGEX.test(key);
+}
+
+export async function readR2AdminMediaObject(
+  objectKey: string,
+  env?: RuntimeEnv
+): Promise<
+  | { ok: true; body: Uint8Array; contentType: string; fileName: string }
+  | { ok: false; status: number; error: string }
+> {
+  if (!isValidAdminDownloadKey(objectKey)) {
+    return { ok: false, status: 400, error: "Invalid media key" };
+  }
+
+  const cfgResult = getR2Config(env);
+  if (!cfgResult.ok) {
+    return { ok: false, status: 503, error: cfgResult.error };
+  }
+
+  const client = createR2S3Client(cfgResult.config);
+  try {
+    const response = await client.send(
+      new GetObjectCommand({
+        Bucket: cfgResult.config.bucketName,
+        Key: objectKey,
+      })
+    );
+    if (!response.Body) {
+      return { ok: false, status: 404, error: "Media file not found" };
+    }
+    const bytes = await response.Body.transformToByteArray();
+    const contentType =
+      typeof response.ContentType === "string" && response.ContentType
+        ? response.ContentType
+        : "application/octet-stream";
+    const fileName = objectKey.split("/").pop() || "download";
+    return { ok: true, body: bytes, contentType, fileName };
+  } catch (err: any) {
+    const code = Number(err?.$metadata?.httpStatusCode || 0);
+    if (code === 404 || err?.name === "NoSuchKey") {
+      return { ok: false, status: 404, error: "Media file not found" };
+    }
+    return { ok: false, status: 502, error: err?.message || "Failed to download media file from R2" };
+  }
 }

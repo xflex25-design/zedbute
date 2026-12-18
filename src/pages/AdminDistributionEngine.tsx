@@ -64,6 +64,16 @@ import {
 
 type StatusFilter = "all" | "needs_review" | "active" | "failed" | "draft";
 
+function sanitizeUiText(text?: string | null): string {
+  if (!text) return "";
+  return text
+    .replace(/https?:\/\/(?:beta\.)?once\.app\S*/gi, "ZedBute Distribution")
+    .replace(/once\.app/gi, "ZedBute Distribution")
+    .replace(/\bONCE\s+MCP\b/gi, "ZedBute Analytics")
+    .replace(/\bONCE\s+API\b/gi, "ZedBute Distribution")
+    .replace(/\bONCE\b/g, "ZedBute");
+}
+
 export default function AdminDistributionEngine() {
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
@@ -98,7 +108,7 @@ export default function AdminDistributionEngine() {
   const [requireApproval, setRequireApproval] = useState(true);
 
   // Webhook register state
-  const [webhookUrl, setWebhookUrl] = useState(`${window.location.origin}/api/webhooks/once`);
+  const [webhookUrl, setWebhookUrl] = useState(`${window.location.origin}/api/webhooks/distribution`);
   const [registeringWebhook, setRegisteringWebhook] = useState(false);
   const [webhookSecretConfigured, setWebhookSecretConfigured] = useState(false);
 
@@ -208,7 +218,7 @@ export default function AdminDistributionEngine() {
         url: webhookUrl,
         description: "Zedbute Production Webhook Endpoint",
       });
-      toast.success("Webhook endpoint registered with ONCE successfully");
+      toast.success("Webhook endpoint registered successfully");
       void loadData();
     } catch (err: any) {
       toast.error(err.message || "Webhook registration failed");
@@ -358,11 +368,11 @@ export default function AdminDistributionEngine() {
                 Zedbute Distribution Engine
               </h1>
               <Badge variant="outline" className="text-primary border-primary/40 font-mono text-xs">
-                ONCE v1 API | Tag: ZEDBUTE
+                Distribution Pipeline | Tag: ZEDBUTE
               </Badge>
             </div>
             <p className="text-sm text-muted-foreground mt-1">
-              Submission review, ONCE API delivery monitoring, error inspection, pricing controls, and audit log.
+              Submission review, store delivery monitoring, error inspection, pricing controls, and audit log.
             </p>
           </div>
 
@@ -423,7 +433,7 @@ export default function AdminDistributionEngine() {
 
           <Card className="shadow-card">
             <CardHeader className="p-4 pb-2">
-              <CardDescription className="text-xs">ONCE Account Balance</CardDescription>
+              <CardDescription className="text-xs">Distribution Account Balance</CardDescription>
               <CardTitle className="text-2xl font-bold text-foreground">
                 {onceCredits?.credits !== undefined
                   ? `${onceCredits.credits} Credits`
@@ -453,7 +463,7 @@ export default function AdminDistributionEngine() {
                     Financial & Currency Ledger (ZMW / USD)
                   </CardTitle>
                   <CardDescription className="text-xs mt-0.5">
-                    Customer payments remain in Zambian Kwacha (ZMW) via Lenco (K24 single preserved). Each transaction locks its ZMW to USD rate for accounting, ONCE expenses, processing fees, and net profit without mutating ONCE credits.
+                    Customer payments remain in Zambian Kwacha (ZMW) via Lenco (K24 single preserved). Each transaction locks its ZMW to USD rate for accounting, distribution expenses, processing fees, and net profit without mutating distribution credits.
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -472,7 +482,7 @@ export default function AdminDistributionEngine() {
                   {financialSummary.lowCreditWarning && (
                     <Badge variant="destructive" className="gap-1 text-xs">
                       <AlertTriangle className="h-3.5 w-3.5" />
-                      Low ONCE Credits ({financialSummary.remainingOnceCredits ?? 0} remaining)
+                      Low Distribution Credits ({financialSummary.remainingOnceCredits ?? 0} remaining)
                     </Badge>
                   )}
                   <Button
@@ -531,7 +541,7 @@ export default function AdminDistributionEngine() {
                   </p>
                 </div>
                 <div className="p-3 rounded-lg border border-border/70 bg-background space-y-1">
-                  <p className="text-muted-foreground">ONCE Expenses (USD)</p>
+                  <p className="text-muted-foreground">Distribution Expenses (USD)</p>
                   <p className="text-base font-bold text-foreground">
                     ${financialSummary.actualOnceExpensesUsd?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                   </p>
@@ -559,7 +569,7 @@ export default function AdminDistributionEngine() {
                       ? `K${financialSummary.netProfitZmw.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                       : "Unavailable"}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">After ONCE & Lenco fees</p>
+                  <p className="text-[10px] text-muted-foreground">After distribution & Lenco fees</p>
                 </div>
                 <div className="p-3 rounded-lg border border-foreground/30 bg-muted/40 space-y-1">
                   <p className="text-muted-foreground font-medium">Net Profit (USD)</p>
@@ -596,7 +606,7 @@ export default function AdminDistributionEngine() {
                             <th className="py-2 px-2.5">Amount (ZMW)</th>
                             <th className="py-2 px-2.5">Locked Rate</th>
                             <th className="py-2 px-2.5">Revenue (USD)</th>
-                            <th className="py-2 px-2.5">Fees / ONCE</th>
+                            <th className="py-2 px-2.5">Fees / Dist.</th>
                             <th className="py-2 px-2.5 text-right">Net Profit</th>
                           </tr>
                         </thead>
@@ -635,7 +645,7 @@ export default function AdminDistributionEngine() {
                                 {tx.amount_usd !== null ? `$${tx.amount_usd.toFixed(2)}` : "N/A"}
                               </td>
                               <td className="py-2 px-2.5 text-muted-foreground">
-                                Fee: K{tx.processing_fee_zmw.toFixed(2)} | ONCE: ${tx.once_expense_usd.toFixed(2)}
+                                Fee: K{tx.processing_fee_zmw.toFixed(2)} | Dist: ${tx.once_expense_usd.toFixed(2)}
                               </td>
                               <td className="py-2 px-2.5 text-right font-medium text-foreground">
                                 {tx.net_profit_zmw !== null && tx.net_profit_usd !== null ? (
@@ -751,7 +761,7 @@ export default function AdminDistributionEngine() {
                 Distribution Engine Controls
               </CardTitle>
               <CardDescription className="text-xs">
-                Configure pricing and automation policies. Zedbute's K24 single upload fee is kept separate from ONCE credits.
+                Configure pricing and automation policies. Zedbute's K24 single upload fee is kept separate from distribution credits.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
@@ -776,7 +786,7 @@ export default function AdminDistributionEngine() {
                 <div className="space-y-0.5">
                   <Label className="text-xs font-semibold">Default Distribution Workflow</Label>
                   <p className="text-[11px] text-muted-foreground">
-                    Enable automated ONCE API distribution pipeline as default option
+                    Enable automated distribution pipeline as default option
                   </p>
                 </div>
                 <Switch checked={autoDistribute} onCheckedChange={setAutoDistribute} />
@@ -808,7 +818,7 @@ export default function AdminDistributionEngine() {
             <CardHeader className="pb-3">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Activity className="h-4 w-4 text-primary" />
-                ONCE Webhook Listener
+                Distribution Webhook Listener
               </CardTitle>
               <CardDescription className="text-xs">
                 Receives <code className="text-primary">release.status_changed</code> &{" "}
@@ -817,7 +827,7 @@ export default function AdminDistributionEngine() {
             </CardHeader>
             <CardContent className="space-y-4 text-xs">
               <div className="flex items-center justify-between p-2.5 rounded-lg border border-border/60 bg-muted/20">
-                <span className="font-medium">Signing Secret (`ONCE_WEBHOOK_SECRET`)</span>
+                <span className="font-medium">Signing Secret</span>
                 <Badge variant={webhookSecretConfigured ? "outline" : "destructive"} className="text-[10px]">
                   {webhookSecretConfigured ? "Configured" : "Not Configured"}
                 </Badge>
@@ -828,7 +838,7 @@ export default function AdminDistributionEngine() {
                   <Input
                     value={webhookUrl}
                     onChange={(e) => setWebhookUrl(e.target.value)}
-                    placeholder="https://your-domain.com/api/webhooks/once"
+                    placeholder="https://your-domain.com/api/webhooks/distribution"
                     className="h-8 text-xs font-mono"
                   />
                   <Button
@@ -889,7 +899,7 @@ export default function AdminDistributionEngine() {
                   Distribution Pipeline & Submission Review
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Review artist submissions, inspect ONCE API validation or delivery errors, approve/dispatch, and sync store statuses.
+                  Review artist submissions, inspect validation or delivery errors, approve/dispatch, and sync store statuses.
                 </CardDescription>
               </div>
               <Badge variant="secondary" className="text-xs">
@@ -925,7 +935,7 @@ export default function AdminDistributionEngine() {
                 <Input
                   value={releaseSearch}
                   onChange={(e) => setReleaseSearch(e.target.value)}
-                  placeholder="Search title, artist, ONCE ID, error..."
+                  placeholder="Search title, artist, Distribution ID, error..."
                   className="h-8 pl-8 text-xs"
                 />
               </div>
@@ -938,7 +948,7 @@ export default function AdminDistributionEngine() {
                   <thead className="border-b border-border/70 text-muted-foreground text-[11px] uppercase tracking-wider">
                     <tr>
                       <th className="py-2.5 px-3">Title & Artist</th>
-                      <th className="py-2.5 px-3">ONCE ID / Step</th>
+                      <th className="py-2.5 px-3">Distribution ID / Step</th>
                       <th className="py-2.5 px-3">Status & Errors</th>
                       <th className="py-2.5 px-3">AI Detection</th>
                       <th className="py-2.5 px-3">Stores</th>
@@ -981,7 +991,7 @@ export default function AdminDistributionEngine() {
                             {rel.submission_error && (
                               <p className="text-[11px] text-destructive flex items-start gap-1 leading-snug">
                                 <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" />
-                                <span className="line-clamp-2">{rel.submission_error}</span>
+                                <span className="line-clamp-2">{sanitizeUiText(rel.submission_error)}</span>
                               </p>
                             )}
                             {!rel.submission_error && (rel.validation_errors?.length || 0) > 0 && (
@@ -1048,7 +1058,7 @@ export default function AdminDistributionEngine() {
                 <Radio className="h-10 w-10 mx-auto text-muted-foreground/40" />
                 <p>No releases match the selected filter.</p>
                 <p className="text-[11px]">
-                  Drafts, submissions, and ONCE API errors will appear here for review.
+                  Drafts, submissions, and distribution errors will appear here for review.
                 </p>
               </div>
             )}
@@ -1062,10 +1072,10 @@ export default function AdminDistributionEngine() {
               <div>
                 <CardTitle className="text-lg font-bold flex items-center gap-2">
                   <ClipboardList className="h-4 w-4 text-primary" />
-                  ONCE Distribution Audit Log
+                  ZedBute Distribution Audit Log
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Chronological record of draft saves, quotes, submissions, admin reviews, webhooks, and ONCE API errors.
+                  Chronological record of draft saves, quotes, submissions, admin reviews, webhooks, and distribution errors.
                 </CardDescription>
               </div>
               <Badge variant="outline" className="text-xs">
@@ -1159,15 +1169,15 @@ export default function AdminDistributionEngine() {
                           <div className="text-muted-foreground capitalize">{log.actor_role}</div>
                         </td>
                         <td className="py-2.5 px-3 space-y-0.5 max-w-md">
-                          <p className="text-foreground">{log.summary}</p>
+                          <p className="text-foreground">{sanitizeUiText(log.summary)}</p>
                           {(log.once_release_id || log.release_id) && (
                             <p className="font-mono text-[10px] text-muted-foreground">
-                              {log.once_release_id ? `ONCE: ${log.once_release_id}` : `Ref: ${log.release_id}`}
+                              {log.once_release_id ? `Dist ID: ${log.once_release_id}` : `Ref: ${log.release_id}`}
                             </p>
                           )}
                           {log.error_message && (
                             <p className="text-[11px] text-destructive bg-destructive/10 rounded px-2 py-1 mt-1">
-                              {log.error_message}
+                              {sanitizeUiText(log.error_message)}
                             </p>
                           )}
                         </td>
@@ -1204,9 +1214,9 @@ export default function AdminDistributionEngine() {
                     <div className="p-3 rounded-lg border border-destructive/40 bg-destructive/10 space-y-1">
                       <div className="font-semibold text-destructive flex items-center gap-1.5">
                         <AlertTriangle className="h-4 w-4" />
-                        ONCE API / Submission Error
+                        Distribution / Submission Error
                       </div>
-                      <p className="text-foreground/90 whitespace-pre-wrap">{reviewTarget.submission_error}</p>
+                      <p className="text-foreground/90 whitespace-pre-wrap">{sanitizeUiText(reviewTarget.submission_error)}</p>
                     </div>
                   )}
 
@@ -1218,7 +1228,7 @@ export default function AdminDistributionEngine() {
                       </div>
                       <ul className="list-none space-y-1 text-muted-foreground">
                         {reviewTarget.validation_errors.map((issue, idx) => (
-                          <li key={`${issue.code}-${idx}`}>{issue.message}</li>
+                          <li key={`${issue.code}-${idx}`}>{sanitizeUiText(issue.message)}</li>
                         ))}
                       </ul>
                     </div>
@@ -1234,7 +1244,7 @@ export default function AdminDistributionEngine() {
                       <strong>{reviewTarget.distribution_store_ids?.length || 0}</strong>
                     </div>
                     <div>
-                      <span className="text-muted-foreground">ONCE Release ID:</span>{" "}
+                      <span className="text-muted-foreground">Distribution ID:</span>{" "}
                       <span className="font-mono">{reviewTarget.once_release_id || "Not submitted"}</span>
                     </div>
                     <div>
@@ -1266,7 +1276,7 @@ export default function AdminDistributionEngine() {
                         className="gap-1.5"
                       >
                         <Send className="h-3.5 w-3.5" />
-                        Approve & Submit to ONCE
+                        Approve &amp; Submit
                       </Button>
                     )}
 
@@ -1279,7 +1289,7 @@ export default function AdminDistributionEngine() {
                         className="gap-1.5"
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
-                        Sync Live ONCE Status
+                        Sync Live Status
                       </Button>
                     )}
 
@@ -1292,7 +1302,7 @@ export default function AdminDistributionEngine() {
                         className="gap-1.5"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        Retry ONCE Submission
+                        Retry Submission
                       </Button>
                     )}
 

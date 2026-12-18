@@ -159,7 +159,7 @@ export function validateAnalyticsDateRange(params: {
       throw new OnceMcpError({
         status: 400,
         code: "invalid_params",
-        message: `ONCE analytics supports up to 2 years of history (earliest allowed date: ${minDateStr}).`,
+        message: `Analytics supports up to 2 years of history (earliest allowed date: ${minDateStr}).`,
       });
     }
 
@@ -463,7 +463,7 @@ export async function buildArtistAnalyticsOverview(
       topStores: [],
       topReleases: [],
       freshness: null,
-      notice: "ONCE analytics credentials are not configured yet. Connect your ONCE account or configure ONCE_ACCESS_TOKEN on the server.",
+      notice: "Streaming analytics credentials are not configured yet on the server.",
     };
   }
 
@@ -525,7 +525,7 @@ export async function buildArtistAnalyticsOverview(
       topStores: [],
       topReleases: [],
       freshness: null,
-      notice: "You do not have any releases distributed via ONCE yet. Once a release is approved and distributed, daily streaming data will appear here.",
+      notice: "You do not have any distributed releases yet. After a release is approved and distributed, daily streaming data will appear here.",
     };
   }
 
@@ -565,7 +565,7 @@ export async function buildArtistAnalyticsOverview(
     freshness: aggregated.freshness,
     notice:
       results.length === 0 && notDistributedCount > 0
-        ? "Your ONCE releases have not finished distribution yet. Streaming analytics become available after distribution and store reporting."
+        ? "Your releases have not finished distribution yet. Streaming analytics become available after distribution and store reporting."
         : undefined,
   };
 }
@@ -612,7 +612,7 @@ export async function buildReleaseAnalytics(
       tracks: [],
       storeScope: null,
       freshness: null,
-      notice: "This release has not been assigned an ONCE release ID or distributed via ONCE yet.",
+      notice: "This release has not been assigned a distribution ID or distributed yet.",
     };
   }
 
@@ -639,7 +639,7 @@ export async function buildReleaseAnalytics(
       tracks: [],
       storeScope: null,
       freshness: null,
-      notice: "ONCE analytics credentials are not configured on the server.",
+      notice: "Streaming analytics credentials are not configured on the server.",
     };
   }
 
@@ -775,7 +775,7 @@ export async function buildAdminAnalyticsOverview(
       topStores: [],
       topReleases: [],
       freshness: null,
-      notice: "ONCE analytics credentials are not configured yet. Configure ONCE_ACCESS_TOKEN on the server to retrieve Zedbute-managed artist performance.",
+      notice: "Streaming analytics credentials are not configured yet on the server to retrieve Zedbute-managed artist performance.",
     };
   }
 
@@ -795,7 +795,7 @@ export async function buildAdminAnalyticsOverview(
       topStores: [],
       topReleases: [],
       freshness: null,
-      notice: "No Zedbute-managed ONCE releases are ready for analytics reporting yet.",
+      notice: "No Zedbute-managed releases are ready for analytics reporting yet.",
     };
   }
 
@@ -833,7 +833,7 @@ export async function buildAdminAnalyticsOverview(
     freshness: aggregated.freshness,
     notice:
       results.length === 0 && notDistributedCount > 0
-        ? "Zedbute-managed ONCE releases have not completed store distribution yet."
+        ? "Zedbute-managed releases have not completed store distribution yet."
         : undefined,
   };
 }

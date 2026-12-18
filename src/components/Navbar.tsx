@@ -38,21 +38,42 @@ export const Navbar = () => {
       setIsAdmin(false);
       return;
     }
-    neon
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .then(({ data }) => {
-        if (!ignore) setIsAdmin(!!data?.some((r: { role: string }) => r.role === "admin"));
-      });
+    (async () => {
+      try {
+        const { data } = await neon
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id);
+        let admin = !!data?.some((r: { role: string }) => r.role === "admin");
+        if (!admin) {
+          const { data: { session } } = await neon.auth.getSession();
+          if (session?.access_token) {
+            const res = await fetch("/api/auth/admin-status", {
+              headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+            if (res.ok) {
+              const payload = (await res.json()) as { isAdmin?: boolean };
+              admin = Boolean(payload?.isAdmin);
+            }
+          }
+        }
+        if (!ignore) setIsAdmin(admin);
+      } catch {
+        if (!ignore) setIsAdmin(false);
+      }
+    })();
     return () => {
       ignore = true;
     };
   }, [user]);
 
+  const isAdminRoute = location.pathname.startsWith("/admin");
+  const adminOnlyHeader = isAdminRoute || isAdmin;
+
   const handleSignOut = async () => {
     await signOut();
     toast({ title: "Signed out successfully" });
+    navigate("/auth", { replace: true });
   };
 
   const closeMobile = () => setMobileMenuOpen(false);
@@ -61,17 +82,49 @@ export const Navbar = () => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
 
+  if (adminOnlyHeader) {
+    return (
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            <Link to="/admin" className="flex items-center gap-2 shrink-0">
+              <img src="/logo.png" alt="ZedBute logo" className="h-10 w-auto object-contain shrink-0" />
+            </Link>
+
+            <div className="flex items-center gap-2">
+              {location.pathname !== "/admin" && (
+                <Link to="/admin" className={linkClass(location.pathname === "/admin")}>
+                  Admin Dashboard
+                </Link>
+              )}
+              <ThemeToggle />
+              {user ? (
+                <Button onClick={handleSignOut} variant="outline" size="sm" className="h-9">
+                  Sign Out
+                </Button>
+              ) : (
+                <Button variant="hero" size="sm" className="h-9" onClick={() => navigate("/auth")}>
+                  Login
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </nav>
+    );
+  }
+
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-2 shrink-0" onClick={closeMobile}>
+          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2 shrink-0" onClick={closeMobile}>
             <img src="/logo.png" alt="ZedBute logo" className="h-10 w-auto object-contain shrink-0" />
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-1">
-            <Link to="/" className={linkClass(location.pathname === "/")}>Home</Link>
+            {!user && <Link to="/" className={linkClass(location.pathname === "/")}>Home</Link>}
             <Link to="/upload-release" className={linkClass(location.pathname === "/upload-release")}>Upload Release</Link>
             {user && (
               <>
@@ -83,14 +136,6 @@ export const Navbar = () => {
                 <Link to="/boomplay-claim" className={linkClass(location.pathname === "/boomplay-claim")}>Claim Boomplay</Link>
                 <Link to="/playlists" className={linkClass(location.pathname === "/playlists")}>My Playlists</Link>
                 <Link to="/settings" className={linkClass(location.pathname === "/settings")}>Settings</Link>
-                {isAdmin && (
-                  <>
-                    <Link to="/admin" className={linkClass(location.pathname === "/admin")}>Admin</Link>
-                    <Link to="/admin/distribution-engine" className={linkClass(location.pathname === "/admin/distribution-engine")}>Engine</Link>
-                    <Link to="/admin/payouts" className={linkClass(location.pathname === "/admin/payouts")}>Manage Payouts</Link>
-                    <Link to="/admin/premium" className={linkClass(location.pathname === "/admin/premium")}>Premium Subs</Link>
-                  </>
-                )}
               </>
             )}
             <Link to="/pricing" className={linkClass(location.pathname === "/pricing")}>Pricing</Link>
@@ -134,7 +179,7 @@ export const Navbar = () => {
         )}
       >
         <div className="container mx-auto px-4 pb-4 space-y-1 border-t border-border pt-2">
-          <Link to="/" className={mobileLinkClass(location.pathname === "/")} onClick={closeMobile}>Home</Link>
+          {!user && <Link to="/" className={mobileLinkClass(location.pathname === "/")} onClick={closeMobile}>Home</Link>}
           <Link to="/upload-release" className={mobileLinkClass(location.pathname === "/upload-release")} onClick={closeMobile}>Upload Release</Link>
           {user && (
             <>
@@ -146,14 +191,6 @@ export const Navbar = () => {
               <Link to="/boomplay-claim" className={mobileLinkClass(location.pathname === "/boomplay-claim")} onClick={closeMobile}>Claim Boomplay</Link>
               <Link to="/playlists" className={mobileLinkClass(location.pathname === "/playlists")} onClick={closeMobile}>My Playlists</Link>
               <Link to="/settings" className={mobileLinkClass(location.pathname === "/settings")} onClick={closeMobile}>Settings</Link>
-              {isAdmin && (
-                <>
-                  <Link to="/admin" className={mobileLinkClass(location.pathname === "/admin")} onClick={closeMobile}>Admin</Link>
-                  <Link to="/admin/distribution-engine" className={mobileLinkClass(location.pathname === "/admin/distribution-engine")} onClick={closeMobile}>Distribution Engine</Link>
-                  <Link to="/admin/payouts" className={mobileLinkClass(location.pathname === "/admin/payouts")} onClick={closeMobile}>Manage Payouts</Link>
-                  <Link to="/admin/premium" className={mobileLinkClass(location.pathname === "/admin/premium")} onClick={closeMobile}>Premium Subs</Link>
-                </>
-              )}
             </>
           )}
           <Link to="/pricing" className={mobileLinkClass(location.pathname === "/pricing")} onClick={closeMobile}>Pricing</Link>

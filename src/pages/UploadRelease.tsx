@@ -15,7 +15,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { onceApi } from "@/services/onceApi";
-import { submitMusicRelease } from "@/services/releaseSubmission";
+import { handleCoverImageError, uploadFileToR2 } from "@/lib/r2Upload";
+import { savePendingReleasePayload } from "@/lib/pendingReleaseStorage";
+import { markReleasePending, submitMusicRelease } from "@/services/releaseSubmission";
 import { StoreSelector } from "@/components/once/StoreSelector";
 import { MetadataValidationBanner } from "@/components/once/MetadataValidationBanner";
 import {
@@ -49,11 +51,18 @@ import type {
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileText,
   Loader2,
+  Music,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 
 interface WizardTrackState {
@@ -119,6 +128,7 @@ interface WizardFormState {
 }
 
 const LOCAL_DRAFT_STORAGE_KEY = "zedbute_upload_wizard_draft_v2";
+const FREE_UPLOAD_MODE = true;
 
 function defaultTargetDate(): string {
   const d = new Date();
@@ -251,11 +261,63 @@ export default function UploadRelease() {
 
   // Cover upload state
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const localCoverBlobRef = useRef<string | null>(null);
   const [coverValidating, setCoverValidating] = useState(false);
   const [coverUploading, setCoverUploading] = useState(false);
   const [coverUploadProgress, setCoverUploadProgress] = useState(0);
   const [coverError, setCoverError] = useState<string | null>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (localCoverBlobRef.current) {
+        URL.revokeObjectURL(localCoverBlobRef.current);
+      }
+      if (audioInstanceRef.current) {
+        audioInstanceRef.current.pause();
+      }
+    };
+  }, []);
+
+  // Audio playback preview state & form helpers (Inspired by reference layout)
+  const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const [playbackProgress, setPlaybackProgress] = useState(0);
+  const [playbackCurrentTime, setPlaybackCurrentTime] = useState("00:00");
+  const audioInstanceRef = useRef<HTMLAudioElement | null>(null);
+  const [expandedTrackIds, setExpandedTrackIds] = useState<Record<string, boolean>>({});
+  const [autoSyncCopyright, setAutoSyncCopyright] = useState(true);
+  const [autoAssignCatalog, setAutoAssignCatalog] = useState(true);
+  const [isVersionOfRelease, setIsVersionOfRelease] = useState(false);
+
+  const toggleTrackExpand = (id: string) => {
+    setExpandedTrackIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleAudioPlayback = (trackId: string, url: string) => {
+    if (!url) return;
+    if (audioInstanceRef.current) {
+      audioInstanceRef.current.pause();
+      if (playingTrackId === trackId) {
+        setPlayingTrackId(null);
+        return;
+      }
+    }
+    const audio = new Audio(url);
+    audioInstanceRef.current = audio;
+    audio.ontimeupdate = () => {
+      if (audio.duration) {
+        setPlaybackProgress((audio.currentTime / audio.duration) * 100);
+        setPlaybackCurrentTime(formatDurationMmSs(audio.currentTime));
+      }
+    };
+    audio.onended = () => {
+      setPlayingTrackId(null);
+      setPlaybackProgress(0);
+      setPlaybackCurrentTime("00:00");
+    };
+    audio.play().catch(() => {});
+    setPlayingTrackId(trackId);
+  };
 
   // Validation, Quote, Submission & Status tracking
   const [manualPriceZmw, setManualPriceZmw] = useState(24);
@@ -687,12 +749,13 @@ export default function UploadRelease() {
   }, [form, tracks]);
 
   // -------------------------------------------------------------
-  // Auto-Save Draft (LocalStorage + Backend /api/once/drafts)
+  // Auto-Save Draft (LocalStorage so work is kept before payment)
   // -------------------------------------------------------------
   const saveDraftNow = useCallback(
     async (silent = true) => {
       if (isEditMode || submittedResult) return;
 
+      setAutoSaveStatus("saving");
       try {
         localStorage.setItem(
           LOCAL_DRAFT_STORAGE_KEY,
@@ -705,34 +768,6 @@ export default function UploadRelease() {
             tracks: tracks.map((t) => ({ ...t, uploading: false })),
           })
         );
-      } catch {
-        // ignore storage quota errors
-      }
-
-      if (!user) return;
-
-      // Only hit backend once the artist has entered at least a title or artist name
-      if (!form.title.trim() && !form.primaryArtistName.trim() && !form.coverArtFileUrl && !tracks[0]?.audioFileUrl) {
-        return;
-      }
-
-      setAutoSaveStatus("saving");
-      try {
-        const { release, tracks: preparedTracks } = buildOncePayload();
-        const res = await onceApi.saveDraft({
-          release,
-          tracks: preparedTracks,
-          local_release_id: localDraftId,
-          once_draft_id: onceDraftId,
-          current_step: currentStep,
-          distribution_mode: form.distributionMode,
-          wizard_state: {
-            form,
-            tracks: tracks.map((t) => ({ ...t, uploading: false })),
-          },
-        });
-        if (res.draft?.id && !localDraftId) setLocalDraftId(res.draft.id);
-        if (res.onceDraftId) setOnceDraftId(res.onceDraftId);
         setAutoSaveStatus("saved");
         if (!silent) {
           toast({ title: "Draft saved", description: "You can safely leave and resume anytime." });
@@ -741,7 +776,7 @@ export default function UploadRelease() {
         setAutoSaveStatus("error");
       }
     },
-    [user, isEditMode, submittedResult, localDraftId, onceDraftId, currentStep, form, tracks, buildOncePayload, toast]
+    [user, isEditMode, submittedResult, localDraftId, onceDraftId, currentStep, form, tracks, toast]
   );
 
   useEffect(() => {
@@ -814,28 +849,32 @@ export default function UploadRelease() {
       toast({ title: "Artwork note", description: check.warnings[0] });
     }
 
+    if (localCoverBlobRef.current) {
+      URL.revokeObjectURL(localCoverBlobRef.current);
+    }
     const previewUrl = URL.createObjectURL(file);
+    localCoverBlobRef.current = previewUrl;
     setCoverPreview(previewUrl);
     setCoverUploading(true);
     setCoverUploadProgress(8);
 
     try {
-      const uploaded = await onceApi.uploadAssetWithProgress({
-        file,
-        type: "coverArt",
-        userId: user.id,
-        coverArtMetadata: check.metadata,
-        onProgress: (pct) => setCoverUploadProgress(pct),
-      });
+      const uploaded = await uploadFileToR2(
+        {
+          folder: "cover-art",
+          file,
+          contentType: file.type || undefined,
+        },
+        (pct) => setCoverUploadProgress(pct)
+      );
 
       setForm((prev) => ({
         ...prev,
-        coverArtFileUrl: uploaded.fileUrl,
-        coverArtFileName: uploaded.fileName,
+        coverArtFileUrl: uploaded.publicUrl,
+        coverArtFileName: file.name,
         coverArtMetadata: check.metadata,
-        coverUploadTarget: uploaded.target,
+        coverUploadTarget: "zedbute_storage",
       }));
-      setCoverPreview(uploaded.fileUrl);
       toast({
         title: "Cover art verified",
         description: `${check.metadata.width}×${check.metadata.height}px artwork uploaded.`,
@@ -886,27 +925,28 @@ export default function UploadRelease() {
     }
 
     try {
-      const uploaded = await onceApi.uploadAssetWithProgress({
-        file,
-        type: "audio",
-        userId: user.id,
-        audioMetadata: check.metadata,
-        onProgress: (pct) => {
+      const uploaded = await uploadFileToR2(
+        {
+          folder: "audio-files",
+          file,
+          contentType: file.type || undefined,
+        },
+        (pct) => {
           setTracks((prev) =>
             prev.map((t, i) => (i === trackIdx ? { ...t, uploadProgress: pct } : t))
           );
-        },
-      });
+        }
+      );
 
       setTracks((prev) =>
         prev.map((t, i) =>
           i === trackIdx
             ? {
                 ...t,
-                audioFileUrl: uploaded.fileUrl,
-                audioFileName: uploaded.fileName,
+                audioFileUrl: uploaded.publicUrl,
+                audioFileName: file.name,
                 audioMetadata: check.metadata,
-                uploadTarget: uploaded.target,
+                uploadTarget: "zedbute_storage",
                 uploadProgress: 100,
                 uploading: false,
                 uploadError: undefined,
@@ -935,29 +975,15 @@ export default function UploadRelease() {
   const runValidationAndQuote = useCallback(async () => {
     setValidatingReport(true);
     setQuoteNotice(null);
+    setQuoteData(null);
     try {
       const { release, tracks: preparedTracks } = buildOncePayload();
       const report = await onceApi.validateRelease({
         release,
         tracks: preparedTracks,
-        distributionMode: form.distributionMode,
+        distributionMode: "manual_k70",
       });
       setValidationReport(report);
-
-      if (form.distributionMode === "once_api" && preparedTracks.some((t) => t.audio_file_url)) {
-        setQuoteLoading(true);
-        try {
-          const quote = await onceApi.getReleaseQuote(preparedTracks, localDraftId);
-          setQuoteData(quote);
-        } catch (qErr: any) {
-          setQuoteData(null);
-          setQuoteNotice(qErr?.message || "Live ONCE quote unavailable right now.");
-        } finally {
-          setQuoteLoading(false);
-        }
-      } else {
-        setQuoteData(null);
-      }
     } catch (err: any) {
       toast({
         title: "Validation failed",
@@ -967,7 +993,7 @@ export default function UploadRelease() {
     } finally {
       setValidatingReport(false);
     }
-  }, [buildOncePayload, form.distributionMode, localDraftId, toast]);
+  }, [buildOncePayload, toast]);
 
   useEffect(() => {
     if (currentStep === 5 && !isEditMode) {
@@ -1117,20 +1143,20 @@ export default function UploadRelease() {
         return;
       }
 
-      // Preserved Zedbute Standard Distribution Workflow (K24 single / EP / Album pricing)
-      if (form.distributionMode === "manual_k70") {
-        const languageLabels = [CODE_TO_ZEDBUTE_LANGUAGE[form.languageCode] || "English"];
-        const insertedRelease = await submitMusicRelease({
+      const languageLabels = [CODE_TO_ZEDBUTE_LANGUAGE[form.languageCode] || "English"];
+
+      if (FREE_UPLOAD_MODE) {
+        const created = await submitMusicRelease({
           title: form.title.trim(),
           artistName: form.primaryArtistName.trim(),
-          producerName: form.producerName.trim(),
-          legalName: form.defaultSongwriterName.trim(),
+          producerName: form.producerName.trim() || undefined,
+          legalName: form.defaultSongwriterName.trim() || undefined,
           language: languageLabels,
           releaseType: form.releaseType,
           genre: form.genre,
           releaseDate: form.releaseDate,
           coverArtUrl: form.coverArtFileUrl,
-          audioUrl: form.releaseType === "single" ? tracks[0]?.audioFileUrl : null,
+          audioUrl: form.releaseType === "single" ? tracks[0]?.audioFileUrl : undefined,
           rightsConfirmed: true,
           tracks:
             form.releaseType !== "single"
@@ -1144,58 +1170,70 @@ export default function UploadRelease() {
               : undefined,
         });
 
-        // Link draft record to music_releases as pending manual payment
-        await onceApi.saveDraft({
-          release,
-          tracks: preparedTracks,
-          local_release_id: localDraftId,
-          release_id: insertedRelease.id,
-          current_step: 5,
-          distribution_mode: "manual_k70",
-        }).catch(() => {});
+        await markReleasePending(created.id);
+        try {
+          localStorage.removeItem(LOCAL_DRAFT_STORAGE_KEY);
+        } catch {
+          // ignore storage errors
+        }
 
-        localStorage.removeItem(LOCAL_DRAFT_STORAGE_KEY);
-        const paymentType =
-          form.releaseType === "ep" ? "ep" : form.releaseType === "album" ? "album" : "release";
+        await onceApi
+          .createNotification({
+            title: `Release Submitted: ${form.title.trim()}`,
+            message:
+              "Your release has been submitted for free and is now pending review. Distribution will be completed within 2 weeks.",
+            type: "release_submitted",
+            metadata: { releaseId: created.id, releaseType: form.releaseType, freeUpload: true },
+          })
+          .catch(() => {});
+
         toast({
-          title: "Release saved",
-          description: "Redirecting to Mobile Money checkout...",
+          title: "Release submitted!",
+          description: "Your music is now pending review and will be distributed within 2 weeks.",
         });
-        navigate(`/payment?type=${paymentType}&releaseId=${insertedRelease.id}`);
+        navigate("/release-success?free=1");
         return;
       }
 
-      // Automated ONCE API Submission
-      const res = await onceApi.submitRelease({
-        release,
-        tracks: preparedTracks,
-        local_release_id: localDraftId,
-        once_draft_id: onceDraftId,
-        rights_confirmed: true,
-        confirmed: true,
-      });
+      // Stage release payload locally; once payment succeeds on /payment, it is stored & submitted to Neon DB
+      const paymentType =
+        form.releaseType === "ep" ? "ep" : form.releaseType === "album" ? "album" : "release";
+      const amount =
+        form.releaseType === "ep" ? 200 : form.releaseType === "album" ? 500 : manualPriceZmw;
 
-      localStorage.removeItem(LOCAL_DRAFT_STORAGE_KEY);
-      setSubmittedResult({
-        onceReleaseId: res.onceReleaseId,
-        zedbuteRecordId: res.releaseRecord?.id,
-        status: res.status || "processing",
-        upc: res.upc,
-      });
+      const pendingId = savePendingReleasePayload(
+        {
+          title: form.title.trim(),
+          artistName: form.primaryArtistName.trim(),
+          producerName: form.producerName.trim(),
+          legalName: form.defaultSongwriterName.trim(),
+          language: languageLabels,
+          releaseType: form.releaseType,
+          genre: form.genre,
+          releaseDate: form.releaseDate,
+          coverArtUrl: form.coverArtFileUrl,
+          audioUrl: form.releaseType === "single" ? tracks[0]?.audioFileUrl : undefined,
+          rightsConfirmed: true,
+          tracks:
+            form.releaseType !== "single"
+              ? tracks.map((tr) => ({
+                  title: tr.title.trim(),
+                  audioUrl: tr.audioFileUrl,
+                  durationSeconds: tr.audioMetadata?.durationSeconds
+                    ? Math.round(tr.audioMetadata.durationSeconds)
+                    : null,
+                }))
+              : undefined,
+        },
+        { clearDraftKey: LOCAL_DRAFT_STORAGE_KEY }
+      );
+
       toast({
-        title: "Submitted to ZedBute Distribution Network!",
-        description: `Distribution ID: ${res.onceReleaseId}`,
+        title: "Ready for checkout",
+        description: "Complete payment to store and submit your release.",
       });
+      navigate(`/payment?type=${paymentType}&pendingId=${encodeURIComponent(pendingId)}&amount=${amount}`);
     } catch (err: any) {
-      if (err?.status === 402 || err?.code === "balance_insufficient") {
-        toast({
-          title: "Distribution Pending Credits",
-          description: "Your payment and upload have been received. Distribution is temporarily pending while our distribution credits are replenished. You do not need to pay again.",
-        });
-        setSubmitting(false);
-        navigate("/dashboard");
-        return;
-      }
       toast({
         title: "Submission failed",
         description: err?.message || "Could not submit your release.",
@@ -1336,20 +1374,33 @@ export default function UploadRelease() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-8">
-            <div className="text-center space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
-                {isEditMode ? "Edit your release" : "Distribute your release"}
-              </h1>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                {isEditMode
-                  ? "Update your release details below and save your changes."
-                  : "Complete the details below to submit your release for distribution."}
-              </p>
+          <div className="space-y-6">
+            {/* Top Bar inspired by reference layout */}
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div className="space-y-0.5">
+                <h1 className="text-xl font-bold tracking-tight text-foreground">
+                  {isEditMode ? `Edit release ${editingReleaseId ? `- ID:${editingReleaseId}` : ""}` : "New release"}
+                </h1>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  {isEditMode
+                    ? "Update your release information and review validation."
+                    : "Complete the details below to distribute your music worldwide."}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate("/dashboard")}
+                className="h-9 w-9 text-neutral-500 hover:text-foreground rounded-full"
+                aria-label="Close"
+              >
+                <X className="h-5 w-5" />
+              </Button>
             </div>
 
             {!user && (
-              <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+              <div className="p-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
                 <div>
                   <p className="font-semibold text-foreground">Drafting as guest</p>
                   <p className="text-muted-foreground text-xs">Your release details are saved locally in this browser. Sign in or register to sync to your account and submit.</p>
@@ -1357,7 +1408,7 @@ export default function UploadRelease() {
                 <Button
                   size="sm"
                   variant="outline"
-                  className="shrink-0"
+                  className="shrink-0 border-black dark:border-white text-foreground"
                   onClick={() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
                 >
                   Sign In
@@ -1365,7 +1416,7 @@ export default function UploadRelease() {
               </div>
             )}
 
-            <Card className="hover:translate-y-0 hover:shadow-card">
+            <Card className="hover:translate-y-0 border-neutral-200 dark:border-neutral-800 shadow-sm bg-card">
               <CardContent className="p-6 sm:p-8 space-y-8">
                 <UploadWizardStepper
                   currentStep={currentStep}
@@ -1375,13 +1426,11 @@ export default function UploadRelease() {
                   onStepSelect={setCurrentStep}
                 />
 
-                <Separator />
-
-                <div className="space-y-1">
-                  <h2 className="text-lg font-semibold tracking-tight">
+                <div className="space-y-1 pb-2">
+                  <h2 className="text-2xl font-bold tracking-tight text-foreground">
                     {activeStepMeta.title}
                   </h2>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">
                     {activeStepMeta.subtitle}
                   </p>
                 </div>
@@ -1391,7 +1440,7 @@ export default function UploadRelease() {
                    ========================================================= */}
                 {currentStep === 1 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="primaryArtistName">Primary Artist Name *</Label>
                       <Input
                         id="primaryArtistName"
@@ -1403,10 +1452,13 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("primaryArtistName", 1)?.severity === "error"}
                         className={fieldInputClass("primaryArtistName", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Write your performing artist or band name exactly as you want it displayed.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("primaryArtistName", 1)} />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="featuredArtistsText">Featured Artists</Label>
                       <Input
                         id="featuredArtistsText"
@@ -1417,10 +1469,13 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("featuredArtistsText", 1)?.severity === "error"}
                         className={fieldInputClass("featuredArtistsText", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Separate multiple featured guest artists with commas.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("featuredArtistsText", 1)} />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="songwriter">Songwriter Full Name *</Label>
                       <Input
                         id="songwriter"
@@ -1431,10 +1486,13 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("defaultSongwriterName", 1)?.severity === "error"}
                         className={fieldInputClass("defaultSongwriterName", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Full legal name of the lyricist or songwriter for copyright registration.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("defaultSongwriterName", 1)} />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="composer">Composer Full Name *</Label>
                       <Input
                         id="composer"
@@ -1445,10 +1503,13 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("composerName", 1)?.severity === "error"}
                         className={fieldInputClass("composerName", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Full legal name of the music composer or melody creator.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("composerName", 1)} />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="producer">Producer *</Label>
                       <Input
                         id="producer"
@@ -1459,10 +1520,13 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("producerName", 1)?.severity === "error"}
                         className={fieldInputClass("producerName", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Name of the music producer or beatmaker credited on this release.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("producer", 1) || getFieldIssue("producerName", 1)} />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="labelName">Record Label</Label>
                       <Input
                         id="labelName"
@@ -1473,10 +1537,13 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("labelName", 1)?.severity === "error"}
                         className={fieldInputClass("labelName", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Enter your record label if you have one; otherwise enter your artist name.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("labelName", 1)} />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="spotifyUrl">Spotify Artist URL</Label>
                       <Input
                         id="spotifyUrl"
@@ -1487,10 +1554,13 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("spotifyArtistUrl", 1)?.severity === "error"}
                         className={fieldInputClass("spotifyArtistUrl", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Link your verified Spotify profile to ensure tracks are mapped correctly.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("spotifyArtistUrl", 1)} />
                     </div>
 
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label htmlFor="appleUrl">Apple Music Artist URL</Label>
                       <Input
                         id="appleUrl"
@@ -1501,6 +1571,9 @@ export default function UploadRelease() {
                         aria-invalid={getFieldIssue("appleMusicArtistUrl", 1)?.severity === "error"}
                         className={fieldInputClass("appleMusicArtistUrl", 1, "")}
                       />
+                      <p className="text-xs text-neutral-500">
+                        Link your Apple Music artist profile to avoid creating a duplicate profile.
+                      </p>
                       <FieldValidationMessage issue={getFieldIssue("appleMusicArtistUrl", 1)} />
                     </div>
                   </div>
@@ -1512,7 +1585,7 @@ export default function UploadRelease() {
                 {currentStep === 2 && (
                   <div className="space-y-8">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="releaseTitle">Release Title *</Label>
                         <Input
                           id="releaseTitle"
@@ -1529,25 +1602,95 @@ export default function UploadRelease() {
                           aria-invalid={getFieldIssue("title", 2)?.severity === "error"}
                           className={fieldInputClass("title", 2, "")}
                         />
+                        <p className="text-xs text-neutral-500">
+                          Write the name of this release exactly as you want it to appear on music platforms.
+                        </p>
                         <FieldValidationMessage issue={getFieldIssue("title", 2)} />
                       </div>
 
-                      <div className="space-y-2">
-                        <Label htmlFor="titleVersion">Title Version</Label>
-                        <Input
-                          id="titleVersion"
-                          value={form.titleVersion}
-                          onChange={(e) => setForm({ ...form, titleVersion: e.target.value })}
-                          onBlur={() => markTouched("titleVersion")}
-                          placeholder="Remix, Acoustic, Live"
-                          aria-invalid={getFieldIssue("titleVersion", 2)?.severity === "error"}
-                          className={fieldInputClass("titleVersion", 2, "")}
-                        />
-                        <FieldValidationMessage issue={getFieldIssue("titleVersion", 2)} />
+                      <div className="space-y-1.5">
+                        <Label htmlFor="languageCode">Language of the title *</Label>
+                        <Select
+                          value={form.languageCode}
+                          onValueChange={(v) => {
+                            setForm({ ...form, languageCode: v });
+                            markTouched("languageCode");
+                          }}
+                        >
+                          <SelectTrigger id="languageCode" className={fieldInputClass("languageCode", 2, "")}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ONCE_LANGUAGE_OPTIONS.map((lang) => (
+                              <SelectItem key={lang.code} value={lang.code}>
+                                {lang.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-neutral-500">
+                          Select the language the release title is written in.
+                        </p>
+                        <FieldValidationMessage issue={getFieldIssue("languageCode", 2)} />
                       </div>
 
-                      <div className="space-y-2">
-                        <Label>Release Type *</Label>
+                      {/* Is this a version of another release? matching Screenshot 1 */}
+                      <div className="space-y-3 sm:col-span-2 pt-2">
+                        <p className="text-sm font-semibold text-foreground">Is this a version of another release?</p>
+                        <div className="space-y-2">
+                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                            <input
+                              type="radio"
+                              name="isReleaseVersion"
+                              checked={!isVersionOfRelease && !form.titleVersion}
+                              onChange={() => {
+                                setIsVersionOfRelease(false);
+                                setForm((prev) => ({ ...prev, titleVersion: "" }));
+                              }}
+                              className="w-4 h-4 text-black focus:ring-black accent-black"
+                            />
+                            <span>No – This is the original version</span>
+                          </label>
+                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                            <input
+                              type="radio"
+                              name="isReleaseVersion"
+                              checked={isVersionOfRelease || Boolean(form.titleVersion)}
+                              onChange={() => setIsVersionOfRelease(true)}
+                              className="w-4 h-4 text-black focus:ring-black accent-black"
+                            />
+                            <span>Yes – This is a version of the original (e.g., Remastered, Live, Remix, etc.)</span>
+                          </label>
+                        </div>
+
+                        <div className="space-y-1.5 pt-1">
+                          <Label htmlFor="titleVersion">Title Version</Label>
+                          <Input
+                            id="titleVersion"
+                            value={form.titleVersion}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setForm({ ...form, titleVersion: val });
+                              if (val.trim().length > 0) setIsVersionOfRelease(true);
+                            }}
+                            onBlur={() => markTouched("titleVersion")}
+                            placeholder="Remix, Acoustic, Live"
+                            aria-invalid={getFieldIssue("titleVersion", 2)?.severity === "error"}
+                            className={fieldInputClass("titleVersion", 2, "")}
+                          />
+                          <p className="text-xs text-neutral-500">
+                            Specify if this release is an alternate mix, acoustic, live, or remastered version.
+                          </p>
+                          <FieldValidationMessage issue={getFieldIssue("titleVersion", 2)} />
+                        </div>
+                      </div>
+
+                      {/* Release type selector matching Screenshot 5 */}
+                      <div className="space-y-1.5 sm:col-span-2 pt-2">
+                        <Label className="text-sm font-semibold">Release type *</Label>
+                        <p className="text-xs text-neutral-500">
+                          We have identified your release as Single. You can modify the release type, but some platforms may mark it according to their rules.
+                        </p>
                         <Select
                           value={form.releaseType}
                           disabled={isEditMode}
@@ -1564,30 +1707,7 @@ export default function UploadRelease() {
                         </Select>
                       </div>
 
-                      <div className="space-y-2">
-                        <Label>Primary Language *</Label>
-                        <Select
-                          value={form.languageCode}
-                          onValueChange={(v) => {
-                            setForm({ ...form, languageCode: v });
-                            markTouched("languageCode");
-                          }}
-                        >
-                          <SelectTrigger className={fieldInputClass("languageCode", 2, "")}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ONCE_LANGUAGE_OPTIONS.map((lang) => (
-                              <SelectItem key={lang.code} value={lang.code}>
-                                {lang.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FieldValidationMessage issue={getFieldIssue("languageCode", 2)} />
-                      </div>
-
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label>Primary Genre *</Label>
                         <Select
                           value={form.genre}
@@ -1605,10 +1725,11 @@ export default function UploadRelease() {
                             ))}
                           </SelectContent>
                         </Select>
+                        <p className="text-xs text-neutral-500">Select the main musical genre.</p>
                         <FieldValidationMessage issue={getFieldIssue("genre", 2)} />
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label>Secondary Genre</Label>
                         <Select
                           value={form.subGenre || "__none__"}
@@ -1624,9 +1745,10 @@ export default function UploadRelease() {
                             ))}
                           </SelectContent>
                         </Select>
+                        <p className="text-xs text-neutral-500">Optional sub-genre or styling.</p>
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <Label htmlFor="releaseDate">Target Release Date *</Label>
                         <Input
                           id="releaseDate"
@@ -1637,46 +1759,13 @@ export default function UploadRelease() {
                           aria-invalid={getFieldIssue("releaseDate", 2)?.severity === "error"}
                           className={fieldInputClass("releaseDate", 2, "")}
                         />
+                        <p className="text-xs text-neutral-500">
+                          Recommended at least 14 days ahead for Spotify/Apple editorial consideration.
+                        </p>
                         <FieldValidationMessage issue={getFieldIssue("releaseDate", 2)} />
                       </div>
 
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <Label htmlFor="origReleaseToggle">Previously Released?</Label>
-                          <Switch
-                            id="origReleaseToggle"
-                            checked={form.hasOriginalReleaseDate}
-                            onCheckedChange={(checked) => {
-                              setForm((prev) => ({
-                                ...prev,
-                                hasOriginalReleaseDate: checked,
-                                originalReleaseDate: checked ? prev.originalReleaseDate : "",
-                              }));
-                              if (checked) markTouched("originalReleaseDate");
-                            }}
-                          />
-                        </div>
-                        {form.hasOriginalReleaseDate ? (
-                          <>
-                            <Input
-                              type="date"
-                              value={form.originalReleaseDate}
-                              max={new Date().toISOString().slice(0, 10)}
-                              onChange={(e) => setForm({ ...form, originalReleaseDate: e.target.value })}
-                              onBlur={() => markTouched("originalReleaseDate")}
-                              aria-invalid={getFieldIssue("originalReleaseDate", 2)?.severity === "error"}
-                              className={fieldInputClass("originalReleaseDate", 2, "")}
-                            />
-                            <FieldValidationMessage issue={getFieldIssue("originalReleaseDate", 2)} />
-                          </>
-                        ) : (
-                          <div className="h-10 rounded-md border border-dashed border-border px-3 flex items-center text-xs text-muted-foreground">
-                            New release
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="space-y-2 sm:col-span-2">
+                      <div className="space-y-1.5 sm:col-span-2">
                         <Label htmlFor="releaseDesc">Release Description</Label>
                         <Textarea
                           id="releaseDesc"
@@ -1688,6 +1777,9 @@ export default function UploadRelease() {
                           aria-invalid={getFieldIssue("description", 2)?.severity === "error"}
                           className={fieldInputClass("description", 2, "")}
                         />
+                        <p className="text-xs text-neutral-500">
+                          Optional background notes for playlist curators and reviewers.
+                        </p>
                         <FieldValidationMessage issue={getFieldIssue("description", 2)} />
                       </div>
                     </div>
@@ -1833,36 +1925,85 @@ export default function UploadRelease() {
 
                     <Separator />
 
-                    {/* Copyright Section */}
+                    <Separator />
+
+                    {/* Label and licenses Section matching Screenshot 3 */}
                     <div className="space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-sm font-semibold">Copyright Ownership (C-Line & P-Line) *</h3>
-                        <Button
-                          type="button"
-                          variant="link"
-                          size="sm"
-                          className="h-auto p-0 text-xs"
-                          onClick={copyCopyrightOwnerFromArtist}
-                        >
-                          Use artist or label name
-                        </Button>
+                      <div className="space-y-1">
+                        <h3 className="text-base font-bold tracking-tight text-foreground">Label and licenses</h3>
+                        <p className="text-xs text-neutral-500">
+                          Configure rights ownership for composition (©) and sound recording (℗).
+                        </p>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                        <div className="sm:col-span-3 space-y-2">
-                          <Label>C-Line Copyright Owner *</Label>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="step2Label">Label</Label>
+                        <Input
+                          id="step2Label"
+                          value={form.labelName}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setForm((prev) => ({
+                              ...prev,
+                              labelName: val,
+                              clineOwner: autoSyncCopyright ? val || prev.primaryArtistName : prev.clineOwner,
+                              plineOwner: autoSyncCopyright ? val || prev.primaryArtistName : prev.plineOwner,
+                            }));
+                          }}
+                          placeholder="Enter your record label if you have one; otherwise you can enter your own name"
+                          className="h-10"
+                        />
+                        <p className="text-xs text-neutral-500">
+                          Enter your record label if you have one; otherwise you can enter your own name.
+                        </p>
+                      </div>
+
+                      <label className="flex items-start gap-2.5 text-sm cursor-pointer pt-1">
+                        <input
+                          type="checkbox"
+                          checked={autoSyncCopyright}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setAutoSyncCopyright(checked);
+                            if (checked) {
+                              const owner = form.labelName.trim() || form.primaryArtistName.trim();
+                              if (owner) {
+                                setForm((prev) => ({
+                                  ...prev,
+                                  clineOwner: owner,
+                                  plineOwner: owner,
+                                }));
+                              }
+                            }
+                          }}
+                          className="mt-0.5 w-4 h-4 rounded text-black focus:ring-black accent-black"
+                        />
+                        <span className="font-medium text-foreground">
+                          Set as the copyright (©) and phonographic (℗) rights holder.
+                        </span>
+                      </label>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-1">
+                        <div className="sm:col-span-3 space-y-1.5">
+                          <Label htmlFor="clineOwner">© Copyright holder *</Label>
                           <Input
+                            id="clineOwner"
                             value={form.clineOwner}
                             onChange={(e) => setForm({ ...form, clineOwner: e.target.value })}
                             onBlur={() => markTouched("clineOwner")}
-                            placeholder="Legal owner or label name"
+                            placeholder="Indicate copyright owner"
                             aria-invalid={getFieldIssue("clineOwner", 2)?.severity === "error"}
                             className={fieldInputClass("clineOwner", 2, "")}
                           />
+                          <p className="text-xs text-neutral-500">
+                            Indicate the person or entity that owns the copyright to the musical work, such as the composition (lyrics and melody).
+                          </p>
                           <FieldValidationMessage issue={getFieldIssue("clineOwner", 2)} />
                         </div>
-                        <div className="space-y-2">
-                          <Label>C-Line Year *</Label>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="clineYear">C-Line Year *</Label>
                           <Input
+                            id="clineYear"
                             value={form.clineYear}
                             onChange={(e) => setForm({ ...form, clineYear: e.target.value })}
                             onBlur={() => markTouched("clineYear")}
@@ -1873,21 +2014,27 @@ export default function UploadRelease() {
                           />
                           <FieldValidationMessage issue={getFieldIssue("clineYear", 2)} />
                         </div>
-                        <div className="sm:col-span-3 space-y-2">
-                          <Label>P-Line Master Owner *</Label>
+
+                        <div className="sm:col-span-3 space-y-1.5">
+                          <Label htmlFor="plineOwner">℗ Phonographic rights holder *</Label>
                           <Input
+                            id="plineOwner"
                             value={form.plineOwner}
                             onChange={(e) => setForm({ ...form, plineOwner: e.target.value })}
                             onBlur={() => markTouched("plineOwner")}
-                            placeholder="Master recording owner or label"
+                            placeholder="Indicate sound recording master owner"
                             aria-invalid={getFieldIssue("plineOwner", 2)?.severity === "error"}
                             className={fieldInputClass("plineOwner", 2, "")}
                           />
+                          <p className="text-xs text-neutral-500">
+                            Indicate the person or entity that owns the rights to the sound recording (master).
+                          </p>
                           <FieldValidationMessage issue={getFieldIssue("plineOwner", 2)} />
                         </div>
-                        <div className="space-y-2">
-                          <Label>P-Line Year *</Label>
+                        <div className="space-y-1.5">
+                          <Label htmlFor="plineYear">P-Line Year *</Label>
                           <Input
+                            id="plineYear"
                             value={form.plineYear}
                             onChange={(e) => setForm({ ...form, plineYear: e.target.value })}
                             onBlur={() => markTouched("plineYear")}
@@ -1900,6 +2047,90 @@ export default function UploadRelease() {
                         </div>
                       </div>
                     </div>
+
+                    <Separator />
+
+                    {/* Previous information matching Screenshot 3 & 4 */}
+                    <div className="space-y-3">
+                      <h3 className="text-base font-bold tracking-tight text-foreground">Previous information</h3>
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Has this release been previously distributed?</p>
+                        <div className="space-y-2">
+                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                            <input
+                              type="radio"
+                              name="previouslyDistributed"
+                              checked={!form.hasOriginalReleaseDate}
+                              onChange={() => {
+                                setForm((prev) => ({
+                                  ...prev,
+                                  hasOriginalReleaseDate: false,
+                                  originalReleaseDate: "",
+                                }));
+                              }}
+                              className="w-4 h-4 text-black focus:ring-black accent-black"
+                            />
+                            <span>No</span>
+                          </label>
+                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
+                            <input
+                              type="radio"
+                              name="previouslyDistributed"
+                              checked={form.hasOriginalReleaseDate}
+                              onChange={() => {
+                                setForm((prev) => ({ ...prev, hasOriginalReleaseDate: true }));
+                                markTouched("originalReleaseDate");
+                              }}
+                              className="w-4 h-4 text-black focus:ring-black accent-black"
+                            />
+                            <span>Yes</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {form.hasOriginalReleaseDate && (
+                        <div className="space-y-1.5 pt-2">
+                          <Label htmlFor="originalReleaseDate">Original Release Date *</Label>
+                          <Input
+                            id="originalReleaseDate"
+                            type="date"
+                            value={form.originalReleaseDate}
+                            max={new Date().toISOString().slice(0, 10)}
+                            onChange={(e) => setForm({ ...form, originalReleaseDate: e.target.value })}
+                            onBlur={() => markTouched("originalReleaseDate")}
+                            aria-invalid={getFieldIssue("originalReleaseDate", 2)?.severity === "error"}
+                            className={fieldInputClass("originalReleaseDate", 2, "")}
+                          />
+                          <p className="text-xs text-neutral-500">
+                            Indicate the date this release was originally made public.
+                          </p>
+                          <FieldValidationMessage issue={getFieldIssue("originalReleaseDate", 2)} />
+                        </div>
+                      )}
+                    </div>
+
+                    <Separator />
+
+                    {/* Identifiers Section matching Screenshot 4 */}
+                    <div className="space-y-3">
+                      <h3 className="text-base font-bold tracking-tight text-foreground">Identifiers</h3>
+                      <label className="flex items-start gap-2.5 text-sm cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={autoAssignCatalog}
+                          onChange={(e) => setAutoAssignCatalog(e.target.checked)}
+                          className="mt-0.5 w-4 h-4 rounded text-black focus:ring-black accent-black"
+                        />
+                        <div>
+                          <span className="font-medium text-foreground">
+                            Automatically assign the catalog reference code and ISRC
+                          </span>
+                          <p className="text-xs text-neutral-500 mt-0.5">
+                            Standard global identifiers (ISRC and UPC) will be generated automatically for free if not supplied.
+                          </p>
+                        </div>
+                      </label>
+                    </div>
                   </div>
                 )}
 
@@ -1908,35 +2139,41 @@ export default function UploadRelease() {
                    ========================================================= */}
                 {currentStep === 3 && (
                   <div className="space-y-8">
-                    {/* Cover Art */}
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <Label className="text-sm font-semibold">Cover Artwork *</Label>
-                        {form.coverArtFileUrl && !coverUploading && (
-                          <span className="text-xs font-medium text-foreground">
-                            Verified
-                          </span>
-                        )}
+                    {/* Cover Art matching Screenshot 2 */}
+                    <div className="space-y-4">
+                      <div className="space-y-1">
+                        <h3 className="text-xl font-bold tracking-tight text-foreground">Cover art</h3>
+                        <p className="text-xs text-neutral-500">
+                          Upload high-resolution square artwork for your release.
+                        </p>
                       </div>
 
-                      <div className="rounded-lg border border-dashed border-border p-6 text-center bg-muted/20">
+                      <div
+                        onClick={() => !coverUploading && coverInputRef.current?.click()}
+                        className={cn(
+                          "rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all cursor-pointer",
+                          coverPreview || form.coverArtFileUrl
+                            ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-900/30"
+                            : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900/50"
+                        )}
+                      >
                         {coverPreview || form.coverArtFileUrl ? (
-                          <div className="space-y-3">
+                          <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
                             <img
                               src={coverPreview || form.coverArtFileUrl}
                               alt="Cover art preview"
-                              className="mx-auto w-44 h-44 object-cover rounded-lg border border-border"
+                              onError={(e) => handleCoverImageError(e, localCoverBlobRef.current)}
+                              className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-md"
                             />
                             {form.coverArtMetadata && (
-                              <p className="text-xs text-muted-foreground">
-                                {form.coverArtMetadata.width}x{form.coverArtMetadata.height} px,{" "}
-                                {(form.coverArtMetadata.fileSizeBytes / 1024 / 1024).toFixed(2)} MB
+                              <p className="text-xs font-mono text-neutral-500">
+                                {form.coverArtMetadata.width} × {form.coverArtMetadata.height} px • {(form.coverArtMetadata.fileSizeBytes / 1024 / 1024).toFixed(2)} MB
                               </p>
                             )}
                             {coverUploading && (
                               <div className="max-w-xs mx-auto space-y-1.5">
                                 <Progress value={coverUploadProgress} className="h-1.5" />
-                                <p className="text-xs text-muted-foreground">Uploading {coverUploadProgress}%</p>
+                                <p className="text-xs text-neutral-500">Uploading {coverUploadProgress}%</p>
                               </div>
                             )}
                             <Button
@@ -1945,27 +2182,25 @@ export default function UploadRelease() {
                               size="sm"
                               disabled={coverUploading}
                               onClick={() => coverInputRef.current?.click()}
+                              className="border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                             >
                               Replace artwork
                             </Button>
                           </div>
                         ) : (
-                          <div className="space-y-3 py-2">
-                            <Upload className="mx-auto h-7 w-7 text-muted-foreground" />
-                            <div>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={coverValidating || coverUploading}
-                                onClick={() => coverInputRef.current?.click()}
-                              >
-                                {coverValidating ? "Checking image" : "Select square JPG or PNG"}
-                              </Button>
+                          <div className="space-y-4 py-4">
+                            <div className="mx-auto h-12 w-12 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-foreground">
+                              <Upload className="h-6 w-6" strokeWidth={1.75} />
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              {CLIENT_COVER_SPECS.acceptedFormatsLabel}, max 50 MB, 1:1 square
-                            </p>
+                            <div className="space-y-1">
+                              <p className="text-sm font-semibold text-foreground">
+                                Select the image file
+                              </p>
+                              <p className="text-xs text-neutral-400">or</p>
+                              <p className="text-xs font-medium text-neutral-500">
+                                drag it here
+                              </p>
+                            </div>
                           </div>
                         )}
                         <input
@@ -1985,96 +2220,189 @@ export default function UploadRelease() {
                       ) : (
                         <FieldValidationMessage issue={getFieldIssue("coverArtFileUrl", 3)} />
                       )}
+
+                      {/* Image file requirements matching Screenshot 2 */}
+                      <div className="pt-2 text-xs space-y-1.5 text-neutral-600 dark:text-neutral-400">
+                        <p className="font-semibold text-sm text-foreground">Image file requirements</p>
+                        <p>Format: JPEG, TIFF or PNG</p>
+                        <p>Aspect ratio: Square (1:1)</p>
+                        <p>Minimum resolution: 3000x3000 px</p>
+                        <p>Maximum resolution: 5000x5000 px</p>
+                        <p>Color space: RGB, 24-bit</p>
+                        <p>Max file size: 36 MB</p>
+                      </div>
                     </div>
 
                     <Separator />
 
-                    {/* Master Audio Files */}
-                    <div className="space-y-4">
+                    {/* Master Audio Files matching Screenshot 5 */}
+                    <div className="space-y-6">
                       <div className="space-y-1">
-                        <Label className="text-sm font-semibold">Master Audio Files *</Label>
-                        <p className="text-xs text-muted-foreground">
-                          {CLIENT_AUDIO_SPECS.acceptedFormatsLabel} (44.1 kHz, 16-bit+)
+                        <h3 className="text-xl font-bold tracking-tight text-foreground">Audio files</h3>
+                        <p className="text-xs text-neutral-500">
+                          Upload uncompressed master audio for every track on this release.
                         </p>
                       </div>
 
-                      <div className="space-y-3">
-                        {tracks.map((tr, idx) => (
-                          <div
-                            key={tr.id}
-                            className="p-4 rounded-lg border border-border bg-background space-y-3"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-medium text-sm">
-                                {idx + 1}. {form.releaseType === "single" && idx === 0 ? form.title || "Single Track" : tr.title || `Track ${idx + 1}`}
-                              </span>
-                              {tr.audioFileUrl && !tr.uploading ? (
-                                <span className="text-xs font-medium text-foreground">
-                                  Audio verified
-                                </span>
-                              ) : tr.uploading ? (
-                                <span className="text-xs font-medium text-primary">
-                                  Uploading {tr.uploadProgress}%
-                                </span>
-                              ) : (
-                                <span className="text-xs text-muted-foreground">Awaiting file</span>
-                              )}
-                            </div>
+                      <div className="space-y-4">
+                        {tracks.map((tr, idx) => {
+                          const isExpanded = expandedTrackIds[tr.id] ?? true;
+                          const trackTitle = form.releaseType === "single" && idx === 0 ? form.title || "Single Track" : tr.title || `Track ${idx + 1}`;
+                          const hasAudio = Boolean(tr.audioFileUrl);
+                          const isCurrentPlaying = playingTrackId === tr.id;
+                          const durationFormatted = tr.audioMetadata?.durationSeconds
+                            ? formatDurationMmSs(tr.audioMetadata.durationSeconds)
+                            : "03:52";
 
-                            {tr.uploading && (
-                              <Progress value={tr.uploadProgress} className="h-1.5" />
-                            )}
+                          return (
+                            <div
+                              key={tr.id}
+                              className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-card overflow-hidden shadow-sm"
+                            >
+                              {/* Track Header matching Screenshot 5 */}
+                              <div className="p-4 flex items-center justify-between gap-3 border-b border-neutral-100 dark:border-neutral-800/60 bg-neutral-50/50 dark:bg-neutral-900/30">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="text-neutral-400 font-mono text-base font-bold select-none">
+                                    ≡
+                                  </span>
+                                  <span className="font-semibold text-sm text-foreground truncate">
+                                    {idx + 1}. {trackTitle}
+                                  </span>
+                                </div>
 
-                            {tr.audioFileUrl && !tr.uploading && (
-                              <div className="text-xs text-muted-foreground">
-                                <p className="font-medium text-foreground truncate">
-                                  {tr.audioFileName || "Uploaded Audio"}
-                                </p>
-                                {tr.audioMetadata && (
-                                  <p className="mt-0.5">
-                                    {[
-                                      tr.audioMetadata.format,
-                                      tr.audioMetadata.sampleRateHz
-                                        ? `${(tr.audioMetadata.sampleRateHz / 1000).toFixed(1)} kHz`
-                                        : null,
-                                      tr.audioMetadata.bitDepth ? `${tr.audioMetadata.bitDepth}-bit` : null,
-                                      tr.audioMetadata.durationSeconds
-                                        ? formatDurationMmSs(tr.audioMetadata.durationSeconds)
-                                        : null,
-                                    ]
-                                      .filter(Boolean)
-                                      .join(", ")}
-                                  </p>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => toggleTrackExpand(tr.id)}
+                                  className="h-8 text-xs font-medium rounded-lg border-neutral-300 dark:border-neutral-700"
+                                >
+                                  <Plus className="h-3.5 w-3.5 mr-1" />
+                                  {isExpanded ? "Close data" : "Add data"}
+                                </Button>
+                              </div>
+
+                              <div className="p-4 space-y-4">
+                                {/* Audio player bar matching Screenshot 5 */}
+                                <div className="flex items-center gap-3 bg-neutral-100/70 dark:bg-neutral-800/60 rounded-full px-4 py-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (tr.audioFileUrl) {
+                                        toggleAudioPlayback(tr.id, tr.audioFileUrl);
+                                      }
+                                    }}
+                                    disabled={!hasAudio}
+                                    className={cn(
+                                      "h-8 w-8 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95",
+                                      hasAudio
+                                        ? "bg-black text-white dark:bg-white dark:text-black hover:opacity-90 cursor-pointer shadow-sm"
+                                        : "bg-neutral-300 dark:bg-neutral-700 text-neutral-500 cursor-not-allowed"
+                                    )}
+                                    aria-label={isCurrentPlaying ? "Pause audio" : "Play audio preview"}
+                                  >
+                                    {isCurrentPlaying ? (
+                                      <Pause className="h-4 w-4 fill-current" />
+                                    ) : (
+                                      <Play className="h-4 w-4 fill-current ml-0.5" />
+                                    )}
+                                  </button>
+
+                                  <span className="text-xs font-mono text-neutral-500 w-10 text-right">
+                                    {isCurrentPlaying ? playbackCurrentTime : "00:00"}
+                                  </span>
+
+                                  <div className="flex-1 relative h-2 bg-neutral-300/60 dark:bg-neutral-700 rounded-full overflow-hidden">
+                                    <div
+                                      className="h-full bg-black dark:bg-white transition-all duration-150 rounded-full"
+                                      style={{ width: `${isCurrentPlaying ? playbackProgress : hasAudio ? 100 : 0}%` }}
+                                    />
+                                  </div>
+
+                                  <span className="text-xs font-mono text-neutral-500 w-10">
+                                    {hasAudio ? durationFormatted : "--:--"}
+                                  </span>
+                                </div>
+
+                                {/* Collapsible Track Data Section */}
+                                {isExpanded && (
+                                  <div className="space-y-3 pt-2">
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-xs font-semibold tracking-tight text-neutral-600 dark:text-neutral-400">
+                                        Track data
+                                      </span>
+                                      {hasAudio && (
+                                        <span className="text-xs text-neutral-500">
+                                          {[
+                                            tr.audioMetadata?.format,
+                                            tr.audioMetadata?.sampleRateHz ? `${(tr.audioMetadata.sampleRateHz / 1000).toFixed(1)} kHz` : null,
+                                            tr.audioMetadata?.bitDepth ? `${tr.audioMetadata.bitDepth}-bit` : null,
+                                          ].filter(Boolean).join(" • ")}
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {!hasAudio && (
+                                      <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-2">
+                                        <AlertCircle className="h-4 w-4 text-neutral-500 shrink-0" />
+                                        <span>Required master audio file is missing. Upload your file below.</span>
+                                      </div>
+                                    )}
+
+                                    {tr.uploading && (
+                                      <div className="space-y-1.5">
+                                        <Progress value={tr.uploadProgress} className="h-1.5" />
+                                        <p className="text-xs text-neutral-500">Uploading audio {tr.uploadProgress}%</p>
+                                      </div>
+                                    )}
+
+                                    {tr.uploadError && (
+                                      <div className="p-2.5 rounded-lg border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
+                                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                                        <span>{tr.uploadError}</span>
+                                      </div>
+                                    )}
+
+                                    <FieldValidationMessage issue={getFieldIssue(`tracks.${idx}.audioFileUrl`, 3)} />
+
+                                    {form.releaseType !== "single" && tracks.length > 1 && !isEditMode && (
+                                      <div className="flex justify-end pt-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => setTracks((prev) => prev.filter((_, i) => i !== idx))}
+                                          className="text-xs text-neutral-400 hover:text-destructive flex items-center gap-1 transition-colors"
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                          Remove track
+                                        </button>
+                                      </div>
+                                    )}
+                                  </div>
                                 )}
-                              </div>
-                            )}
 
-                            {tr.uploadError ? (
-                              <div className="p-2.5 rounded-md border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
-                                <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                                <span>{tr.uploadError}</span>
+                                {/* Dashed audio dropzone matching bottom of Screenshot 5 */}
+                                <label className="block cursor-pointer">
+                                  <input
+                                    type="file"
+                                    accept={CLIENT_AUDIO_SPECS.acceptAttr}
+                                    onChange={(e) => handleTrackAudioSelect(idx, e)}
+                                    className="hidden"
+                                    disabled={tr.uploading}
+                                  />
+                                  <div className="rounded-xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white p-5 text-center transition-colors bg-transparent hover:bg-neutral-50 dark:hover:bg-neutral-900/30">
+                                    <Music className="mx-auto h-6 w-6 text-neutral-400 mb-2" />
+                                    <p className="text-xs font-semibold text-foreground">
+                                      {tr.audioFileUrl ? "Replace audio file" : "Select audio file or drag it here"}
+                                    </p>
+                                    <p className="text-[11px] text-neutral-400 mt-1">
+                                      WAV, FLAC, or high-quality MP3 (44.1 kHz, 16-bit or 24-bit)
+                                    </p>
+                                  </div>
+                                </label>
                               </div>
-                            ) : (
-                              <FieldValidationMessage issue={getFieldIssue(`tracks.${idx}.audioFileUrl`, 3)} />
-                            )}
-
-                            <label className="inline-flex">
-                              <input
-                                type="file"
-                                accept={CLIENT_AUDIO_SPECS.acceptAttr}
-                                onChange={(e) => handleTrackAudioSelect(idx, e)}
-                                className="hidden"
-                                disabled={tr.uploading}
-                              />
-                              <Button type="button" variant="outline" size="sm" asChild>
-                                <span className="cursor-pointer">
-                                  <Upload className="h-3.5 w-3.5" />
-                                  {tr.audioFileUrl ? "Replace audio file" : "Choose audio file"}
-                                </span>
-                              </Button>
-                            </label>
-                          </div>
-                        ))}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -2125,11 +2453,17 @@ export default function UploadRelease() {
                               className="p-4 rounded-lg border text-left space-y-1.5 transition-colors border-primary bg-primary/5"
                             >
                               <div className="flex items-center justify-between">
-                                <span className="font-medium text-sm">Zedbute Standard (K{manualPriceZmw})</span>
-                                <span className="text-xs text-muted-foreground">Mobile Money</span>
+                                <span className="font-medium text-sm">
+                                  {FREE_UPLOAD_MODE ? "Zedbute Standard (Free)" : `Zedbute Standard (K${manualPriceZmw})`}
+                                </span>
+                                <span className="text-xs text-muted-foreground">
+                                  {FREE_UPLOAD_MODE ? "Free Submission" : "Mobile Money"}
+                                </span>
                               </div>
                               <p className="text-xs text-muted-foreground">
-                                Pay in Kwacha via MTN MoMo or Airtel Money (K{manualPriceZmw} single / EP / Album).
+                                {FREE_UPLOAD_MODE
+                                  ? "Upload and submit your Single, EP, or Album for free right now."
+                                  : `Pay in Kwacha via MTN MoMo or Airtel Money (K${manualPriceZmw} single / EP / Album).`}
                               </p>
                             </button>
                           </div>
@@ -2145,10 +2479,11 @@ export default function UploadRelease() {
                 {currentStep === 5 && (
                   <div className="space-y-6">
                     <div className="flex items-center gap-4 pb-5 border-b border-border">
-                      {coverPreview ? (
+                      {coverPreview || form.coverArtFileUrl ? (
                         <img
-                          src={coverPreview}
+                          src={coverPreview || form.coverArtFileUrl}
                           alt="Cover"
+                          onError={(e) => handleCoverImageError(e, localCoverBlobRef.current)}
                           className="w-16 h-16 rounded-lg object-cover border border-border shrink-0"
                         />
                       ) : (
@@ -2233,15 +2568,26 @@ export default function UploadRelease() {
                         )}
                       </div>
                     ) : !isEditMode ? (
-                      <div className="p-4 rounded-lg border border-border bg-muted/20 text-xs space-y-1">
-                        <p className="font-semibold text-foreground">
-                          Zedbute Standard Distribution Fee: K
-                          {form.releaseType === "ep" ? 200 : form.releaseType === "album" ? 500 : manualPriceZmw}
-                        </p>
-                        <p className="text-muted-foreground">
-                          After confirming, your release will be saved and you will complete payment via MTN MoMo or Airtel Money.
-                        </p>
-                      </div>
+                      FREE_UPLOAD_MODE ? (
+                        <div className="p-4 rounded-lg border border-border bg-muted/20 text-xs space-y-1">
+                          <p className="font-semibold text-foreground">
+                            Free Release Upload
+                          </p>
+                          <p className="text-muted-foreground">
+                            No payment required right now. Submitting saves your release for review and distribution within 2 weeks.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="p-4 rounded-lg border border-border bg-muted/20 text-xs space-y-1">
+                          <p className="font-semibold text-foreground">
+                            Zedbute Standard Distribution Fee: K
+                            {form.releaseType === "ep" ? 200 : form.releaseType === "album" ? 500 : manualPriceZmw}
+                          </p>
+                          <p className="text-muted-foreground">
+                            After confirming, your release will be saved and you will complete payment via MTN MoMo or Airtel Money.
+                          </p>
+                        </div>
+                      )
                     ) : null}
 
                     <div className="space-y-3 pt-1">
@@ -2283,7 +2629,9 @@ export default function UploadRelease() {
                                 Confirm release metadata and submit for distribution *
                               </Label>
                               <p className="text-xs text-muted-foreground">
-                                {form.distributionMode === "once_api"
+                                {FREE_UPLOAD_MODE
+                                  ? "Submitting saves your release for review and distribution."
+                                  : form.distributionMode === "once_api"
                                   ? "Submitting dispatches this release for automated global store delivery."
                                   : "Submitting saves this release and proceeds to Zedbute Mobile Money checkout."}
                               </p>
@@ -2315,8 +2663,12 @@ export default function UploadRelease() {
               </Button>
 
               {currentStep < 5 ? (
-                <Button type="button" onClick={handleNextStep}>
-                  Next step
+                <Button
+                  type="button"
+                  onClick={handleNextStep}
+                  className="bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-6 font-semibold"
+                >
+                  Continue
                 </Button>
               ) : (
                 <Button
@@ -2329,14 +2681,17 @@ export default function UploadRelease() {
                     !form.rightsConfirmed ||
                     (!isEditMode && !form.submissionConfirmed)
                   }
+                  className="bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-6 font-semibold"
                 >
                   {submitting ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
                       {isEditMode ? "Saving..." : "Submitting..."}
                     </>
                   ) : isEditMode ? (
                     "Save changes"
+                  ) : FREE_UPLOAD_MODE ? (
+                    "Submit Release (Free)"
                   ) : form.distributionMode === "once_api" ? (
                     "Submit release"
                   ) : (

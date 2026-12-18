@@ -37,6 +37,16 @@ interface DistributionEngineModalProps {
   onUpdate?: () => void;
 }
 
+function sanitizeUiText(text?: string | null): string {
+  if (!text) return "";
+  return text
+    .replace(/https?:\/\/(?:beta\.)?once\.app\S*/gi, "ZedBute Distribution")
+    .replace(/once\.app/gi, "ZedBute Distribution")
+    .replace(/\bONCE\s+MCP\b/gi, "ZedBute Analytics")
+    .replace(/\bONCE\s+API\b/gi, "ZedBute Distribution")
+    .replace(/\bONCE\b/g, "ZedBute");
+}
+
 export function DistributionEngineModal({
   open,
   onOpenChange,
@@ -84,7 +94,7 @@ export function DistributionEngineModal({
       logs.push({
         title: "Administrator Review",
         timestamp: currentRelease.reviewed_at ? new Date(currentRelease.reviewed_at).toLocaleString() : "Recently",
-        description: currentRelease.review_notes || "Release reviewed by distribution team.",
+        description: sanitizeUiText(currentRelease.review_notes) || "Release reviewed by distribution team.",
       });
     }
 
@@ -99,7 +109,7 @@ export function DistributionEngineModal({
       logs.push({
         title: "Submission Requires Attention",
         timestamp: new Date(currentRelease.updated_at || Date.now()).toLocaleString(),
-        description: currentRelease.submission_error || currentRelease.review_notes || "Action required to resubmit release.",
+        description: sanitizeUiText(currentRelease.submission_error || currentRelease.review_notes) || "Action required to resubmit release.",
       });
     }
 
@@ -176,8 +186,8 @@ export function DistributionEngineModal({
 
       toast.success(
         res.containsAi
-          ? `AI-detected song (${res.aiScore}% score, ${res.predictedModel || "AI model"}) - 2 ONCE credits`
-          : `Human-made song verified (${100 - res.aiScore}% confidence) - 1 ONCE credit`
+          ? `AI-detected song (${res.aiScore}% score, ${res.predictedModel || "AI model"}) - 2 processing credits`
+          : `Human-made song verified (${100 - res.aiScore}% confidence) - 1 processing credit`
       );
 
       const refreshed = await onceApi.getRelease(currentRelease.id);
@@ -245,7 +255,7 @@ export function DistributionEngineModal({
                 Zedbute Distribution Engine
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                ONCE REST API Direct Pipeline & Store Delivery Monitor
+                ZedBute Direct Pipeline & Store Delivery Monitor
               </DialogDescription>
             </div>
             {getStatusBadge(currentRelease.status)}
@@ -262,12 +272,12 @@ export function DistributionEngineModal({
             </p>
             {currentRelease.once_release_id && (
               <p className="text-xs text-muted-foreground font-mono">
-                ONCE Release ID: <span className="text-primary">{currentRelease.once_release_id}</span>
+                Distribution ID: <span className="text-primary">{currentRelease.once_release_id}</span>
               </p>
             )}
             {currentRelease.once_draft_id && !currentRelease.once_release_id && (
               <p className="text-xs text-muted-foreground font-mono">
-                ONCE Draft ID: <span className="text-primary">{currentRelease.once_draft_id}</span>
+                Draft ID: <span className="text-primary">{currentRelease.once_draft_id}</span>
               </p>
             )}
             {currentRelease.upc && (
@@ -286,7 +296,7 @@ export function DistributionEngineModal({
               Zedbute Service Fee: <span className="font-semibold text-foreground">K{zedbuteFeeZmw}</span>
             </div>
             <div className="text-xs text-muted-foreground">
-              ONCE API Cost:{" "}
+              Processing Cost:{" "}
               <span className="font-semibold text-primary">
                 {currentRelease.credit_cost || 1} Credit (${currentRelease.credit_cost || 1})
               </span>
@@ -338,7 +348,7 @@ export function DistributionEngineModal({
                 </span>
               )}
             </div>
-            <p className="text-muted-foreground">{currentRelease.review_notes}</p>
+            <p className="text-muted-foreground">{sanitizeUiText(currentRelease.review_notes)}</p>
           </div>
         )}
 
@@ -351,7 +361,7 @@ export function DistributionEngineModal({
             </div>
             <ul className="list-none space-y-1 text-muted-foreground">
               {currentRelease.validation_errors.slice(0, 6).map((issue, i) => (
-                <li key={`${issue.code}-${i}`}>{issue.message}</li>
+                <li key={`${issue.code}-${i}`}>{sanitizeUiText(issue.message)}</li>
               ))}
             </ul>
           </div>
@@ -362,9 +372,9 @@ export function DistributionEngineModal({
           <div className="p-3 rounded-lg border border-destructive/40 bg-destructive/10 text-xs space-y-2">
             <div className="flex items-center gap-2 font-semibold text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              ONCE / Submission Issue Reported
+              Submission Issue Reported
             </div>
-            <p className="text-foreground/90 whitespace-pre-wrap">{currentRelease.submission_error}</p>
+            <p className="text-foreground/90 whitespace-pre-wrap">{sanitizeUiText(currentRelease.submission_error)}</p>
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
@@ -442,8 +452,8 @@ export function DistributionEngineModal({
               </div>
               <p className="text-[11px] text-muted-foreground">
                 {currentRelease.is_ai_detected
-                  ? `Classified as AI (${currentRelease.predicted_ai_model || "AI Model"}). Billed at 2 ONCE credits.`
-                  : "Verified human composition. Standard rate of 1 ONCE credit."}
+                  ? `Classified as AI (${currentRelease.predicted_ai_model || "AI Model"}). Billed at 2 processing credits.`
+                  : "Verified human composition. Standard rate of 1 processing credit."}
               </p>
             </div>
 

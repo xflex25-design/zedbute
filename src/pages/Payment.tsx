@@ -21,6 +21,12 @@ import { neon, type AuthUser } from "@/integrations/neon/client";
 import { callAuthenticatedApi } from "@/lib/r2Upload";
 import { toast } from "@/hooks/use-toast";
 import { onceApi } from "@/services/onceApi";
+import { submitMusicRelease } from "@/services/releaseSubmission";
+import {
+  clearPendingReleasePayload,
+  loadPendingReleasePayload,
+  markPendingReleaseCreated,
+} from "@/lib/pendingReleaseStorage";
 
 import emailjs from "@emailjs/browser";
 
@@ -66,6 +72,7 @@ export default function Payment() {
 
   const paymentType = searchParams.get("type") || "release";
   const releaseId = searchParams.get("releaseId");
+  const pendingId = searchParams.get("pendingId");
   const promotionId = searchParams.get("promotionId");
   const claimId = searchParams.get("claimId");
   const batchId = searchParams.get("batchId");
@@ -219,11 +226,13 @@ export default function Payment() {
     if (error) throw error;
   }
 
-  async function updateReleaseStatus() {
-    if (!releaseId || !user) return;
+  async function updateReleaseStatus(targetReleaseId: string | null = releaseId) {
+    if (!targetReleaseId || !user) return;
 
     try {
-      await callAuthenticatedApi("/api/releases/mark-pending", { releaseId });
+      await callAuthenticatedApi("/api/releases/mark-pending", {
+        releaseId: targetReleaseId,
+      });
       return;
     } catch (apiErr: any) {
       const status = Number(apiErr?.status || 0);
@@ -243,7 +252,7 @@ export default function Payment() {
       .update({
         status: "pending",
       })
-      .eq("id", releaseId)
+      .eq("id", targetReleaseId)
       .eq("user_id", user.id);
 
     if (error) {
@@ -273,14 +282,15 @@ export default function Payment() {
   async function recordAccountingSnapshot(
     transactionId: string,
     status: "verified" | "pending",
-    amountZmw = paymentAmount
+    amountZmw = paymentAmount,
+    targetReleaseId: string | null = releaseId
   ) {
     try {
       await onceApi.recordFinancialTransaction({
         transaction_id: transactionId,
         payment_type: paymentType,
         amount_zmw: amountZmw,
-        release_id: releaseId || null,
+        release_id: targetReleaseId || null,
         title: paymentLabel,
         payment_status: status,
       });
@@ -343,19 +353,47 @@ export default function Payment() {
         return "/premium?subscribed=1";
       }
 
-      await savePayment(transactionId, status);
-      await recordAccountingSnapshot(transactionId, status, paymentAmount);
+      const isMusicReleasePayment =
+        paymentType === "release" || paymentType === "ep" || paymentType === "album";
+      let activeReleaseId = releaseId;
+      let resolvedReleaseTitle = "";
 
-      if (paymentType === "release" || paymentType === "ep" || paymentType === "album") {
-        await updateReleaseStatus();
+      if (isMusicReleasePayment && !activeReleaseId && pendingId) {
+        const pendingEntry = loadPendingReleasePayload(pendingId);
+        if (pendingEntry?.createdReleaseId) {
+          activeReleaseId = pendingEntry.createdReleaseId;
+          resolvedReleaseTitle = pendingEntry.payload.title || "";
+        } else if (pendingEntry?.payload) {
+          const inserted = await submitMusicRelease(pendingEntry.payload);
+          activeReleaseId = inserted.id;
+          resolvedReleaseTitle = inserted.title || pendingEntry.payload.title || "";
+          markPendingReleaseCreated(pendingId, inserted.id);
+        } else {
+          throw new Error(
+            "Your pending release details expired before payment completed. Please submit the form again."
+          );
+        }
+      }
+
+      await savePayment(transactionId, status);
+      await recordAccountingSnapshot(transactionId, status, paymentAmount, activeReleaseId);
+
+      if (isMusicReleasePayment && activeReleaseId) {
+        await updateReleaseStatus(activeReleaseId);
+      }
+
+      if (pendingId) {
+        clearPendingReleasePayload(pendingId);
       }
 
       if (user) {
+        const releaseDisplayTitle =
+          resolvedReleaseTitle || paymentLabel || "your music release";
         await onceApi.createNotification({
-          title: `Payment Confirmed: ${paymentLabel || "Release Submission"}`,
-          message: `Payment of K${paymentAmount} for "${paymentLabel || "your music release"}" was successfully confirmed (Tx: ${transactionId}). Your release is now submitted for distribution review.`,
+          title: `Payment Confirmed: ${resolvedReleaseTitle || paymentLabel || "Release Submission"}`,
+          message: `Payment of K${paymentAmount} for "${releaseDisplayTitle}" was successfully confirmed (Tx: ${transactionId}). Your release is now submitted for distribution review.`,
           type: "payment_confirmation",
-          metadata: { transaction_id: transactionId, release_id: releaseId, amount: paymentAmount },
+          metadata: { transaction_id: transactionId, release_id: activeReleaseId, amount: paymentAmount },
         }).catch(() => {});
       }
 
@@ -375,27 +413,29 @@ export default function Payment() {
       });
 
       if (
-        (paymentType === "release" ||
-          paymentType === "ep" ||
-          paymentType === "album") &&
+        isMusicReleasePayment &&
         status === "verified" &&
-        releaseId
+        activeReleaseId
       ) {
         try {
-          const { data: release } = await neon
-            .from("music_releases")
-            .select("title")
-            .eq("id", releaseId)
-            .single();
+          let emailTitle = resolvedReleaseTitle;
+          if (!emailTitle) {
+            const { data: release } = await neon
+              .from("music_releases")
+              .select("title")
+              .eq("id", activeReleaseId)
+              .single();
+            emailTitle = release?.title || "";
+          }
 
-          if (release && user?.email) {
+          if (emailTitle && user?.email) {
             emailjs.send(
               "service_m5ipkn6",
               "template_h6m0hkf",
               {
                 to_email: user.email,
                 title: "Your release has been submitted!",
-                message: `Hi,\n\nYour release "${release.title}" has been successfully submitted. It will be reviewed and distributed within 2 weeks.\n\nThank you for using ZedBute.`,
+                message: `Hi,\n\nYour release "${emailTitle}" has been successfully submitted. It will be reviewed and distributed within 2 weeks.\n\nThank you for using ZedBute.`,
               },
               "y6dBkyYNeiQ5-ONrT"
             );
@@ -602,6 +642,20 @@ export default function Payment() {
           "Please enter a valid Zambian mobile number.",
         variant: "destructive",
       });
+      return;
+    }
+
+    if (
+      (paymentType === "release" || paymentType === "ep" || paymentType === "album") &&
+      !releaseId &&
+      pendingId &&
+      !loadPendingReleasePayload(pendingId)
+    ) {
+      const message =
+        "Your pending release details could not be found. Please return to the upload form and submit again.";
+      toast({ title: "Release details missing", description: message, variant: "destructive" });
+      setPaymentError(message);
+      setStep("failed");
       return;
     }
 

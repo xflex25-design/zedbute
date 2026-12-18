@@ -4,6 +4,14 @@ import type {
   OnceReleasePerformanceResponse,
 } from "./types";
 
+function sanitizeAnalyticsMessage(msg: string): string {
+  return msg
+    .replace(/https?:\/\/(?:beta\.)?once\.app\S*/gi, "ZedBute Analytics")
+    .replace(/once\.app/gi, "ZedBute Analytics")
+    .replace(/\bONCE\s+MCP\b/gi, "analytics service")
+    .replace(/\bONCE\b/g, "ZedBute");
+}
+
 export class OnceMcpError extends Error {
   status: number;
   code?: string;
@@ -17,7 +25,7 @@ export class OnceMcpError extends Error {
     rpcCode?: number;
     details?: unknown;
   }) {
-    super(params.message);
+    super(sanitizeAnalyticsMessage(params.message));
     this.name = "OnceMcpError";
     this.status = params.status;
     this.code = params.code;
@@ -87,7 +95,7 @@ export class OnceMcpClient {
       throw new OnceMcpError({
         status: 401,
         code: "missing_token",
-        message: "ONCE access token is required to call ONCE MCP analytics tools",
+        message: "Analytics credentials are required to load streaming insights",
       });
     }
 
@@ -136,7 +144,7 @@ export class OnceMcpClient {
         status: response.status,
         code,
         rpcCode: rpcError?.code,
-        message: rpcError?.message || `ONCE MCP request failed with status ${response.status}`,
+        message: rpcError?.message || `Analytics request failed with status ${response.status}`,
         details: rpcError?.data,
       });
     }
@@ -145,7 +153,7 @@ export class OnceMcpClient {
       throw new OnceMcpError({
         status: 502,
         code: "invalid_mcp_response",
-        message: "Received non-JSON response from ONCE MCP server",
+        message: "Received invalid response from analytics service",
       });
     }
 
@@ -158,7 +166,7 @@ export class OnceMcpClient {
         status: mapErrorCodeToHttpStatus(code, rpcPayload.error.code, 502),
         code,
         rpcCode: rpcPayload.error.code,
-        message: rpcPayload.error.message || "ONCE MCP tool call returned an error",
+        message: rpcPayload.error.message || "Analytics service returned an error",
         details: rpcPayload.error.data,
       });
     }
@@ -171,7 +179,7 @@ export class OnceMcpClient {
       throw new OnceMcpError({
         status: 502,
         code: "empty_tool_result",
-        message: `ONCE MCP tool ${toolName} returned an empty response`,
+        message: "Analytics service returned an empty response",
       });
     }
 
@@ -189,7 +197,7 @@ export class OnceMcpClient {
       throw new OnceMcpError({
         status: 502,
         code: "invalid_tool_json",
-        message: `ONCE MCP tool ${toolName} returned non-JSON text content`,
+        message: "Analytics service returned invalid content",
       });
     }
 
@@ -201,7 +209,7 @@ export class OnceMcpClient {
       const msg =
         (typeof errObj.message === "string" && errObj.message) ||
         (typeof errObj.error === "string" && errObj.error) ||
-        `ONCE MCP tool ${toolName} failed`;
+        "Analytics query failed";
       throw new OnceMcpError({
         status: mapErrorCodeToHttpStatus(code, undefined, 400),
         code,

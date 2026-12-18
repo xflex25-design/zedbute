@@ -1,6 +1,12 @@
 import crypto from "node:crypto";
 import express, { type Request, type Response, type Router } from "express";
-import { deriveNeonEndpoints, getNeonSql, isValidUuid, resolveNeonUrl } from "./neon";
+import {
+  authenticateBearerToken,
+  deriveNeonEndpoints,
+  getNeonSql,
+  isValidUuid,
+  resolveNeonUrl,
+} from "./neon";
 import { getEnvVar, type RuntimeEnv } from "./runtimeEnv";
 
 const MAX_REQUESTS_PER_WINDOW = 30;
@@ -17,7 +23,11 @@ export interface AdminAuthDeps {
     adminPassword?: string;
   };
   isConfigured: () => boolean;
-  ensureAdminAccount: (email: string, password: string) => Promise<AdminUserProvisionResult>;
+  ensureAdminAccount: (
+    email: string,
+    password: string,
+    origin?: string
+  ) => Promise<AdminUserProvisionResult>;
 }
 
 function hashBetterAuthScrypt(password: string): string {
@@ -31,10 +41,32 @@ function hashBetterAuthScrypt(password: string): string {
   return `${saltHex}:${key.toString("hex")}`;
 }
 
+function resolveAuthRequestOrigin(origin?: string, env?: RuntimeEnv): string {
+  if (origin) {
+    try {
+      return new URL(origin).origin;
+    } catch {
+      // ignore invalid origin
+    }
+  }
+  const appUrl = getEnvVar("APP_URL", env)
+    .split(",")[0]
+    ?.trim();
+  if (appUrl) {
+    try {
+      return new URL(appUrl).origin;
+    } catch {
+      // ignore invalid APP_URL
+    }
+  }
+  return "https://www.zedbute.com";
+}
+
 export async function provisionNeonAdminAccount(
   email: string,
   password: string,
-  env?: RuntimeEnv
+  env?: RuntimeEnv,
+  origin?: string
 ): Promise<AdminUserProvisionResult> {
   const sql = getNeonSql(env);
   const endpoints = deriveNeonEndpoints(resolveNeonUrl(env));
@@ -44,6 +76,12 @@ export async function provisionNeonAdminAccount(
   }
 
   const normalizedEmail = email.trim().toLowerCase();
+  const effectiveOrigin = resolveAuthRequestOrigin(origin, env);
+  const authHeaders = {
+    "Content-Type": "application/json",
+    Origin: effectiveOrigin,
+  };
+
   const existingUsers = await sql`
     SELECT id::text AS id, email
     FROM neon_auth."user"
@@ -52,11 +90,12 @@ export async function provisionNeonAdminAccount(
   `;
 
   let userId = existingUsers[0]?.id ? String(existingUsers[0].id) : "";
+  let signUpErrorMsg = "";
 
   if (!userId) {
     const signUpRes = await fetch(`${endpoints.auth}/sign-up/email`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders,
       body: JSON.stringify({
         email: normalizedEmail,
         password,
@@ -71,6 +110,11 @@ export async function provisionNeonAdminAccount(
       if (signUpData?.user?.id) {
         userId = String(signUpData.user.id);
       }
+    } else {
+      const errBody = (await signUpRes.json().catch(() => null)) as
+        | { message?: string; error?: string; code?: string }
+        | null;
+      signUpErrorMsg = errBody?.message || errBody?.error || `HTTP ${signUpRes.status}`;
     }
 
     if (!userId) {
@@ -84,25 +128,72 @@ export async function provisionNeonAdminAccount(
         userId = String(retryLookup[0].id);
       }
     }
+
+    // Fallback: create user + credential account directly in neon_auth if sign-up endpoint blocked it
+    if (!userId) {
+      try {
+        const createdUser = await sql`
+          INSERT INTO neon_auth."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+          VALUES (gen_random_uuid(), 'ZedBute Admin', ${normalizedEmail}, TRUE, now(), now())
+          RETURNING id::text AS id
+        `;
+        if (createdUser[0]?.id) {
+          userId = String(createdUser[0].id);
+          const newHash = hashBetterAuthScrypt(password);
+          await sql`
+            INSERT INTO neon_auth."account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+            VALUES (gen_random_uuid(), ${userId}, 'credential', ${userId}::uuid, ${newHash}, now(), now())
+          `;
+        }
+      } catch (sqlFallbackErr: any) {
+        const extra = signUpErrorMsg ? ` (Neon Auth: ${signUpErrorMsg})` : "";
+        throw new Error(
+          `Failed creating admin account in Neon Auth${extra}: ${sqlFallbackErr?.message || sqlFallbackErr}`
+        );
+      }
+    }
   } else {
-    // Verify current password works via Neon Auth; if rotated in env, sync credential hash
+    // Verify current password works via Neon Auth; if rotated in env or account row missing, sync credential hash
     const signInTest = await fetch(`${endpoints.auth}/sign-in/email`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders,
       body: JSON.stringify({ email: normalizedEmail, password }),
     });
     if (!signInTest.ok) {
       const newHash = hashBetterAuthScrypt(password);
-      await sql`
+      const updatedAcc = await sql`
         UPDATE neon_auth."account"
         SET password = ${newHash}, "updatedAt" = now()
         WHERE "userId"::text = ${userId} AND "providerId" = 'credential'
+        RETURNING id
       `;
+      if (updatedAcc.length === 0) {
+        await sql`
+          INSERT INTO neon_auth."account" (id, "accountId", "providerId", "userId", password, "createdAt", "updatedAt")
+          VALUES (gen_random_uuid(), ${userId}, 'credential', ${userId}::uuid, ${newHash}, now(), now())
+        `;
+      }
+      const verifyRetry = await fetch(`${endpoints.auth}/sign-in/email`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ email: normalizedEmail, password }),
+      });
+      if (!verifyRetry.ok) {
+        const retryErr = (await verifyRetry.json().catch(() => null)) as
+          | { message?: string; error?: string }
+          | null;
+        const msg = retryErr?.message || retryErr?.error || `HTTP ${verifyRetry.status}`;
+        throw new Error(`Neon Auth rejected admin sign-in (${msg})`);
+      }
     }
   }
 
   if (!userId || !isValidUuid(userId)) {
-    throw new Error("Failed locating or provisioning Neon Auth admin user ID");
+    throw new Error(
+      signUpErrorMsg
+        ? `Failed locating or provisioning Neon Auth admin user ID (${signUpErrorMsg})`
+        : "Failed locating or provisioning Neon Auth admin user ID"
+    );
   }
 
   await sql`
@@ -123,6 +214,16 @@ export async function provisionNeonAdminAccount(
     ON CONFLICT (user_id, role) DO NOTHING
   `;
 
+  await sql`
+    DO $$
+    BEGIN
+      BEGIN
+        GRANT SELECT ON TABLE public.user_roles TO authenticated, anon, public;
+      EXCEPTION WHEN OTHERS THEN NULL;
+      END;
+    END $$;
+  `.catch(() => undefined);
+
   return { id: userId, email: normalizedEmail };
 }
 
@@ -132,7 +233,8 @@ const defaultDeps: AdminAuthDeps = {
     adminPassword: getEnvVar("ADMIN_PASSWORD"),
   }),
   isConfigured: () => Boolean(getNeonSql() && deriveNeonEndpoints(resolveNeonUrl())),
-  ensureAdminAccount: (email, password) => provisionNeonAdminAccount(email, password),
+  ensureAdminAccount: (email, password, origin) =>
+    provisionNeonAdminAccount(email, password, undefined, origin),
 };
 
 export function timingSafeMatch(candidate: string, expected: string): boolean {
@@ -166,7 +268,7 @@ function checkRateLimit(
 }
 
 export async function handleAdminLogin(
-  params: { clientIp: string; body: unknown },
+  params: { clientIp: string; origin?: string; body: unknown },
   deps: AdminAuthDeps = defaultDeps,
   buckets: Map<string, { count: number; resetAt: number }> = sharedRateBuckets
 ): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -221,7 +323,11 @@ export async function handleAdminLogin(
   }
 
   try {
-    await deps.ensureAdminAccount(configuredEmail, configuredPassword);
+    if (params.origin) {
+      await deps.ensureAdminAccount(configuredEmail, configuredPassword, params.origin);
+    } else {
+      await deps.ensureAdminAccount(configuredEmail, configuredPassword);
+    }
     return { status: 200, body: { adminMatched: true, provisioned: true } };
   } catch (err: any) {
     console.error("[AdminAuth] Failed provisioning admin session:", err?.message || err);
@@ -230,10 +336,27 @@ export async function handleAdminLogin(
       body: {
         adminMatched: true,
         provisioned: false,
-        error: "Unable to prepare admin account right now. Please try again.",
+        error: err?.message || "Unable to prepare admin account right now. Please try again.",
       },
     };
   }
+}
+
+export async function handleAdminStatus(
+  authorizationHeader?: string | null,
+  env?: RuntimeEnv
+): Promise<{ status: number; body: Record<string, unknown> }> {
+  const auth = await authenticateBearerToken(authorizationHeader, env);
+  if ("error" in auth) {
+    return { status: auth.status, body: { error: auth.error, isAdmin: false } };
+  }
+  return {
+    status: 200,
+    body: {
+      isAdmin: auth.user.isAdmin,
+      userId: auth.user.id,
+    },
+  };
 }
 
 export function createAdminAuthRouter(deps: AdminAuthDeps = defaultDeps): Router {
@@ -242,7 +365,20 @@ export function createAdminAuthRouter(deps: AdminAuthDeps = defaultDeps): Router
 
   router.post("/admin-login", async (req: Request, res: Response) => {
     const clientIp = req.ip || req.socket.remoteAddress || "unknown";
-    const result = await handleAdminLogin({ clientIp, body: req.body }, deps, rateBuckets);
+    const origin =
+      (typeof req.headers.origin === "string" && req.headers.origin) ||
+      (typeof req.headers.referer === "string" && req.headers.referer) ||
+      undefined;
+    const result = await handleAdminLogin(
+      { clientIp, origin, body: req.body },
+      deps,
+      rateBuckets
+    );
+    return res.status(result.status).json(result.body);
+  });
+
+  router.get("/admin-status", async (req: Request, res: Response) => {
+    const result = await handleAdminStatus(req.headers.authorization);
     return res.status(result.status).json(result.body);
   });
 

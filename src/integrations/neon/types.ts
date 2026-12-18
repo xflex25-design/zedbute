@@ -113,6 +113,7 @@ export type Database = {
       };
       music_releases: {
         Row: {
+          admin_comments: string | null;
           artist_name: string;
           audio_url: string | null;
           completion_email_sent_at: string | null;
@@ -134,6 +135,7 @@ export type Database = {
           user_id: string;
         };
         Insert: {
+          admin_comments?: string | null;
           artist_name: string;
           audio_url?: string | null;
           completion_email_sent_at?: string | null;
@@ -155,6 +157,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
+          admin_comments?: string | null;
           artist_name?: string;
           audio_url?: string | null;
           completion_email_sent_at?: string | null;

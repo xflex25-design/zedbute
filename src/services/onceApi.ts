@@ -27,6 +27,15 @@ import type {
 
 const API_BASE = "/api/once";
 
+function sanitizeUiText(msg: string): string {
+  return msg
+    .replace(/https?:\/\/(?:beta\.)?once\.app\S*/gi, "ZedBute Distribution")
+    .replace(/once\.app/gi, "ZedBute Distribution")
+    .replace(/\bONCE\s+MCP\b/gi, "ZedBute Analytics")
+    .replace(/\bONCE\s+API\b/gi, "ZedBute Distribution")
+    .replace(/\bONCE\b/g, "ZedBute");
+}
+
 async function getAccessToken(): Promise<string> {
   const { data: { session } } = await neon.auth.getSession();
   const accessToken = session?.access_token;
@@ -64,7 +73,8 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     } catch {
       errorData = { message: await res.text() };
     }
-    const err = new Error(errorData.message || errorData.error || `Request failed with status ${res.status}`);
+    const rawMessage = errorData.message || errorData.error || `Request failed with status ${res.status}`;
+    const err = new Error(sanitizeUiText(String(rawMessage)));
     (err as any).status = res.status;
     (err as any).code = errorData.code;
     (err as any).type = errorData.type;
@@ -182,7 +192,8 @@ export const onceApi = {
     });
     if (!res.ok) {
       const errData = await res.json().catch(() => ({ message: res.statusText }));
-      const err = new Error(errData.message || errData.error || "Upload failed");
+      const rawMessage = errData.message || errData.error || "Upload failed";
+      const err = new Error(sanitizeUiText(String(rawMessage)));
       (err as any).status = res.status;
       (err as any).code = errData.code;
       throw err;
@@ -205,9 +216,9 @@ export const onceApi = {
     // Try ONCE direct/chunked pipeline first
     try {
       if (file.size <= CLIENT_AUDIO_SPECS.chunkThresholdBytes) {
-        onProgress?.(35, "Uploading file to ONCE...");
+        onProgress?.(35, "Uploading file...");
         const direct = await this.uploadFileDirect(file, type);
-        onProgress?.(100, "Verified by ONCE");
+        onProgress?.(100, "File verified");
         return {
           fileUrl: direct.fileUrl,
           fileName: direct.fileName || file.name,
@@ -259,14 +270,14 @@ export const onceApi = {
         });
         if (!chunkRes.ok) {
           const errData = await chunkRes.json().catch(() => ({ message: "Chunk upload failed" }));
-          throw new Error(errData.message || errData.error || `Chunk ${chunkIndex + 1} failed`);
+          throw new Error(sanitizeUiText(String(errData.message || errData.error || `Chunk ${chunkIndex + 1} failed`)));
         }
 
         const pct = Math.min(92, Math.round(((chunkIndex + 1) / totalChunks) * 85) + 8);
         onProgress?.(pct, `Uploading chunk ${chunkIndex + 1} of ${totalChunks}...`);
       }
 
-      onProgress?.(95, "Verifying uploaded file with ONCE...");
+      onProgress?.(95, "Verifying uploaded file...");
       const completed = await fetchAuthJson<{
         fileUrl: string;
         fileName: string;

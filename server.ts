@@ -57,8 +57,9 @@ async function startServer() {
   );
   app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-  // Public HTTPS ONCE Release Status Webhook Endpoint
+  // Public HTTPS Distribution Release Status Webhook Endpoint
   app.post("/api/webhooks/once", onceWebhookHandler);
+  app.post("/api/webhooks/distribution", onceWebhookHandler);
 
   // Mount Admin Login Provisioning Bridge
   app.use("/api/auth", adminAuthRouter);
@@ -84,11 +85,18 @@ async function startServer() {
   });
 
   // Health check endpoint
-  app.get("/api/health", (_req, res) => {
+  app.get("/api/health", async (_req, res) => {
+    const { getEnvVar } = await import("./server/runtimeEnv");
+    const { deriveNeonEndpoints, getNeonSql, resolveNeonUrl } = await import("./server/neon");
     res.json({
       status: "ok",
       service: "Zedbute Music Distribution Engine",
       time: new Date().toISOString(),
+      readiness: {
+        adminLoginConfigured: Boolean(getEnvVar("ADMIN_EMAIL") && getEnvVar("ADMIN_PASSWORD")),
+        databaseConfigured: Boolean(getNeonSql()),
+        neonAuthConfigured: Boolean(deriveNeonEndpoints(resolveNeonUrl())),
+      },
     });
   });
 

@@ -731,9 +731,2212 @@
       "created_at": "2026-11-24T07:47:40.453Z",
       "updated_at": "2026-11-24T11:41:17.119Z",
       "once_draft_id": "34aa05f3-0306-4247-82bc-028509c7ca23"
+    },
+    "30323c7b-f076-41af-b8c6-0ae12a8c89e6": {
+      "id": "30323c7b-f076-41af-b8c6-0ae12a8c89e6",
+      "user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "once_draft_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "title": "I'm lost",
+      "primary_artist": "Draft Artist",
+      "release_type": "single",
+      "cover_art_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+      "audio_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+      "metadata": {
+        "release": {
+          "title": "I'm lost",
+          "title_version": "01",
+          "primary_artist_name": "",
+          "primary_artists": [],
+          "type": "single",
+          "genre": "Reggae",
+          "sub_genre": "Praise & Worship",
+          "release_date": "2026-12-26",
+          "audio_language": "en",
+          "metadata_language": "en",
+          "distribution_store_ids": [
+            1,
+            9,
+            319,
+            321,
+            334,
+            17,
+            14
+          ],
+          "cline_owner": "Paul muthali",
+          "cline_year": "2026",
+          "pline_owner": "Paul muthali",
+          "pline_year": "2026",
+          "cover_art_file_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+          "cover_art_metadata": {
+            "fileName": "InShot_20261214_183036357.jpg",
+            "mimeType": "image/jpeg",
+            "fileSizeBytes": 870574,
+            "width": 1920,
+            "height": 1920,
+            "aspectRatio": 1
+          },
+          "contributors": []
+        },
+        "tracks": [
+          {
+            "title": "I'm lost",
+            "primary_artist_name": "",
+            "audio_file_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+            "explicit_flag": false,
+            "is_instrumental": false,
+            "track_type": "original",
+            "genre": "Reggae",
+            "language": "en",
+            "preview_start_seconds": 15,
+            "cline_owner": "Paul muthali",
+            "cline_year": "2026",
+            "pline_owner": "Paul muthali",
+            "pline_year": "2026",
+            "writers": [],
+            "contributors": [],
+            "audio_metadata": {
+              "fileName": "1786530157992.mp3",
+              "mimeType": "audio/mpeg",
+              "fileSizeBytes": 11174296,
+              "format": "MP3",
+              "durationSeconds": 402.760167
+            }
+          }
+        ],
+        "distributionMode": "manual_k70",
+        "wizardState": {
+          "form": {
+            "primaryArtistName": "",
+            "featuredArtistsText": "",
+            "spotifyArtistUrl": "",
+            "appleMusicArtistUrl": "",
+            "composerName": "",
+            "defaultSongwriterName": "",
+            "producerName": "",
+            "labelName": "",
+            "title": "I'm lost",
+            "titleVersion": "01",
+            "releaseType": "single",
+            "genre": "Reggae",
+            "subGenre": "Praise & Worship",
+            "languageCode": "en",
+            "description": "",
+            "releaseDate": "2026-12-26",
+            "hasOriginalReleaseDate": false,
+            "originalReleaseDate": "",
+            "clineOwner": "Paul muthali",
+            "clineYear": "2026",
+            "plineOwner": "Paul muthali ",
+            "plineYear": "2026",
+            "coverArtFileUrl": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "coverArtFileName": "45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "distributionStoreIds": [
+              1,
+              9,
+              319,
+              321,
+              334,
+              17,
+              14
+            ],
+            "distributionMode": "manual_k70",
+            "rightsConfirmed": false,
+            "submissionConfirmed": false,
+            "coverArtMetadata": {
+              "fileName": "InShot_20261214_183036357.jpg",
+              "mimeType": "image/jpeg",
+              "fileSizeBytes": 870574,
+              "width": 1920,
+              "height": 1920,
+              "aspectRatio": 1
+            },
+            "coverUploadTarget": "once"
+          },
+          "tracks": [
+            {
+              "id": "track_1_1797062536104",
+              "title": "I'm lost",
+              "titleVersion": "",
+              "trackType": "original",
+              "explicitFlag": false,
+              "songwriterName": "",
+              "extraWritersText": "",
+              "isrc": "",
+              "lyrics": "",
+              "previewStartSeconds": 15,
+              "audioFileUrl": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+              "audioFileName": "audio.wav",
+              "uploadProgress": 100,
+              "uploading": false,
+              "audioMetadata": {
+                "fileName": "1786530157992.mp3",
+                "mimeType": "audio/mpeg",
+                "fileSizeBytes": 11174296,
+                "format": "MP3",
+                "durationSeconds": 402.760167
+              },
+              "uploadTarget": "once"
+            }
+          ]
+        },
+        "onceDraftError": null,
+        "onceDraftWarnings": [
+          "Release primary_artist_name is required.",
+          "Track 1: primary_artist_name is required.",
+          "Track 1: at least one writer is required (tracks[0].writers).",
+          "\"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty.",
+          "Track 1: \"01\" is not a valid version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Sped Up) or leave it empty.",
+          "Release check (title_version_forbidden:r:20ed70ba): \"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty. Your options: remove the version \"01\"."
+        ]
+      },
+      "distribution_store_ids": [
+        1,
+        9,
+        319,
+        321,
+        334,
+        17,
+        14
+      ],
+      "store_statuses": [],
+      "artist_profiles": [],
+      "status": "draft",
+      "is_ai_detected": false,
+      "acr_matched": false,
+      "credit_cost": 1,
+      "credits_debited": 0,
+      "validation_errors": [],
+      "current_step": 4,
+      "last_quote": null,
+      "exchange_rate_snapshot": null,
+      "created_at": "2026-12-15T19:53:48.195Z",
+      "updated_at": "2026-12-15T19:53:48.195Z"
+    },
+    "267922f9-42e7-45cb-9e16-d6dbfd330287": {
+      "id": "267922f9-42e7-45cb-9e16-d6dbfd330287",
+      "user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "once_draft_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "title": "I'm lost",
+      "primary_artist": "Draft Artist",
+      "release_type": "single",
+      "cover_art_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+      "audio_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+      "metadata": {
+        "release": {
+          "title": "I'm lost",
+          "title_version": "01",
+          "primary_artist_name": "",
+          "primary_artists": [],
+          "type": "single",
+          "genre": "Reggae",
+          "sub_genre": "Praise & Worship",
+          "release_date": "2026-12-26",
+          "audio_language": "en",
+          "metadata_language": "en",
+          "distribution_store_ids": [
+            1,
+            9,
+            319,
+            334,
+            17,
+            14,
+            13,
+            68,
+            85,
+            52,
+            41,
+            19,
+            45,
+            91,
+            130,
+            264,
+            110,
+            309,
+            315,
+            321,
+            323,
+            324,
+            416,
+            371,
+            307,
+            310
+          ],
+          "cline_owner": "Paul muthali",
+          "cline_year": "2026",
+          "pline_owner": "Paul muthali",
+          "pline_year": "2026",
+          "cover_art_file_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+          "cover_art_metadata": {
+            "fileName": "InShot_20261214_183036357.jpg",
+            "mimeType": "image/jpeg",
+            "fileSizeBytes": 870574,
+            "width": 1920,
+            "height": 1920,
+            "aspectRatio": 1
+          },
+          "contributors": []
+        },
+        "tracks": [
+          {
+            "title": "I'm lost",
+            "primary_artist_name": "",
+            "audio_file_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+            "explicit_flag": false,
+            "is_instrumental": false,
+            "track_type": "original",
+            "genre": "Reggae",
+            "language": "en",
+            "preview_start_seconds": 15,
+            "cline_owner": "Paul muthali",
+            "cline_year": "2026",
+            "pline_owner": "Paul muthali",
+            "pline_year": "2026",
+            "writers": [],
+            "contributors": [],
+            "audio_metadata": {
+              "fileName": "1786530157992.mp3",
+              "mimeType": "audio/mpeg",
+              "fileSizeBytes": 11174296,
+              "format": "MP3",
+              "durationSeconds": 402.760167
+            }
+          }
+        ],
+        "distributionMode": "manual_k70",
+        "wizardState": {
+          "form": {
+            "primaryArtistName": "",
+            "featuredArtistsText": "",
+            "spotifyArtistUrl": "",
+            "appleMusicArtistUrl": "",
+            "composerName": "",
+            "defaultSongwriterName": "",
+            "producerName": "",
+            "labelName": "",
+            "title": "I'm lost",
+            "titleVersion": "01",
+            "releaseType": "single",
+            "genre": "Reggae",
+            "subGenre": "Praise & Worship",
+            "languageCode": "en",
+            "description": "",
+            "releaseDate": "2026-12-26",
+            "hasOriginalReleaseDate": false,
+            "originalReleaseDate": "",
+            "clineOwner": "Paul muthali",
+            "clineYear": "2026",
+            "plineOwner": "Paul muthali ",
+            "plineYear": "2026",
+            "coverArtFileUrl": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "coverArtFileName": "45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "distributionStoreIds": [
+              1,
+              9,
+              319,
+              334,
+              17,
+              14,
+              13,
+              68,
+              85,
+              52,
+              41,
+              19,
+              45,
+              91,
+              130,
+              264,
+              110,
+              309,
+              315,
+              321,
+              323,
+              324,
+              416,
+              371,
+              307,
+              310
+            ],
+            "distributionMode": "manual_k70",
+            "rightsConfirmed": false,
+            "submissionConfirmed": false,
+            "coverArtMetadata": {
+              "fileName": "InShot_20261214_183036357.jpg",
+              "mimeType": "image/jpeg",
+              "fileSizeBytes": 870574,
+              "width": 1920,
+              "height": 1920,
+              "aspectRatio": 1
+            },
+            "coverUploadTarget": "once"
+          },
+          "tracks": [
+            {
+              "id": "track_1_1797062536104",
+              "title": "I'm lost",
+              "titleVersion": "",
+              "trackType": "original",
+              "explicitFlag": false,
+              "songwriterName": "",
+              "extraWritersText": "",
+              "isrc": "",
+              "lyrics": "",
+              "previewStartSeconds": 15,
+              "audioFileUrl": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+              "audioFileName": "audio.wav",
+              "uploadProgress": 100,
+              "uploading": false,
+              "audioMetadata": {
+                "fileName": "1786530157992.mp3",
+                "mimeType": "audio/mpeg",
+                "fileSizeBytes": 11174296,
+                "format": "MP3",
+                "durationSeconds": 402.760167
+              },
+              "uploadTarget": "once"
+            }
+          ]
+        },
+        "onceDraftError": null,
+        "onceDraftWarnings": [
+          "Release primary_artist_name is required.",
+          "Track 1: primary_artist_name is required.",
+          "Track 1: at least one writer is required (tracks[0].writers).",
+          "\"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty.",
+          "Track 1: \"01\" is not a valid version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Sped Up) or leave it empty.",
+          "Release check (title_version_forbidden:r:20ed70ba): \"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty. Your options: remove the version \"01\"."
+        ]
+      },
+      "distribution_store_ids": [
+        1,
+        9,
+        319,
+        334,
+        17,
+        14,
+        13,
+        68,
+        85,
+        52,
+        41,
+        19,
+        45,
+        91,
+        130,
+        264,
+        110,
+        309,
+        315,
+        321,
+        323,
+        324,
+        416,
+        371,
+        307,
+        310
+      ],
+      "store_statuses": [],
+      "artist_profiles": [],
+      "status": "draft",
+      "is_ai_detected": false,
+      "acr_matched": false,
+      "credit_cost": 1,
+      "credits_debited": 0,
+      "validation_errors": [],
+      "current_step": 4,
+      "last_quote": null,
+      "exchange_rate_snapshot": null,
+      "created_at": "2026-12-15T19:54:05.266Z",
+      "updated_at": "2026-12-15T19:54:05.266Z"
+    },
+    "e4239064-a3da-4543-8fec-a0f0d5ebf364": {
+      "id": "e4239064-a3da-4543-8fec-a0f0d5ebf364",
+      "user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "once_draft_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "title": "I'm lost",
+      "primary_artist": "Draft Artist",
+      "release_type": "single",
+      "cover_art_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+      "audio_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+      "metadata": {
+        "release": {
+          "title": "I'm lost",
+          "title_version": "01",
+          "primary_artist_name": "",
+          "primary_artists": [],
+          "type": "single",
+          "genre": "Reggae",
+          "sub_genre": "Praise & Worship",
+          "release_date": "2026-12-26",
+          "audio_language": "en",
+          "metadata_language": "en",
+          "distribution_store_ids": [
+            1,
+            9,
+            319,
+            334,
+            17,
+            14,
+            13,
+            68,
+            85,
+            52,
+            41,
+            19,
+            45,
+            91,
+            130,
+            264,
+            110,
+            309,
+            315,
+            321,
+            323,
+            324,
+            416,
+            371,
+            307,
+            310
+          ],
+          "cline_owner": "Paul muthali",
+          "cline_year": "2026",
+          "pline_owner": "Paul muthali",
+          "pline_year": "2026",
+          "cover_art_file_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+          "cover_art_metadata": {
+            "fileName": "InShot_20261214_183036357.jpg",
+            "mimeType": "image/jpeg",
+            "fileSizeBytes": 870574,
+            "width": 1920,
+            "height": 1920,
+            "aspectRatio": 1
+          },
+          "contributors": []
+        },
+        "tracks": [
+          {
+            "title": "I'm lost",
+            "primary_artist_name": "",
+            "audio_file_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+            "explicit_flag": false,
+            "is_instrumental": false,
+            "track_type": "original",
+            "genre": "Reggae",
+            "language": "en",
+            "preview_start_seconds": 15,
+            "cline_owner": "Paul muthali",
+            "cline_year": "2026",
+            "pline_owner": "Paul muthali",
+            "pline_year": "2026",
+            "writers": [],
+            "contributors": [],
+            "audio_metadata": {
+              "fileName": "1786530157992.mp3",
+              "mimeType": "audio/mpeg",
+              "fileSizeBytes": 11174296,
+              "format": "MP3",
+              "durationSeconds": 402.760167
+            }
+          }
+        ],
+        "distributionMode": "manual_k70",
+        "wizardState": {
+          "form": {
+            "primaryArtistName": "",
+            "featuredArtistsText": "",
+            "spotifyArtistUrl": "",
+            "appleMusicArtistUrl": "",
+            "composerName": "",
+            "defaultSongwriterName": "",
+            "producerName": "",
+            "labelName": "",
+            "title": "I'm lost",
+            "titleVersion": "01",
+            "releaseType": "single",
+            "genre": "Reggae",
+            "subGenre": "Praise & Worship",
+            "languageCode": "en",
+            "description": "",
+            "releaseDate": "2026-12-26",
+            "hasOriginalReleaseDate": false,
+            "originalReleaseDate": "",
+            "clineOwner": "Paul muthali",
+            "clineYear": "2026",
+            "plineOwner": "Paul muthali ",
+            "plineYear": "2026",
+            "coverArtFileUrl": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "coverArtFileName": "45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "distributionStoreIds": [
+              1,
+              9,
+              319,
+              334,
+              17,
+              14,
+              13,
+              68,
+              85,
+              52,
+              41,
+              19,
+              45,
+              91,
+              130,
+              264,
+              110,
+              309,
+              315,
+              321,
+              323,
+              324,
+              416,
+              371,
+              307,
+              310
+            ],
+            "distributionMode": "manual_k70",
+            "rightsConfirmed": false,
+            "submissionConfirmed": false,
+            "coverArtMetadata": {
+              "fileName": "InShot_20261214_183036357.jpg",
+              "mimeType": "image/jpeg",
+              "fileSizeBytes": 870574,
+              "width": 1920,
+              "height": 1920,
+              "aspectRatio": 1
+            },
+            "coverUploadTarget": "once"
+          },
+          "tracks": [
+            {
+              "id": "track_1_1797062536104",
+              "title": "I'm lost",
+              "titleVersion": "",
+              "trackType": "original",
+              "explicitFlag": false,
+              "songwriterName": "",
+              "extraWritersText": "",
+              "isrc": "",
+              "lyrics": "",
+              "previewStartSeconds": 15,
+              "audioFileUrl": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+              "audioFileName": "audio.wav",
+              "uploadProgress": 100,
+              "uploading": false,
+              "audioMetadata": {
+                "fileName": "1786530157992.mp3",
+                "mimeType": "audio/mpeg",
+                "fileSizeBytes": 11174296,
+                "format": "MP3",
+                "durationSeconds": 402.760167
+              },
+              "uploadTarget": "once"
+            }
+          ]
+        },
+        "onceDraftError": null,
+        "onceDraftWarnings": [
+          "Release primary_artist_name is required.",
+          "Track 1: primary_artist_name is required.",
+          "Track 1: at least one writer is required (tracks[0].writers).",
+          "\"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty.",
+          "Track 1: \"01\" is not a valid version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Sped Up) or leave it empty.",
+          "Release check (title_version_forbidden:r:20ed70ba): \"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty. Your options: remove the version \"01\"."
+        ]
+      },
+      "distribution_store_ids": [
+        1,
+        9,
+        319,
+        334,
+        17,
+        14,
+        13,
+        68,
+        85,
+        52,
+        41,
+        19,
+        45,
+        91,
+        130,
+        264,
+        110,
+        309,
+        315,
+        321,
+        323,
+        324,
+        416,
+        371,
+        307,
+        310
+      ],
+      "store_statuses": [],
+      "artist_profiles": [],
+      "status": "draft",
+      "is_ai_detected": false,
+      "acr_matched": false,
+      "credit_cost": 1,
+      "credits_debited": 0,
+      "validation_errors": [],
+      "current_step": 5,
+      "last_quote": null,
+      "exchange_rate_snapshot": null,
+      "created_at": "2026-12-15T19:54:13.410Z",
+      "updated_at": "2026-12-15T19:54:13.410Z"
+    },
+    "0502ed1a-ba67-4ad5-be15-36b0a8c18890": {
+      "id": "0502ed1a-ba67-4ad5-be15-36b0a8c18890",
+      "user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "once_draft_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "title": "I'm lost",
+      "primary_artist": "Draft Artist",
+      "release_type": "single",
+      "cover_art_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+      "audio_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+      "metadata": {
+        "release": {
+          "title": "I'm lost",
+          "title_version": "01",
+          "primary_artist_name": "",
+          "primary_artists": [],
+          "type": "single",
+          "genre": "Reggae",
+          "sub_genre": "Praise & Worship",
+          "release_date": "2026-12-26",
+          "audio_language": "en",
+          "metadata_language": "en",
+          "distribution_store_ids": [
+            1,
+            9,
+            319,
+            334,
+            17,
+            14,
+            13,
+            68,
+            85,
+            52,
+            41,
+            19,
+            45,
+            91,
+            130,
+            264,
+            110,
+            309,
+            315,
+            321,
+            323,
+            324,
+            416,
+            371,
+            307,
+            310
+          ],
+          "cline_owner": "Paul muthali",
+          "cline_year": "2026",
+          "pline_owner": "Paul muthali",
+          "pline_year": "2026",
+          "cover_art_file_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+          "cover_art_metadata": {
+            "fileName": "InShot_20261214_183036357.jpg",
+            "mimeType": "image/jpeg",
+            "fileSizeBytes": 870574,
+            "width": 1920,
+            "height": 1920,
+            "aspectRatio": 1
+          },
+          "contributors": []
+        },
+        "tracks": [
+          {
+            "title": "I'm lost",
+            "primary_artist_name": "",
+            "audio_file_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+            "explicit_flag": false,
+            "is_instrumental": false,
+            "track_type": "original",
+            "genre": "Reggae",
+            "language": "en",
+            "preview_start_seconds": 15,
+            "cline_owner": "Paul muthali",
+            "cline_year": "2026",
+            "pline_owner": "Paul muthali",
+            "pline_year": "2026",
+            "writers": [],
+            "contributors": [],
+            "audio_metadata": {
+              "fileName": "1786530157992.mp3",
+              "mimeType": "audio/mpeg",
+              "fileSizeBytes": 11174296,
+              "format": "MP3",
+              "durationSeconds": 402.760167
+            }
+          }
+        ],
+        "distributionMode": "manual_k70",
+        "wizardState": {
+          "form": {
+            "primaryArtistName": "",
+            "featuredArtistsText": "",
+            "spotifyArtistUrl": "",
+            "appleMusicArtistUrl": "",
+            "composerName": "",
+            "defaultSongwriterName": "",
+            "producerName": "",
+            "labelName": "",
+            "title": "I'm lost",
+            "titleVersion": "01",
+            "releaseType": "single",
+            "genre": "Reggae",
+            "subGenre": "Praise & Worship",
+            "languageCode": "en",
+            "description": "",
+            "releaseDate": "2026-12-26",
+            "hasOriginalReleaseDate": false,
+            "originalReleaseDate": "",
+            "clineOwner": "Paul muthali",
+            "clineYear": "2026",
+            "plineOwner": "Paul muthali ",
+            "plineYear": "2026",
+            "coverArtFileUrl": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "coverArtFileName": "45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "distributionStoreIds": [
+              1,
+              9,
+              319,
+              334,
+              17,
+              14,
+              13,
+              68,
+              85,
+              52,
+              41,
+              19,
+              45,
+              91,
+              130,
+              264,
+              110,
+              309,
+              315,
+              321,
+              323,
+              324,
+              416,
+              371,
+              307,
+              310
+            ],
+            "distributionMode": "manual_k70",
+            "rightsConfirmed": false,
+            "submissionConfirmed": false,
+            "coverArtMetadata": {
+              "fileName": "InShot_20261214_183036357.jpg",
+              "mimeType": "image/jpeg",
+              "fileSizeBytes": 870574,
+              "width": 1920,
+              "height": 1920,
+              "aspectRatio": 1
+            },
+            "coverUploadTarget": "once"
+          },
+          "tracks": [
+            {
+              "id": "track_1_1797062536104",
+              "title": "I'm lost",
+              "titleVersion": "",
+              "trackType": "original",
+              "explicitFlag": false,
+              "songwriterName": "",
+              "extraWritersText": "",
+              "isrc": "",
+              "lyrics": "",
+              "previewStartSeconds": 15,
+              "audioFileUrl": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+              "audioFileName": "audio.wav",
+              "uploadProgress": 100,
+              "uploading": false,
+              "audioMetadata": {
+                "fileName": "1786530157992.mp3",
+                "mimeType": "audio/mpeg",
+                "fileSizeBytes": 11174296,
+                "format": "MP3",
+                "durationSeconds": 402.760167
+              },
+              "uploadTarget": "once"
+            }
+          ]
+        },
+        "onceDraftError": null,
+        "onceDraftWarnings": [
+          "Release primary_artist_name is required.",
+          "Track 1: primary_artist_name is required.",
+          "Track 1: at least one writer is required (tracks[0].writers).",
+          "\"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty.",
+          "Track 1: \"01\" is not a valid version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Sped Up) or leave it empty.",
+          "Release check (title_version_forbidden:r:20ed70ba): \"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty. Your options: remove the version \"01\"."
+        ]
+      },
+      "distribution_store_ids": [
+        1,
+        9,
+        319,
+        334,
+        17,
+        14,
+        13,
+        68,
+        85,
+        52,
+        41,
+        19,
+        45,
+        91,
+        130,
+        264,
+        110,
+        309,
+        315,
+        321,
+        323,
+        324,
+        416,
+        371,
+        307,
+        310
+      ],
+      "store_statuses": [],
+      "artist_profiles": [],
+      "status": "draft",
+      "is_ai_detected": false,
+      "acr_matched": false,
+      "credit_cost": 1,
+      "credits_debited": 0,
+      "validation_errors": [],
+      "current_step": 1,
+      "last_quote": null,
+      "exchange_rate_snapshot": null,
+      "created_at": "2026-12-15T19:54:25.134Z",
+      "updated_at": "2026-12-15T19:54:25.134Z"
+    },
+    "410e4d8e-447e-4b15-9d2b-f23f4868e96b": {
+      "id": "410e4d8e-447e-4b15-9d2b-f23f4868e96b",
+      "user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "once_draft_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "title": "I'm lost",
+      "primary_artist": "Flecypm",
+      "release_type": "single",
+      "cover_art_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+      "audio_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+      "metadata": {
+        "release": {
+          "title": "I'm lost",
+          "title_version": "01",
+          "primary_artist_name": "Flecypm",
+          "primary_artists": [
+            {
+              "name": "Flecypm"
+            }
+          ],
+          "type": "single",
+          "genre": "Reggae",
+          "sub_genre": "Praise & Worship",
+          "release_date": "2026-12-26",
+          "audio_language": "en",
+          "metadata_language": "en",
+          "distribution_store_ids": [
+            1,
+            9,
+            319,
+            334,
+            17,
+            14,
+            13,
+            68,
+            85,
+            52,
+            41,
+            19,
+            45,
+            91,
+            130,
+            264,
+            110,
+            309,
+            315,
+            321,
+            323,
+            324,
+            416,
+            371,
+            307,
+            310
+          ],
+          "cline_owner": "Paul muthali",
+          "cline_year": "2026",
+          "pline_owner": "Paul muthali",
+          "pline_year": "2026",
+          "cover_art_file_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+          "cover_art_metadata": {
+            "fileName": "InShot_20261214_183036357.jpg",
+            "mimeType": "image/jpeg",
+            "fileSizeBytes": 870574,
+            "width": 1920,
+            "height": 1920,
+            "aspectRatio": 1
+          },
+          "contributors": []
+        },
+        "tracks": [
+          {
+            "title": "I'm lost",
+            "primary_artist_name": "Flecypm",
+            "audio_file_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+            "explicit_flag": false,
+            "is_instrumental": false,
+            "track_type": "original",
+            "genre": "Reggae",
+            "language": "en",
+            "preview_start_seconds": 15,
+            "cline_owner": "Paul muthali",
+            "cline_year": "2026",
+            "pline_owner": "Paul muthali",
+            "pline_year": "2026",
+            "writers": [],
+            "contributors": [],
+            "audio_metadata": {
+              "fileName": "1786530157992.mp3",
+              "mimeType": "audio/mpeg",
+              "fileSizeBytes": 11174296,
+              "format": "MP3",
+              "durationSeconds": 402.760167
+            }
+          }
+        ],
+        "distributionMode": "manual_k70",
+        "wizardState": {
+          "form": {
+            "primaryArtistName": "Flecypm",
+            "featuredArtistsText": "",
+            "spotifyArtistUrl": "",
+            "appleMusicArtistUrl": "",
+            "composerName": "",
+            "defaultSongwriterName": "",
+            "producerName": "",
+            "labelName": "",
+            "title": "I'm lost",
+            "titleVersion": "01",
+            "releaseType": "single",
+            "genre": "Reggae",
+            "subGenre": "Praise & Worship",
+            "languageCode": "en",
+            "description": "",
+            "releaseDate": "2026-12-26",
+            "hasOriginalReleaseDate": false,
+            "originalReleaseDate": "",
+            "clineOwner": "Paul muthali",
+            "clineYear": "2026",
+            "plineOwner": "Paul muthali ",
+            "plineYear": "2026",
+            "coverArtFileUrl": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "coverArtFileName": "45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "distributionStoreIds": [
+              1,
+              9,
+              319,
+              334,
+              17,
+              14,
+              13,
+              68,
+              85,
+              52,
+              41,
+              19,
+              45,
+              91,
+              130,
+              264,
+              110,
+              309,
+              315,
+              321,
+              323,
+              324,
+              416,
+              371,
+              307,
+              310
+            ],
+            "distributionMode": "manual_k70",
+            "rightsConfirmed": false,
+            "submissionConfirmed": false,
+            "coverArtMetadata": {
+              "fileName": "InShot_20261214_183036357.jpg",
+              "mimeType": "image/jpeg",
+              "fileSizeBytes": 870574,
+              "width": 1920,
+              "height": 1920,
+              "aspectRatio": 1
+            },
+            "coverUploadTarget": "once"
+          },
+          "tracks": [
+            {
+              "id": "track_1_1797062536104",
+              "title": "I'm lost",
+              "titleVersion": "",
+              "trackType": "original",
+              "explicitFlag": false,
+              "songwriterName": "",
+              "extraWritersText": "",
+              "isrc": "",
+              "lyrics": "",
+              "previewStartSeconds": 15,
+              "audioFileUrl": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+              "audioFileName": "audio.wav",
+              "uploadProgress": 100,
+              "uploading": false,
+              "audioMetadata": {
+                "fileName": "1786530157992.mp3",
+                "mimeType": "audio/mpeg",
+                "fileSizeBytes": 11174296,
+                "format": "MP3",
+                "durationSeconds": 402.760167
+              },
+              "uploadTarget": "once"
+            }
+          ]
+        },
+        "onceDraftError": null,
+        "onceDraftWarnings": [
+          "Track 1: at least one writer is required (tracks[0].writers).",
+          "\"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty.",
+          "Track 1: \"01\" is not a valid version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Sped Up) or leave it empty.",
+          "Release check (title_version_forbidden:r:20ed70ba): \"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty. Your options: remove the version \"01\"."
+        ]
+      },
+      "distribution_store_ids": [
+        1,
+        9,
+        319,
+        334,
+        17,
+        14,
+        13,
+        68,
+        85,
+        52,
+        41,
+        19,
+        45,
+        91,
+        130,
+        264,
+        110,
+        309,
+        315,
+        321,
+        323,
+        324,
+        416,
+        371,
+        307,
+        310
+      ],
+      "store_statuses": [],
+      "artist_profiles": [],
+      "status": "draft",
+      "is_ai_detected": false,
+      "acr_matched": false,
+      "credit_cost": 1,
+      "credits_debited": 0,
+      "validation_errors": [],
+      "current_step": 1,
+      "last_quote": null,
+      "exchange_rate_snapshot": null,
+      "created_at": "2026-12-15T19:54:27.302Z",
+      "updated_at": "2026-12-15T19:54:27.302Z"
+    },
+    "1ee36993-3486-4b60-865f-c62ef9925e5c": {
+      "id": "1ee36993-3486-4b60-865f-c62ef9925e5c",
+      "user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "once_draft_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "title": "I'm lost",
+      "primary_artist": "Flecypm",
+      "release_type": "single",
+      "cover_art_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+      "audio_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+      "metadata": {
+        "release": {
+          "title": "I'm lost",
+          "title_version": "01",
+          "primary_artist_name": "Flecypm",
+          "primary_artists": [
+            {
+              "name": "Flecypm"
+            }
+          ],
+          "type": "single",
+          "genre": "Reggae",
+          "sub_genre": "Praise & Worship",
+          "release_date": "2026-12-26",
+          "label": "Zedbute",
+          "audio_language": "en",
+          "metadata_language": "en",
+          "distribution_store_ids": [
+            1,
+            9,
+            319,
+            334,
+            17,
+            14,
+            13,
+            68,
+            85,
+            52,
+            41,
+            19,
+            45,
+            91,
+            130,
+            264,
+            110,
+            309,
+            315,
+            321,
+            323,
+            324,
+            416,
+            371,
+            307,
+            310
+          ],
+          "cline_owner": "Paul muthali",
+          "cline_year": "2026",
+          "pline_owner": "Paul muthali",
+          "pline_year": "2026",
+          "cover_art_file_url": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+          "cover_art_metadata": {
+            "fileName": "InShot_20261214_183036357.jpg",
+            "mimeType": "image/jpeg",
+            "fileSizeBytes": 870574,
+            "width": 1920,
+            "height": 1920,
+            "aspectRatio": 1
+          },
+          "contributors": [
+            {
+              "name": "Dj robot",
+              "role": "Producer"
+            },
+            {
+              "name": "Paul muthali",
+              "role": "Composer"
+            }
+          ]
+        },
+        "tracks": [
+          {
+            "title": "I'm lost",
+            "primary_artist_name": "Flecypm",
+            "audio_file_url": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+            "explicit_flag": false,
+            "is_instrumental": false,
+            "track_type": "original",
+            "genre": "Reggae",
+            "language": "en",
+            "preview_start_seconds": 15,
+            "cline_owner": "Paul muthali",
+            "cline_year": "2026",
+            "pline_owner": "Paul muthali",
+            "pline_year": "2026",
+            "writers": [
+              {
+                "name": "Paul muthali"
+              }
+            ],
+            "contributors": [
+              {
+                "name": "Dj robot",
+                "role": "Producer"
+              },
+              {
+                "name": "Paul muthali",
+                "role": "Composer"
+              }
+            ],
+            "audio_metadata": {
+              "fileName": "1786530157992.mp3",
+              "mimeType": "audio/mpeg",
+              "fileSizeBytes": 11174296,
+              "format": "MP3",
+              "durationSeconds": 402.760167
+            }
+          }
+        ],
+        "distributionMode": "manual_k70",
+        "wizardState": {
+          "form": {
+            "primaryArtistName": "Flecypm",
+            "featuredArtistsText": "",
+            "spotifyArtistUrl": "",
+            "appleMusicArtistUrl": "",
+            "composerName": "Paul muthali",
+            "defaultSongwriterName": "Paul muthali",
+            "producerName": "Dj robot",
+            "labelName": "Zedbute",
+            "title": "I'm lost",
+            "titleVersion": "01",
+            "releaseType": "single",
+            "genre": "Reggae",
+            "subGenre": "Praise & Worship",
+            "languageCode": "en",
+            "description": "",
+            "releaseDate": "2026-12-26",
+            "hasOriginalReleaseDate": false,
+            "originalReleaseDate": "",
+            "clineOwner": "Paul muthali",
+            "clineYear": "2026",
+            "plineOwner": "Paul muthali ",
+            "plineYear": "2026",
+            "coverArtFileUrl": "/api/files/cover-art/43993270-5b5b-4d4a-82c3-3a150eb6d89d/45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "coverArtFileName": "45aa34d3-4b5d-4017-9f4e-9e5f6639bc90.jpg",
+            "distributionStoreIds": [
+              1,
+              9,
+              319,
+              334,
+              17,
+              14,
+              13,
+              68,
+              85,
+              52,
+              41,
+              19,
+              45,
+              91,
+              130,
+              264,
+              110,
+              309,
+              315,
+              321,
+              323,
+              324,
+              416,
+              371,
+              307,
+              310
+            ],
+            "distributionMode": "manual_k70",
+            "rightsConfirmed": false,
+            "submissionConfirmed": false,
+            "coverArtMetadata": {
+              "fileName": "InShot_20261214_183036357.jpg",
+              "mimeType": "image/jpeg",
+              "fileSizeBytes": 870574,
+              "width": 1920,
+              "height": 1920,
+              "aspectRatio": 1
+            },
+            "coverUploadTarget": "once"
+          },
+          "tracks": [
+            {
+              "id": "track_1_1797062536104",
+              "title": "I'm lost",
+              "titleVersion": "",
+              "trackType": "original",
+              "explicitFlag": false,
+              "songwriterName": "",
+              "extraWritersText": "",
+              "isrc": "",
+              "lyrics": "",
+              "previewStartSeconds": 15,
+              "audioFileUrl": "https://cdn.zedbute.com/audio/fallback_1797364377480.wav",
+              "audioFileName": "audio.wav",
+              "uploadProgress": 100,
+              "uploading": false,
+              "audioMetadata": {
+                "fileName": "1786530157992.mp3",
+                "mimeType": "audio/mpeg",
+                "fileSizeBytes": 11174296,
+                "format": "MP3",
+                "durationSeconds": 402.760167
+              },
+              "uploadTarget": "once"
+            }
+          ]
+        },
+        "onceDraftError": null,
+        "onceDraftWarnings": [
+          "\"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty.",
+          "Track 1: \"01\" is not a valid version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Sped Up) or leave it empty.",
+          "Release check (title_version_forbidden:r:20ed70ba): \"01\" is not a valid release version. Use the field only for a real qualifier (Remix, Remastered, Live, Acoustic, Instrumental, Deluxe) or leave it empty. Your options: remove the version \"01\"."
+        ]
+      },
+      "distribution_store_ids": [
+        1,
+        9,
+        319,
+        334,
+        17,
+        14,
+        13,
+        68,
+        85,
+        52,
+        41,
+        19,
+        45,
+        91,
+        130,
+        264,
+        110,
+        309,
+        315,
+        321,
+        323,
+        324,
+        416,
+        371,
+        307,
+        310
+      ],
+      "store_statuses": [],
+      "artist_profiles": [],
+      "status": "draft",
+      "is_ai_detected": false,
+      "acr_matched": false,
+      "credit_cost": 1,
+      "credits_debited": 0,
+      "validation_errors": [],
+      "current_step": 2,
+      "last_quote": null,
+      "exchange_rate_snapshot": null,
+      "created_at": "2026-12-15T19:54:47.906Z",
+      "updated_at": "2026-12-15T19:54:47.906Z"
     }
   },
   "webhooks": [
+    {
+      "id": "ce8d84c4-f1c4-4b05-be86-9e78157f61c5",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:4d5a5fa540a31039beef6739b681c459d49aef146fa84b3ab269e9e12f7ea125",
+      "occurredAt": "2026-12-17T14:57:01.135Z",
+      "processedAt": "2026-12-17T14:57:01.146Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:57:01.135Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:57:01.147Z"
+    },
+    {
+      "id": "6f3bacc4-023d-4960-a3b5-f2d8aaf8fe80",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:57:01.139Z"
+    },
+    {
+      "id": "f9cac15a-e02e-41a9-a7c7-1cba2606da09",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:224e14c549058c9ebeb13f01033e06c268f36fb8dbb25e9129b0d3a5fe1863ea",
+      "occurredAt": "2026-12-17T14:49:04.910Z",
+      "processedAt": "2026-12-17T14:49:04.922Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:49:04.910Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:49:04.923Z"
+    },
+    {
+      "id": "d6262e0d-5380-4aae-9a89-d0d1b1f98af7",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:49:04.915Z"
+    },
+    {
+      "id": "9dbab25c-0648-4db0-8d53-9dfdd1a4ac2e",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:56a34d3b2af0115cfddf40e4ac8c065cf85189cc6af2ad6c94c3d353f238e448",
+      "occurredAt": "2026-12-17T14:40:35.207Z",
+      "processedAt": "2026-12-17T14:40:35.219Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:40:35.207Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:40:35.220Z"
+    },
+    {
+      "id": "e61bbe5a-afe2-4cdc-ae59-0339913b9df4",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:40:35.211Z"
+    },
+    {
+      "id": "988b4b63-391b-49db-a1b8-b72bfcfe4bac",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:d84b0bf11d19bfc22d69a848e10aab126419c871c7215baf8dd6e257a53d8cdd",
+      "occurredAt": "2026-12-17T14:27:04.248Z",
+      "processedAt": "2026-12-17T14:27:04.272Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:27:04.248Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:27:04.273Z"
+    },
+    {
+      "id": "6a523c93-d652-4a0c-8fcc-061d5a2e89a7",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:27:04.256Z"
+    },
+    {
+      "id": "4e9d43b7-e025-4f55-a629-8ffea5250365",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:3d4471e154d2455b0e06024466aab18af59ea7beb1e357f72c69e387734edb76",
+      "occurredAt": "2026-12-17T14:23:58.386Z",
+      "processedAt": "2026-12-17T14:23:58.398Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:23:58.386Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:23:58.399Z"
+    },
+    {
+      "id": "320ecec6-2a40-4562-b436-b652784fdb8f",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:23:58.391Z"
+    },
+    {
+      "id": "e9dbdd35-87a9-458e-889f-f300b140c121",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:e9ee58dba3d8ce2173dc54657332cb985f6e707f52cb3b29c7cc4c00a4d2c376",
+      "occurredAt": "2026-12-17T14:22:46.892Z",
+      "processedAt": "2026-12-17T14:22:46.908Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:22:46.892Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:22:46.909Z"
+    },
+    {
+      "id": "d8a05172-1987-47cc-8dee-d27496ea0d0a",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:22:46.897Z"
+    },
+    {
+      "id": "88397100-b847-4b29-abcd-be68ad7a6fae",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:2cda161d64bc2349800ea537eaa712d8d4a5c0e89d2253a60b518777dccc259a",
+      "occurredAt": "2026-12-17T14:18:16.291Z",
+      "processedAt": "2026-12-17T14:18:16.306Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:18:16.291Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:18:16.307Z"
+    },
+    {
+      "id": "390eb916-6dda-4e92-8a2a-826e5181ad1f",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:18:16.296Z"
+    },
+    {
+      "id": "4a8ab29b-a9d6-4b75-9cde-e131b5034dff",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:8fe16942b8d6f6f79b00e11e3b7dc00933c7349a1f25ee8d2af8e814bc000d5e",
+      "occurredAt": "2026-12-17T14:16:07.662Z",
+      "processedAt": "2026-12-17T14:16:07.678Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:16:07.662Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:16:07.679Z"
+    },
+    {
+      "id": "4ff7a829-d0d3-4339-bfb0-da9732c76429",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:16:07.671Z"
+    },
+    {
+      "id": "f26bdc61-8e76-460f-a060-432bfc4e4ba7",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:821aa648c8a81d282924624c5268e5840ade57f801e66ef1d8e07bd71b374407",
+      "occurredAt": "2026-12-17T14:12:39.289Z",
+      "processedAt": "2026-12-17T14:12:39.300Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:12:39.289Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:12:39.301Z"
+    },
+    {
+      "id": "bcbfb4c6-6343-4020-825d-9a05c784adc3",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:12:39.293Z"
+    },
+    {
+      "id": "43b47922-f973-43f2-9e2a-4b5996a42435",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:67e69cc7e3b3882d0e59a2742fe677b37bc5c46b5fcff289fbfdf512c50c265c",
+      "occurredAt": "2026-12-17T14:05:27.740Z",
+      "processedAt": "2026-12-17T14:05:27.753Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:05:27.740Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:05:27.754Z"
+    },
+    {
+      "id": "1ce90b12-a126-4e0b-9d2d-dae094a7de86",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:05:27.744Z"
+    },
+    {
+      "id": "ea35cd2c-4cef-4fd8-b667-267845eb4bdf",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:1ac7d533893159691b6919ffe9081088f5486385df66a837ffe5e0677a8bd77a",
+      "occurredAt": "2026-12-17T14:02:25.676Z",
+      "processedAt": "2026-12-17T14:02:25.688Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T14:02:25.676Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T14:02:25.689Z"
+    },
+    {
+      "id": "9c694d32-40d9-4339-aaad-f674f1756f23",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T14:02:25.680Z"
+    },
+    {
+      "id": "4b1f02ae-4afc-4717-9cc0-c5d73c866528",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:526e358dfdeb75cfd09c6c2c91559e99290b16485d78c49d278373978ab5be7b",
+      "occurredAt": "2026-12-17T13:58:00.695Z",
+      "processedAt": "2026-12-17T13:58:00.706Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:58:00.695Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:58:00.707Z"
+    },
+    {
+      "id": "3c7e8b9b-3132-4915-a6e5-54c62f113957",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:58:00.699Z"
+    },
+    {
+      "id": "ad9814a3-9463-45a2-b226-ef9e9c8b52ce",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:be608371f015190b0436f1e187b371226e3d6ae88530df438ae487407c89ee80",
+      "occurredAt": "2026-12-17T13:53:44.818Z",
+      "processedAt": "2026-12-17T13:53:44.831Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:53:44.818Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:53:44.832Z"
+    },
+    {
+      "id": "6e34d91d-feaf-484f-877a-71861eaf841a",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:53:44.822Z"
+    },
+    {
+      "id": "24bae90a-942c-4958-8941-b224b5876880",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:0ee1a4bbf955d95cd0dc03354737ab25aa4a3dbb93cc96073e826e2455cb8dfc",
+      "occurredAt": "2026-12-17T13:48:33.525Z",
+      "processedAt": "2026-12-17T13:48:33.536Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:48:33.525Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:48:33.538Z"
+    },
+    {
+      "id": "73cef918-7d59-4833-bf9f-bfa0e4d3b115",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:48:33.529Z"
+    },
+    {
+      "id": "44947144-72e3-4bc5-874e-d8ab947402e3",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:b1abb08683bb273ee7f45bcc7648f089866fd247d452d4f378d678547a12ce53",
+      "occurredAt": "2026-12-17T13:47:55.702Z",
+      "processedAt": "2026-12-17T13:47:55.715Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:47:55.702Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:47:55.717Z"
+    },
+    {
+      "id": "9ff4229b-fdaa-4343-85c0-6781b9c486d4",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:47:55.706Z"
+    },
+    {
+      "id": "af7a78db-78b9-45d5-bf0e-72878e0dae58",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:77ae1d5410b877cab2a7fb7c34974e20ff4e0e34f55a5e14ee2c14cfafac5bbc",
+      "occurredAt": "2026-12-17T13:40:51.673Z",
+      "processedAt": "2026-12-17T13:40:51.686Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:40:51.673Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:40:51.687Z"
+    },
+    {
+      "id": "822a6768-a10f-4114-a2b3-930bf1fdd20d",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:40:51.678Z"
+    },
+    {
+      "id": "77575078-7429-4a3b-9d8c-92c226ee3d87",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:0917f44dba8c016e6b7b6997c392cc2053d65ff1528da7fff3bba1f39d54593b",
+      "occurredAt": "2026-12-17T13:34:30.754Z",
+      "processedAt": "2026-12-17T13:34:30.766Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:34:30.754Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:34:30.767Z"
+    },
+    {
+      "id": "3bea4939-783c-4c7b-aad8-3e4206d7b581",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:34:30.758Z"
+    },
+    {
+      "id": "66fb1e35-85b6-4364-8f6f-ca1a2d551ad2",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:de00f3dc01b597774eb87f2a59a0d7e7d50eeeb6e744db77950cb6d637e60467",
+      "occurredAt": "2026-12-17T13:29:06.784Z",
+      "processedAt": "2026-12-17T13:29:06.795Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:29:06.784Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:29:06.796Z"
+    },
+    {
+      "id": "a23bce11-e427-44c6-afa7-94c4abdc3aa1",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:29:06.788Z"
+    },
+    {
+      "id": "550d7af5-3357-4100-9054-573df5ebe946",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:f524488ea31d4a599438a730996cfa00710cec2e384a6b512edf449ff48db6c3",
+      "occurredAt": "2026-12-17T13:06:32.430Z",
+      "processedAt": "2026-12-17T13:06:32.527Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:06:32.430Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:06:32.529Z"
+    },
+    {
+      "id": "b0e499c1-b71b-4311-aa92-38a17fdf1d8a",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:06:32.467Z"
+    },
+    {
+      "id": "9aa2aa7c-2e98-4322-ae79-698321ae36f3",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:2808146ddd79ea5a79109691ea81c875b633b61cfa058068e2169c5566efa383",
+      "occurredAt": "2026-12-17T13:00:54.216Z",
+      "processedAt": "2026-12-17T13:00:54.251Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T13:00:54.216Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T13:00:54.252Z"
+    },
+    {
+      "id": "5be66b65-2ab4-4e9d-a762-2f2636d26c11",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T13:00:54.231Z"
+    },
+    {
+      "id": "47a2da6d-387a-45c4-ab27-2d523c580be4",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:1ccd1f05e35c52190294a5127a1bf9f483acf0b786a1d313cdf90b2bfc05a016",
+      "occurredAt": "2026-12-17T12:47:24.465Z",
+      "processedAt": "2026-12-17T12:47:24.481Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T12:47:24.465Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T12:47:24.482Z"
+    },
+    {
+      "id": "800c6991-ea7a-4d67-9f58-bb7ffb8c1684",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T12:47:24.471Z"
+    },
+    {
+      "id": "44a2da79-a2a2-4f38-8dfa-1bf8071e92a3",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:2ba39be61ea22ae054ceeab87f8860f848368a3e1836d342649c2dcb606829df",
+      "occurredAt": "2026-12-17T11:09:41.587Z",
+      "processedAt": "2026-12-17T11:09:41.598Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T11:09:41.587Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T11:09:41.599Z"
+    },
+    {
+      "id": "dadb143b-4980-42bb-b082-094af1a8584b",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T11:09:41.591Z"
+    },
+    {
+      "id": "b8063e00-2a87-4567-b21f-66ef15c8718b",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:1bd3a2982dff31fd2c1804b9cd630278caf519c529e879fcf4068bc2dfd0d9ba",
+      "occurredAt": "2026-12-17T11:02:03.868Z",
+      "processedAt": "2026-12-17T11:02:03.884Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-17T11:02:03.868Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-17T11:02:03.885Z"
+    },
+    {
+      "id": "34188a70-b358-4727-b123-300824dc5e22",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-17T11:02:03.873Z"
+    },
+    {
+      "id": "f6144b70-36fc-4736-b0ef-fd0e61f173e4",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:e6c5fe596ace2a4f48bae59c30501b1044605963e9ac425d707643680e768b6e",
+      "occurredAt": "2026-12-15T20:08:12.036Z",
+      "processedAt": "2026-12-15T20:08:12.051Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-15T20:08:12.036Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-15T20:08:12.052Z"
+    },
+    {
+      "id": "e80ecf53-1cbb-41d0-bed7-2e969c9b206a",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-15T20:08:12.041Z"
+    },
+    {
+      "id": "0663433a-7047-4abf-91db-218abe46d8d1",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:f17319c36bb9245a4105264b16dc6841f93fdb4a58452cc399afd91ce3b6ac6a",
+      "occurredAt": "2026-12-15T19:59:04.148Z",
+      "processedAt": "2026-12-15T19:59:04.167Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-15T19:59:04.148Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-15T19:59:04.168Z"
+    },
+    {
+      "id": "348d35aa-1ffc-46c1-8e86-dc60d3b0a830",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-15T19:59:04.154Z"
+    },
+    {
+      "id": "e7df4639-2419-4ff1-871b-25e1c783720d",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:c883a32c70e7c1101cf55c64003d713ec9891ff15d9e81772106a8d94d4d3db4",
+      "occurredAt": "2026-12-15T19:56:42.913Z",
+      "processedAt": "2026-12-15T19:56:42.925Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-15T19:56:42.913Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-15T19:56:42.927Z"
+    },
+    {
+      "id": "bec57955-d537-4b77-bc22-a4acd42f810f",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-15T19:56:42.917Z"
+    },
+    {
+      "id": "92942634-6636-40d0-9bb1-9dd5758ff0de",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:5bcd4a27237e1192b87dc1902fd775d24811e2a98086b5626a5a9b814da4d7f5",
+      "occurredAt": "2026-12-14T21:01:30.466Z",
+      "processedAt": "2026-12-14T21:01:30.478Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-14T21:01:30.466Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-14T21:01:30.479Z"
+    },
+    {
+      "id": "bcc80136-39e4-422d-b234-0dd9991a5f77",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-14T21:01:30.470Z"
+    },
+    {
+      "id": "a7d4bb41-302a-464f-8b61-1d6094c17b81",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:215ff43ff6e9c03bc64c318fb664f9fb3cd78796609772b32978ab4c55fe7a25",
+      "occurredAt": "2026-12-14T17:34:56.990Z",
+      "processedAt": "2026-12-14T17:34:56.999Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-14T17:34:56.990Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-14T17:34:57.000Z"
+    },
+    {
+      "id": "314100ef-283b-406a-9169-0af611693406",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-14T17:34:56.994Z"
+    },
     {
       "id": "a6e20cf8-dfb1-4e4b-a7b9-b10a2908f167",
       "eventType": "release.status_changed",
@@ -1079,6 +3282,356 @@
     }
   ],
   "auditLogs": [
+    {
+      "id": "e8cc5381-5329-45f7-87fd-689222b3b32f",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "6b109df9-287f-40bf-8172-994791fb4b3c",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft 6b109df9-287f-40bf-8172-994791fb4b3c",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T14:54:40.547Z"
+    },
+    {
+      "id": "3264291b-485e-4a9e-93c9-8d161f6ec6fe",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "d747e489-dc85-4706-bf76-b68c2b6e7bd5",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft d747e489-dc85-4706-bf76-b68c2b6e7bd5",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T14:54:39.783Z"
+    },
+    {
+      "id": "ce186587-6164-4cba-8a60-1fe40eb137fb",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "0d727a2f-78c2-40d4-8f40-8eee92614261",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft 0d727a2f-78c2-40d4-8f40-8eee92614261",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T14:47:50.130Z"
+    },
+    {
+      "id": "b5eef84d-a315-428f-b6e5-20e6fbfb8a7e",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "54eb2666-6b64-4e40-a2ca-49f926e5fc61",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft 54eb2666-6b64-4e40-a2ca-49f926e5fc61",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T14:47:49.512Z"
+    },
+    {
+      "id": "8d21dac8-c583-4e5e-875c-c35399861ad4",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "17674ded-8d99-45cc-81d9-54eb5cd970ca",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft 17674ded-8d99-45cc-81d9-54eb5cd970ca",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T14:47:48.440Z"
+    },
+    {
+      "id": "b4a5c364-cb05-4626-90ac-46dca80b54f9",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "9c814599-4beb-4eba-9907-07dead8d0f55",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft 9c814599-4beb-4eba-9907-07dead8d0f55",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T11:06:17.300Z"
+    },
+    {
+      "id": "f036d190-287f-4131-ad3f-5a6a94ee3780",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "e07f80e1-c042-4cd6-9bb8-a0f83da2d1ea",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft e07f80e1-c042-4cd6-9bb8-a0f83da2d1ea",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T11:06:14.352Z"
+    },
+    {
+      "id": "d82ff8bd-51d8-49fb-a858-46fe1252862f",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_deleted",
+      "release_id": "10cbccdd-893d-4d3f-a3d9-de027ca81d54",
+      "once_release_id": null,
+      "status": "info",
+      "summary": "Deleted draft 10cbccdd-893d-4d3f-a3d9-de027ca81d54",
+      "details": {},
+      "error_message": null,
+      "created_at": "2026-12-17T11:06:13.348Z"
+    },
+    {
+      "id": "2a51127c-f4fe-446a-8b8f-6e2c82bb6038",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "10cbccdd-893d-4d3f-a3d9-de027ca81d54",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 5,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:55:14.847Z"
+    },
+    {
+      "id": "a24dfa11-eccd-4ad0-aa03-5a9a6211d9e2",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "17674ded-8d99-45cc-81d9-54eb5cd970ca",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 5,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:55:07.385Z"
+    },
+    {
+      "id": "e8e26d8a-883b-4f65-853f-97373d67eae3",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "9c814599-4beb-4eba-9907-07dead8d0f55",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 5,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:55:03.534Z"
+    },
+    {
+      "id": "9d313361-1a09-44a7-b7b7-2f7922fb6652",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "d747e489-dc85-4706-bf76-b68c2b6e7bd5",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 4,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:55:00.741Z"
+    },
+    {
+      "id": "61282b62-3a9d-4d4c-8a71-98a0d42e77c9",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "54eb2666-6b64-4e40-a2ca-49f926e5fc61",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 3,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:57.589Z"
+    },
+    {
+      "id": "f7ef8758-c93a-4616-acf7-8c0985dbdf6e",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "1ee36993-3486-4b60-865f-c62ef9925e5c",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 2,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:47.908Z"
+    },
+    {
+      "id": "dcfe2c7f-83bd-4eab-bd48-40308877ea42",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "0d727a2f-78c2-40d4-8f40-8eee92614261",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 1,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:38.793Z"
+    },
+    {
+      "id": "0f816db1-9f25-40f4-b315-c3157160a9d0",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "e07f80e1-c042-4cd6-9bb8-a0f83da2d1ea",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 1,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:36.707Z"
+    },
+    {
+      "id": "1fdc2e38-8ffd-4538-a823-8b0397ddb171",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "6b109df9-287f-40bf-8172-994791fb4b3c",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 1,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:34.054Z"
+    },
+    {
+      "id": "403b697b-5e11-4cf1-ab26-3e8034b163b0",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "410e4d8e-447e-4b15-9d2b-f23f4868e96b",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 1,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:27.304Z"
+    },
+    {
+      "id": "7d5d0792-50fc-41c9-ac8c-1b3ae02e91a5",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "0502ed1a-ba67-4ad5-be15-36b0a8c18890",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 1,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:25.136Z"
+    },
+    {
+      "id": "66cb4a52-7fd2-432d-bcfe-429dd19f649f",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "e4239064-a3da-4543-8fec-a0f0d5ebf364",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 5,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:13.412Z"
+    },
+    {
+      "id": "9b4e98f1-9bde-4a55-ac5e-543d4dc5bda9",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "267922f9-42e7-45cb-9e16-d6dbfd330287",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 4,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:54:05.268Z"
+    },
+    {
+      "id": "5f3af2de-cede-4120-89a1-3504039cbc62",
+      "actor_user_id": "57a29239-b7dd-43e4-bb5c-01edb34705fc",
+      "actor_email": "xflex25@gmail.com",
+      "actor_role": "artist",
+      "action": "draft_created",
+      "release_id": "30323c7b-f076-41af-b8c6-0ae12a8c89e6",
+      "once_release_id": "3be5721c-6ad7-4bf8-8809-55a696279df6",
+      "status": "info",
+      "summary": "Saved new release draft \"I'm lost\"",
+      "details": {
+        "currentStep": 4,
+        "syncedToOnce": true
+      },
+      "error_message": null,
+      "created_at": "2026-12-15T19:53:48.198Z"
+    },
     {
       "id": "f7473e6d-98cc-4946-8ca3-5f5dff7bc696",
       "actor_user_id": "6a381094-321c-47af-bda0-f65f6191c0d7",

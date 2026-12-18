@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { onceApi } from "@/services/onceApi";
+import { handleCoverImageError } from "@/lib/r2Upload";
 import {
   AnalyticsDateFilterBar,
   AnalyticsFreshnessNotice,
@@ -203,12 +204,12 @@ export function ArtistAnalyticsSection({
               Streaming Performance Analytics
             </CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              Verified store streams and YouTube Music views from ONCE across your own releases
+              Verified store streams and YouTube Music views across your own releases
             </CardDescription>
           </div>
           {summaryData && (
             <Badge variant="outline" className="text-[11px] font-mono">
-              {summaryData.distributedReleasesCount} ONCE {summaryData.distributedReleasesCount === 1 ? "release" : "releases"}
+              {summaryData.distributedReleasesCount} distributed {summaryData.distributedReleasesCount === 1 ? "release" : "releases"}
             </Badge>
           )}
         </div>
@@ -245,7 +246,7 @@ export function ArtistAnalyticsSection({
             {summaryLoading ? (
               <div className="py-12 flex flex-col items-center justify-center text-xs text-muted-foreground gap-2">
                 <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                Loading catalogue streaming analytics from ONCE...
+                Loading catalogue streaming analytics...
               </div>
             ) : summaryError ? (
               <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-xs flex items-start gap-2.5">
@@ -317,6 +318,7 @@ export function ArtistAnalyticsSection({
                                       <img
                                         src={rel.coverArtFileUrl}
                                         alt={rel.title}
+                                        onError={(e) => handleCoverImageError(e)}
                                         className="w-9 h-9 rounded object-cover shrink-0"
                                       />
                                     ) : (
@@ -375,8 +377,8 @@ export function ArtistAnalyticsSection({
             {availableReleases.length === 0 ? (
               <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border rounded-lg space-y-2">
                 <Disc className="h-8 w-8 mx-auto text-muted-foreground/50" />
-                <p>No ONCE-distributed releases found on your account yet.</p>
-                <p>Once you submit and distribute a release through ONCE, you can inspect per-platform and per-track analytics here.</p>
+                <p>No distributed releases found on your account yet.</p>
+                <p>After you submit and distribute a release through ZedBute, you can inspect per-platform and per-track analytics here.</p>
               </div>
             ) : (
               <>
@@ -434,7 +436,7 @@ export function ArtistAnalyticsSection({
                 {releaseLoading ? (
                   <div className="py-12 flex flex-col items-center justify-center text-xs text-muted-foreground gap-2">
                     <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                    Fetching release and track performance from ONCE...
+                    Fetching release and track performance...
                   </div>
                 ) : releaseError ? (
                   <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-xs flex items-start gap-2.5">

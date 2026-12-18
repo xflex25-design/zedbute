@@ -198,7 +198,7 @@ export function validateWizardFields(
         1,
         "error",
         "generic_artist_name",
-        `"${primaryArtist}" looks like a generic mood or category name. ONCE requires a real performing artist, duo, or band name.`
+        `"${primaryArtist}" looks like a generic mood or category name. ZedBute requires a real performing artist, duo, or band name.`
       );
     }
     if (FORBIDDEN_SYMBOL_REGEX.test(primaryArtist)) {
@@ -616,7 +616,7 @@ export function validateWizardFields(
           2,
           "error",
           "invalid_isrc",
-          `ISRC "${tr.isrc}" must match CC-XXX-YY-NNNNN (12 characters), or leave blank for ONCE to assign one.`
+          `ISRC "${tr.isrc}" must match CC-XXX-YY-NNNNN (12 characters), or leave blank for ZedBute to assign one.`
         );
       } else {
         const dupIdx = seenIsrcs.get(cleanIsrc);

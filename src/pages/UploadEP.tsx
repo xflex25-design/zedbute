@@ -11,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { submitMusicRelease } from "@/services/releaseSubmission";
+import { savePendingReleasePayload } from "@/lib/pendingReleaseStorage";
+import { markReleasePending, submitMusicRelease } from "@/services/releaseSubmission";
+import { onceApi } from "@/services/onceApi";
 import { Loader2, Upload, Calendar as CalendarIcon, Plus, Minus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -45,6 +47,7 @@ const GENRES = [
 ];
 
 const EP_PRICE = 200;
+const FREE_UPLOAD_MODE = true;
 const EP_MIN_TRACKS = 4;
 const EP_MAX_TRACKS = 6;
 
@@ -404,7 +407,48 @@ const UploadEP = () => {
         setUploadProgress(20 + (trackUrls.length * progressPerTrack));
       }
 
-      const inserted = await submitMusicRelease({
+      if (FREE_UPLOAD_MODE) {
+        const created = await submitMusicRelease({
+          title: formData.title,
+          artistName: formData.artistName,
+          producerName: formData.producerName || undefined,
+          legalName: formData.legalName || undefined,
+          language: selectedLanguages,
+          releaseType: "ep",
+          genre: formData.genre,
+          releaseDate: format(formData.releaseDate, "yyyy-MM-dd"),
+          coverArtUrl: publicUrl,
+          rightsConfirmed: formData.rightsConfirmed,
+          tracks: trackUrls.map((t) => ({
+            title: t.title,
+            audioUrl: t.url,
+          })),
+        });
+
+        await markReleasePending(created.id);
+
+        await onceApi
+          .createNotification({
+            title: `EP Submitted: ${formData.title.trim()}`,
+            message:
+              "Your EP has been submitted for free and is now pending review. Distribution will be completed within 2 weeks.",
+            type: "release_submitted",
+            metadata: { releaseId: created.id, releaseType: "ep", freeUpload: true },
+          })
+          .catch(() => {});
+
+        setUploadProgress(100);
+
+        toast({
+          title: "EP Submitted!",
+          description: "Your EP is now pending review and will be distributed within 2 weeks.",
+        });
+
+        navigate("/release-success?free=1");
+        return;
+      }
+
+      const pendingId = savePendingReleasePayload({
         title: formData.title,
         artistName: formData.artistName,
         producerName: formData.producerName || undefined,
@@ -424,13 +468,13 @@ const UploadEP = () => {
       setUploadProgress(100);
 
       toast({
-        title: "EP Saved",
-        description: "Redirecting you to complete payment...",
+        title: "EP Ready for Checkout",
+        description: "Complete payment to store and submit your EP.",
       });
 
       sessionStorage.setItem("pendingReleasePayment", "started");
 
-      navigate(`/payment?type=ep&releaseId=${inserted.id}&amount=${EP_PRICE}`);
+      navigate(`/payment?type=ep&pendingId=${encodeURIComponent(pendingId)}&amount=${EP_PRICE}`);
 
     } catch (error: any) {
       console.error("Error submitting EP:", error);
@@ -472,7 +516,9 @@ const UploadEP = () => {
               Upload EP
             </h1>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Submit {EP_MIN_TRACKS} to {EP_MAX_TRACKS} tracks for global distribution. One-time K{EP_PRICE} fee upon checkout.
+              {FREE_UPLOAD_MODE
+                ? `Submit ${EP_MIN_TRACKS} to ${EP_MAX_TRACKS} tracks for global distribution. Free upload — no payment required right now.`
+                : `Submit ${EP_MIN_TRACKS} to ${EP_MAX_TRACKS} tracks for global distribution. One-time K${EP_PRICE} fee upon checkout.`}
             </p>
           </div>
 
@@ -480,7 +526,11 @@ const UploadEP = () => {
             <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
               <div>
                 <p className="font-semibold text-foreground">Drafting as guest</p>
-                <p className="text-muted-foreground text-xs">Fill out your EP details. You can sign in anytime or right before payment.</p>
+                <p className="text-muted-foreground text-xs">
+                  {FREE_UPLOAD_MODE
+                    ? "Fill out your EP details. You can sign in anytime or right before submitting."
+                    : "Fill out your EP details. You can sign in anytime or right before payment."}
+                </p>
               </div>
               <Button
                 size="sm"
@@ -751,21 +801,30 @@ const UploadEP = () => {
 
                 <Separator />
 
-                {/* Section 4: Cover Artwork */}
+                {/* Section 4: Cover Artwork matching Screenshot 2 */}
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <h2 className="text-lg font-semibold tracking-tight">Cover Artwork *</h2>
-                    <p className="text-sm text-muted-foreground">
-                      Square image, minimum 1000 x 1000 px.
+                    <h2 className="text-xl font-bold tracking-tight text-foreground">Cover art *</h2>
+                    <p className="text-xs text-neutral-500">
+                      Upload high-resolution square artwork for your release.
                     </p>
                   </div>
-                  <div ref={coverScrollRef} className="rounded-lg border border-dashed border-border p-6 text-center bg-muted/20">
+                  <div
+                    ref={coverScrollRef}
+                    onClick={() => !loading && coverArtRef.current?.click()}
+                    className={cn(
+                      "rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all cursor-pointer",
+                      imagePreview
+                        ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-900/30"
+                        : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900/50"
+                    )}
+                  >
                     {imagePreview ? (
-                      <div className="space-y-3">
+                      <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
                         <img
                           src={imagePreview}
                           alt="Cover preview"
-                          className="mx-auto w-44 h-44 object-cover rounded-lg border border-border"
+                          className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-md"
                         />
                         <Button
                           type="button"
@@ -777,28 +836,30 @@ const UploadEP = () => {
                             sessionStorage.removeItem("pendingCoverArtName");
                             if (coverArtRef.current) coverArtRef.current.value = "";
                           }}
+                          className="border-neutral-300 dark:border-neutral-700"
                         >
-                          Remove artwork
+                          Replace artwork
                         </Button>
                       </div>
                     ) : (
-                      <div className="space-y-3 py-2">
+                      <div className="space-y-4 py-4">
                         {showReattachPrompt && previousFileName && (
                           <p className="text-xs text-primary font-medium">
                             Please re-attach: {previousFileName}
                           </p>
                         )}
-                        <Upload className="mx-auto h-7 w-7 text-muted-foreground" />
-                        <div>
-                          <Button type="button" variant="outline" size="sm" asChild>
-                            <label htmlFor="coverArt" className="cursor-pointer">
-                              Select square image
-                            </label>
-                          </Button>
+                        <div className="mx-auto h-12 w-12 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-foreground">
+                          <Upload className="h-6 w-6" strokeWidth={1.75} />
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                          JPG or PNG, 1:1 aspect ratio
-                        </p>
+                        <div className="space-y-1">
+                          <p className="text-sm font-semibold text-foreground">
+                            Select the image file
+                          </p>
+                          <p className="text-xs text-neutral-400">or</p>
+                          <p className="text-xs font-medium text-neutral-500">
+                            drag it here
+                          </p>
+                        </div>
                       </div>
                     )}
                     <Input
@@ -810,6 +871,17 @@ const UploadEP = () => {
                       ref={coverArtRef}
                       disabled={validatingImage}
                     />
+                  </div>
+
+                  {/* Image file requirements matching Screenshot 2 */}
+                  <div className="pt-2 text-xs space-y-1.5 text-neutral-600 dark:text-neutral-400">
+                    <p className="font-semibold text-sm text-foreground">Image file requirements</p>
+                    <p>Format: JPEG, TIFF or PNG</p>
+                    <p>Aspect ratio: Square (1:1)</p>
+                    <p>Minimum resolution: 3000x3000 px</p>
+                    <p>Maximum resolution: 5000x5000 px</p>
+                    <p>Color space: RGB, 24-bit</p>
+                    <p>Max file size: 36 MB</p>
                   </div>
                   {validatingImage && (
                     <p className="text-xs text-muted-foreground flex items-center gap-1.5">
@@ -863,7 +935,11 @@ const UploadEP = () => {
               <Button type="button" variant="outline" onClick={() => navigate("/dashboard")}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={loading || validatingImage}>
+              <Button
+                type="submit"
+                disabled={loading || validatingImage}
+                className="bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-6 font-semibold"
+              >
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -874,6 +950,8 @@ const UploadEP = () => {
                     <Loader2 className="h-4 w-4 animate-spin" />
                     Validating image...
                   </>
+                ) : FREE_UPLOAD_MODE ? (
+                  "Submit EP (Free)"
                 ) : (
                   `Save & Pay K${EP_PRICE}`
                 )}

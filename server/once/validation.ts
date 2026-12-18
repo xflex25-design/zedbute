@@ -193,7 +193,7 @@ export async function getOnceMetadataRulesWithCache(): Promise<{ markdown: strin
   } catch {
     return {
       markdown:
-        "# ONCE Metadata Rules\n\n- Provide a real performing artist name (no generic genre/mood search names).\n- Every track needs at least one writer with a full legal name (first and last name).\n- Set track_type to original, cover, or public_domain.\n- Provide release & track C-line/P-line copyright owner & year and Producer/Engineer contributors.\n- Square JPG/PNG cover art (3000x3000 recommended, min 1400x1400).\n- Supported audio: WAV (16/24-bit, 44.1 kHz+ recommended), FLAC, MP3, AAC, M4A, OGG, AIFF, MP4.",
+        "# ZedBute Metadata Rules\n\n- Provide a real performing artist name (no generic genre/mood search names).\n- Every track needs at least one writer with a full legal name (first and last name).\n- Set track_type to original, cover, or public_domain.\n- Provide release & track C-line/P-line copyright owner & year and Producer/Engineer contributors.\n- Square JPG/PNG cover art (3000x3000 recommended, min 1400x1400).\n- Supported audio: WAV (16/24-bit, 44.1 kHz+ recommended), FLAC, MP3, AAC, M4A, OGG, AIFF, MP4.",
       source: "cached_spec",
     };
   }
@@ -293,7 +293,7 @@ export function validateAudioMetadata(
       field: `${prefix}.audio_file_url`,
       code: "audio_file_too_large",
       severity: "error",
-      message: `Track ${trackIndex + 1} exceeds ONCE's 1 GB maximum file size.`,
+      message: `Track ${trackIndex + 1} exceeds the 1 GB maximum file size.`,
     });
   }
 

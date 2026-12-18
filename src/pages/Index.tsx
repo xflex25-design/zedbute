@@ -13,7 +13,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSEO } from "@/hooks/useSEO";
 import { useToast } from "@/hooks/use-toast";
 import { PlatformLogos } from "@/components/PlatformLogos";
-import { resolvePublicShowcaseUrl } from "@/lib/r2Upload";
 import emailjs from "@emailjs/browser";
 
 const EMAILJS = {
@@ -74,24 +73,30 @@ const homePlans = [
 ];
 
 const artists = [
-  { src: resolvePublicShowcaseUrl("IMG-20260609-WA0066(1).jpg", "/artist-recording.jpg"), title: "MR GBP", artist: "Emcee zm" },
-  { src: resolvePublicShowcaseUrl("1780489640980.jpg", "/artist-keys.jpg"), title: "You Are Holy", artist: "Elc. Zulu" },
-  { src: resolvePublicShowcaseUrl("IMG-20260604-WA0239.jpg", "/artist-studio.jpg"), title: "Birthday to You", artist: "Bambiwamafruities" },
-  { src: resolvePublicShowcaseUrl("20260606_081535.jpg", "/artist-recording.jpg"), title: "Baoyo", artist: "Ice Fam" },
-  { src: resolvePublicShowcaseUrl("Gioconda_(copia_del_Museo_del_Prado_restaurada).jpg", "/artist-keys.jpg"), title: "Mona Lisa", artist: "Wizzo zm" },
-  { src: resolvePublicShowcaseUrl("1764965608368.jpg", "/artist-studio.jpg"), title: "mpaka fye", artist: "Emi ft sensedanger" },
-  { src: resolvePublicShowcaseUrl("InShot_20260613_172906691.jpg", "/artist-recording.jpg"), title: "You let me dawn", artist: "Lildney ft jea stones" },
-  { src: resolvePublicShowcaseUrl("IMG-20260613-WA0107.jpg", "/artist-keys.jpg"), title: "Bars After Bars", artist: "Dope suvage" },
+  { src: "/covers/mr-gbp.jpg", fallback: "/artist-recording.jpg", title: "MR GBP", artist: "Emcee zm" },
+  { src: "/covers/you-are-holy.jpg", fallback: "/artist-keys.jpg", title: "You Are Holy", artist: "Elc. Zulu" },
+  { src: "/covers/birthday-to-you.jpg", fallback: "/artist-studio.jpg", title: "Birthday to You", artist: "Bambiwamafruities" },
+  { src: "/covers/baoyo.jpg", fallback: "/artist-recording.jpg", title: "Baoyo", artist: "Ice Fam" },
+  { src: "/covers/mona-lisa.jpg", fallback: "/artist-keys.jpg", title: "Mona Lisa", artist: "Wizzo zm" },
+  { src: "/covers/mpaka-fye.jpg", fallback: "/artist-studio.jpg", title: "mpaka fye", artist: "Emi ft sensedanger" },
+  { src: "/covers/you-let-me-dawn.jpg", fallback: "/artist-recording.jpg", title: "You let me dawn", artist: "Lildney ft jea stones" },
+  { src: "/covers/bars-after-bars.jpg", fallback: "/artist-keys.jpg", title: "Bars After Bars", artist: "Dope suvage" },
 ];
 
 const Index = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactMessage, setContactMessage] = useState("");
   const [sendingContact, setSendingContact] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [user, authLoading, navigate]);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -158,9 +163,9 @@ const Index = () => {
       <div className="min-h-screen bg-background">
         <Navbar />
 
-        {/* Hero Section — high-end structured grid */}
+        {/* Hero Section — stacked editorial layout with bottom visual mosaic */}
         <section
-          className="relative pt-28 sm:pt-36 lg:pt-44 pb-20 sm:pb-28 lg:pb-36 px-6 sm:px-12 overflow-hidden"
+          className="relative pt-24 sm:pt-32 lg:pt-36 pb-10 sm:pb-14 lg:pb-16 px-4 sm:px-8 lg:px-12 overflow-hidden"
         >
           <video
             className="absolute inset-0 h-full w-full object-cover"
@@ -173,59 +178,88 @@ const Index = () => {
           >
             <source src="/hero-video.mp4" type="video/mp4" />
           </video>
-          <div className="absolute inset-0 bg-gradient-to-br from-black/75 via-black/60 to-black/45" />
-          
+          <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/70 to-black/60" />
+
           <div className="container mx-auto max-w-6xl relative z-10 animate-fade-in">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-              <div className="lg:col-span-8 text-left space-y-8">
-                
-                <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight leading-[0.92] text-white text-balance">
-                  Distribute your music.
-                  <span className="block text-white/70 mt-2">
-                    Keep 100% royalties.
-                  </span>
-                </h1>
+            <div className="max-w-3xl text-left space-y-6 sm:space-y-7">
+              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight leading-[0.92] text-white text-balance">
+                Distribute your music
+                <span className="block text-primary mt-2">
+                  Keep 100% royalties
+                </span>
+              </h1>
 
-                <p className="text-lg sm:text-xl text-white/80 max-w-2xl leading-relaxed text-balance font-normal">
-                  Professional global music distribution to Spotify, Apple Music, TikTok, and 150+ stores. Pay securely in Kwacha via mobile money or card.
-                </p>
+              <p className="text-base sm:text-xl text-white/80 max-w-2xl leading-relaxed text-balance font-normal">
+                Professional global music distribution to Spotify, Apple Music, TikTok, and 150+ stores. Pay securely in Kwacha via mobile money or card.
+              </p>
 
-                <div className="flex flex-wrap gap-4 pt-4">
-                  <Button
-                    size="lg"
-                    className="rounded-none px-9 py-6 text-base font-bold tracking-wider bg-white text-black hover:bg-white/95 shadow-xl transition-all duration-300 hover:scale-105"
-                    onClick={() => navigate("/upload-release")}
-                  >
-                    Start a Release
-                  </Button>
-                  {user && (
-                    <Button
-                      size="lg"
-                      variant="outline"
-                      onClick={() => navigate("/dashboard")}
-                      className="rounded-none px-9 py-6 text-base font-bold tracking-wider border-white/40 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-all duration-300"
-                    >
-                      Dashboard
-                    </Button>
-                  )}
+              <div className="flex flex-wrap gap-3 sm:gap-4 pt-2">
+                <Button
+                  size="lg"
+                  className="rounded-none px-8 sm:px-9 py-6 text-base font-bold tracking-wider bg-white text-black hover:bg-white/95 shadow-xl transition-all duration-300 hover:scale-105"
+                  onClick={() => navigate("/upload-release")}
+                >
+                  Start a Release
+                </Button>
+                {user && (
                   <Button
                     size="lg"
                     variant="outline"
-                    onClick={() => navigate("/pricing")}
-                    className="rounded-none px-9 py-6 text-base font-bold tracking-wider border-white/40 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-all duration-300"
+                    onClick={() => navigate("/dashboard")}
+                    className="rounded-none px-8 sm:px-9 py-6 text-base font-bold tracking-wider border-white/40 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-all duration-300"
                   >
-                    View Pricing
+                    Dashboard
                   </Button>
-                </div>
+                )}
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={() => navigate("/pricing")}
+                  className="rounded-none px-8 sm:px-9 py-6 text-base font-bold tracking-wider border-white/40 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-all duration-300"
+                >
+                  View Pricing
+                </Button>
               </div>
+            </div>
 
-              <div className="lg:col-span-4 hidden lg:flex flex-col items-center justify-center p-8 rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl shadow-2xl">
-                <div className="w-24 h-24 mb-6 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center p-4 shadow-inner">
-                  <img src="/logo.png" alt="ZedBute Emblem" className="w-full h-full object-contain filter drop-shadow-lg bg-transparent" />
+            {/* Bottom 4-column visual strip */}
+            <div className="mt-10 sm:mt-14 grid grid-cols-4 gap-2 sm:gap-3.5 lg:gap-4">
+              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden bg-black/40 border border-white/10">
+                <img
+                  src="/artist-recording.jpg"
+                  alt="Independent artist recording vocals and acoustic guitar in the studio"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden bg-black/40 border border-white/10">
+                <img
+                  src="/artist-keys.jpg"
+                  alt="Artist recording guitar tracks in production studio"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden bg-black/40 border border-white/10">
+                <img
+                  src="/artist-studio.jpg"
+                  alt="Music producer playing MIDI keyboard in studio"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="flex flex-col gap-2 sm:gap-3.5 lg:gap-4 h-28 sm:h-56 lg:h-[310px]">
+                <div className="flex-1 bg-primary flex items-center justify-center p-2.5 sm:p-5 lg:p-7 overflow-hidden">
+                  <img
+                    src="/logo.png"
+                    alt="ZedBute"
+                    className="w-full h-full object-contain brightness-0"
+                  />
                 </div>
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-white/60 mb-2">Global Reach</p>
-                <p className="text-2xl font-bold text-white mb-1">150+ Stores</p>
-                <p className="text-xs text-white/50 text-center">Spotify, Apple Music, YouTube, TikTok & more</p>
+                <div className="h-6 sm:h-10 lg:h-12 overflow-hidden bg-black/40 border border-white/10">
+                  <img
+                    src="/og-preview.jpg"
+                    alt="ZedBute studio console"
+                    className="h-full w-full object-cover object-center"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -240,8 +274,8 @@ const Index = () => {
             <div className="text-center mb-12 sm:mb-16 lg:mb-20">
               <SectionLabel index="01">Why ZedBute</SectionLabel>
               <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
-                Everything you need.
-                <span className="block text-primary">Nothing you don't.</span>
+                Everything you need
+                <span className="block text-primary">Nothing you don't</span>
               </h2>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
                 Professional music distribution tools built for independent artists
@@ -273,7 +307,7 @@ const Index = () => {
               <SectionLabel index="02">Artists</SectionLabel>
               <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
                 Artists we've
-                <span className="text-primary"> worked with.</span>
+                <span className="text-primary"> worked with</span>
               </h2>
               <p className="text-base text-muted-foreground">Trending releases distributed globally via ZedBute</p>
             </div>
@@ -293,7 +327,7 @@ const Index = () => {
                         const img = e.currentTarget;
                         if (!img.dataset.fallbackApplied) {
                           img.dataset.fallbackApplied = "1";
-                          img.src = "/artist-recording.jpg";
+                          img.src = a.fallback;
                         }
                       }}
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -315,8 +349,8 @@ const Index = () => {
             <div className="text-center mb-12 sm:mb-16">
               <SectionLabel index="03">Pricing</SectionLabel>
               <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
-                Pick a plan.
-                <span className="block text-primary">Start releasing.</span>
+                Pick a plan
+                <span className="block text-primary">Start releasing</span>
               </h2>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
                 One price per release. 100% royalties and our full artist toolkit included with every plan.
@@ -399,7 +433,7 @@ const Index = () => {
           <div className="absolute inset-0 bg-black/75" />
           <div className="container mx-auto max-w-4xl text-center relative z-10">
             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tighter leading-[0.95] mb-6 text-balance text-white">
-              Made for independent artists.
+              Made for independent artists
             </h2>
             <p className="text-xl sm:text-2xl lg:text-3xl leading-relaxed text-white/85 text-balance">
               &ldquo;Your music, your masters, your money. Keep 100% ownership and 100% of your royalties &mdash; always.&rdquo;
@@ -415,7 +449,7 @@ const Index = () => {
               <SectionLabel index="04">Resources</SectionLabel>
               <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
                 Grow with
-                <span className="text-primary"> artist resources.</span>
+                <span className="text-primary"> artist resources</span>
               </h2>
               <p className="text-lg text-muted-foreground">Guides and tools to release and promote your music</p>
             </div>
@@ -446,7 +480,7 @@ const Index = () => {
               <SectionLabel index="05">FAQ</SectionLabel>
               <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
                 Questions?
-                <span className="text-primary"> Answered.</span>
+                <span className="text-primary"> Answered</span>
               </h2>
               <p className="text-lg text-muted-foreground">Everything you need to know about distributing your music with ZedBute</p>
             </div>
@@ -477,7 +511,7 @@ const Index = () => {
                 <SectionLabel index="06">Contact</SectionLabel>
                 <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-3 text-balance">
                   Talk
-                  <span className="text-primary"> to us.</span>
+                  <span className="text-primary"> to us</span>
                 </h2>
                 <p className="text-muted-foreground mb-6">
                   Questions about distribution, verification or Premium? Send us an email straight from here &mdash; we reply within 24 hours.

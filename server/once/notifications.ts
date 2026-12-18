@@ -196,7 +196,7 @@ export async function notifyOnceSubmission(params: {
   return sendNotification({
     userId,
     title: `Submission Queued: ${releaseTitle}`,
-    message: `"${releaseTitle}" has been submitted to the ONCE distribution network (Submission ID: ${onceReleaseId}). We will notify you once review is complete.`,
+    message: `"${releaseTitle}" has been submitted to the ZedBute distribution network (Submission ID: ${onceReleaseId}). We will notify you once review is complete.`,
     type: "once_submission",
     metadata: {
       once_release_id: onceReleaseId,

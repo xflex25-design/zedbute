@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { neon } from "@/integrations/neon/client";
+import { handleCoverImageError } from "@/lib/r2Upload";
 import { Navbar } from "@/components/Navbar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ const AdminPromotions = () => {
                        <TableCell className="sm:hidden">
                          <div className="flex items-center gap-2">
                            {p.music_releases?.cover_art_url ? (
-                             <img src={p.music_releases.cover_art_url} alt={p.music_releases.title} className="w-8 h-8 rounded object-cover" />
+                             <img src={p.music_releases.cover_art_url} alt={p.music_releases.title} onError={(e) => handleCoverImageError(e)} className="w-8 h-8 rounded object-cover" />
                            ) : (
                              <div className="w-8 h-8 rounded bg-muted flex items-center justify-center"><Eye className="h-4 w-4" /></div>
                            )}
@@ -141,7 +142,7 @@ const AdminPromotions = () => {
                        <TableCell className="hidden sm:table-cell">
                          <div className="flex items-center gap-2">
                            {p.music_releases?.cover_art_url ? (
-                             <img src={p.music_releases.cover_art_url} alt={p.music_releases.title} className="w-8 h-8 rounded object-cover" />
+                             <img src={p.music_releases.cover_art_url} alt={p.music_releases.title} onError={(e) => handleCoverImageError(e)} className="w-8 h-8 rounded object-cover" />
                            ) : (
                              <div className="w-8 h-8 rounded bg-muted flex items-center justify-center"><Eye className="h-4 w-4" /></div>
                            )}

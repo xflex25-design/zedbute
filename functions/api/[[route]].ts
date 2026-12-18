@@ -1,11 +1,14 @@
-import { handleAdminLogin } from "../../server/adminAuth";
+import { handleAdminLogin, handleAdminStatus } from "../../server/adminAuth";
 import {
   approvePremiumHandler,
   completePayoutHandler,
   creditWalletHandler,
+  listAdminReleasesHandler,
+  listUserReleasesHandler,
   markReleasePendingHandler,
   notifyPlaylistStatusHandler,
   notifyPlaylistSubmissionHandler,
+  reviewAdminReleaseHandler,
   sendClaimInstructionsHandler,
   submitReleaseHandler,
   verifyLencoPaymentHandler,
@@ -13,7 +16,11 @@ import {
 import { onceEdgeRouter } from "../../server/once/routes";
 import { processOnceWebhook } from "../../server/once/webhook";
 import { getAllowedOrigins, setActiveRuntimeEnv, type RuntimeEnv } from "../../server/runtimeEnv";
-import { handleStoragePresign } from "../../server/storageRoutes";
+import {
+  handleAdminMediaDownload,
+  handleStorageFileRead,
+  handleStoragePresign,
+} from "../../server/storageRoutes";
 import { Buffer } from "node:buffer";
 
 interface PagesFunctionContext {
@@ -99,21 +106,69 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       return jsonResponse(res.status, res.body, corsHeaders);
     }
 
+    if (
+      request.method === "GET" &&
+      (pathname === "/api/storage/file" || pathname === "/api/r2/file")
+    ) {
+      const key = url.searchParams.get("key") || "";
+      const res = await handleStorageFileRead(key, env);
+      if (!res.ok) return jsonResponse(res.status, { error: res.error }, corsHeaders);
+      return new Response(res.body, {
+        status: 200,
+        headers: {
+          "Content-Type": res.contentType,
+          "Cache-Control": "public, max-age=31536000, immutable",
+          ...corsHeaders,
+        },
+      });
+    }
+
+    if (
+      request.method === "GET" &&
+      (pathname === "/api/storage/admin-download" || pathname === "/api/r2/admin-download")
+    ) {
+      const key = url.searchParams.get("key") || "";
+      const res = await handleAdminMediaDownload(
+        { authorizationHeader: authHeader, objectKey: key },
+        env
+      );
+      if (!res.ok) return jsonResponse(res.status, { error: res.error }, corsHeaders);
+      return new Response(res.body, {
+        status: 200,
+        headers: {
+          "Content-Type": res.contentType,
+          "Content-Disposition": `attachment; filename="${res.fileName}"`,
+          ...corsHeaders,
+        },
+      });
+    }
+
     if (request.method === "POST" && pathname === "/api/auth/admin-login") {
       const parsed = await parseJsonBody(request);
       if (!parsed.ok) return jsonResponse(400, { error: "Invalid JSON payload" }, corsHeaders);
       const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
-      const res = await handleAdminLogin({ clientIp, body: parsed.data }, {
+      const origin = request.headers.get("origin") || request.headers.get("referer") || undefined;
+      const res = await handleAdminLogin({ clientIp, origin, body: parsed.data }, {
         getEnv: () => ({
           adminEmail: env.ADMIN_EMAIL,
           adminPassword: env.ADMIN_PASSWORD,
         }),
         isConfigured: () => Boolean(env.DATABASE_URL && (env.NEON_URL || env.VITE_NEON_URL)),
-        ensureAdminAccount: async (email, password) => {
+        ensureAdminAccount: async (email, password, reqOrigin) => {
           const { provisionNeonAdminAccount } = await import("../../server/adminAuth");
-          return provisionNeonAdminAccount(email, password, env);
+          return provisionNeonAdminAccount(email, password, env, reqOrigin || origin);
         },
       });
+      return jsonResponse(res.status, res.body, corsHeaders);
+    }
+
+    if (request.method === "GET" && pathname === "/api/auth/admin-status") {
+      const res = await handleAdminStatus(authHeader, env);
+      return jsonResponse(res.status, res.body, corsHeaders);
+    }
+
+    if (request.method === "GET" && pathname === "/api/releases/mine") {
+      const res = await listUserReleasesHandler({ authorizationHeader: authHeader }, env);
       return jsonResponse(res.status, res.body, corsHeaders);
     }
 
@@ -173,6 +228,21 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       return jsonResponse(res.status, res.body, corsHeaders);
     }
 
+    if (request.method === "GET" && pathname === "/api/admin/releases") {
+      const res = await listAdminReleasesHandler({ authorizationHeader: authHeader }, env);
+      return jsonResponse(res.status, res.body, corsHeaders);
+    }
+
+    if (request.method === "POST" && pathname === "/api/admin/releases/review") {
+      const parsed = await parseJsonBody(request);
+      if (!parsed.ok) return jsonResponse(400, { error: "Invalid JSON payload" }, corsHeaders);
+      const res = await reviewAdminReleaseHandler(
+        { authorizationHeader: authHeader, body: parsed.data },
+        env
+      );
+      return jsonResponse(res.status, res.body, corsHeaders);
+    }
+
     if (request.method === "POST" && pathname === "/api/admin/premium/approve") {
       const parsed = await parseJsonBody(request);
       if (!parsed.ok) return jsonResponse(400, { error: "Invalid JSON payload" }, corsHeaders);
@@ -180,7 +250,7 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       return jsonResponse(res.status, res.body, corsHeaders);
     }
 
-    if (request.method === "POST" && pathname === "/api/webhooks/once") {
+    if (request.method === "POST" && (pathname === "/api/webhooks/once" || pathname === "/api/webhooks/distribution")) {
       const rawBuf = Buffer.from(await request.arrayBuffer());
       let parsedBody: unknown = {};
       try {

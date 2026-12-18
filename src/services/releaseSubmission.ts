@@ -1,5 +1,5 @@
 import { neon } from "@/integrations/neon/client";
-import { callAuthenticatedApi } from "@/lib/r2Upload";
+import { callAuthenticatedApi, callAuthenticatedGet } from "@/lib/r2Upload";
 
 export interface SubmitReleasePayload {
   releaseId?: string;
@@ -29,6 +29,64 @@ export interface SubmittedReleaseResult {
   status: string;
 }
 
+function isServerRouteUnavailable(err: any): boolean {
+  const status = Number(err?.status || 0);
+  const msg = String(err?.message || "").toLowerCase();
+  return (
+    status === 0 ||
+    status === 503 ||
+    (status === 404 && msg.includes("api route not found"))
+  );
+}
+
+function formatReleaseDbError(err: any, fallbackMsg: string): Error {
+  const msg = String(err?.message || "");
+  if (msg.toLowerCase().includes("permission denied")) {
+    return new Error(
+      "Database permission denied for table music_releases. Run the Neon SQL GRANT query on music_releases, release_tracks, and profiles (or configure DATABASE_URL on the server)."
+    );
+  }
+  return err instanceof Error ? err : new Error(msg || fallbackMsg);
+}
+
+export async function fetchMyMusicReleases<T = any>(userId: string): Promise<{
+  data: T[];
+  error: Error | null;
+}> {
+  try {
+    const res = await callAuthenticatedGet<{
+      success?: boolean;
+      releases?: T[];
+    }>("/api/releases/mine");
+
+    if (Array.isArray(res?.releases)) {
+      return { data: res.releases, error: null };
+    }
+  } catch (err: any) {
+    if (!isServerRouteUnavailable(err)) {
+      const status = Number(err?.status || 0);
+      if (status === 401 || status === 403) {
+        return { data: [], error: formatReleaseDbError(err, "Unauthorized") };
+      }
+    }
+  }
+
+  const { data, error } = await neon
+    .from("music_releases")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return {
+      data: [],
+      error: formatReleaseDbError(error, "Failed to load releases"),
+    };
+  }
+
+  return { data: (data ?? []) as T[], error: null };
+}
+
 export async function submitMusicRelease(
   payload: SubmitReleasePayload
 ): Promise<SubmittedReleaseResult> {
@@ -49,10 +107,7 @@ export async function submitMusicRelease(
     serverErr = err;
     const status = Number(err?.status || 0);
     const msg = String(err?.message || "");
-    const isRouteUnavailable =
-      status === 0 ||
-      status === 503 ||
-      (status === 404 && msg.toLowerCase().includes("api route not found"));
+    const isRouteUnavailable = isServerRouteUnavailable(err);
 
     if (!isRouteUnavailable && (status === 400 || status === 401 || status === 403 || status === 404)) {
       throw err;
@@ -70,6 +125,22 @@ export async function submitMusicRelease(
   } = await neon.auth.getUser();
   if (!user) {
     throw new Error("You must be signed in to submit a release.");
+  }
+
+  // Ensure profile row exists so foreign key constraint on music_releases.user_id succeeds
+  try {
+    await neon
+      .from("profiles")
+      .upsert(
+        {
+          id: user.id,
+          email: user.email ?? null,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      );
+  } catch {
+    // Non-fatal if profiles table already exists or has stricter RLS
   }
 
   if (payload.releaseId) {
@@ -91,7 +162,9 @@ export async function submitMusicRelease(
       .eq("id", payload.releaseId)
       .eq("user_id", user.id);
 
-    if (updErr) throw serverErr || updErr;
+    if (updErr) {
+      throw formatReleaseDbError(updErr || serverErr, "Failed to update release");
+    }
 
     if (payload.tracks && payload.tracks.length > 0) {
       for (let i = 0; i < payload.tracks.length; i++) {
@@ -141,7 +214,7 @@ export async function submitMusicRelease(
     .single();
 
   if (insertErr || !inserted) {
-    throw insertErr || serverErr || new Error("Failed to create music release record");
+    throw formatReleaseDbError(insertErr || serverErr, "Failed to create music release record");
   }
 
   if (payload.tracks && payload.tracks.length > 0) {
@@ -160,4 +233,39 @@ export async function submitMusicRelease(
   }
 
   return inserted;
+}
+
+export async function markReleasePending(releaseId: string): Promise<void> {
+  try {
+    await callAuthenticatedApi<{
+      success: boolean;
+      release?: { id: string; status: string };
+    }>("/api/releases/mark-pending", { releaseId });
+    return;
+  } catch (err: any) {
+    const status = Number(err?.status || 0);
+    const msg = String(err?.message || "");
+    const isRouteUnavailable = isServerRouteUnavailable(err);
+
+    if (!isRouteUnavailable && (status === 400 || status === 401 || status === 403 || status === 404)) {
+      throw err;
+    }
+
+    console.warn(
+      "[Release Pending] Server route unavailable, falling back to direct neon update:",
+      msg || err
+    );
+  }
+
+  const { error } = await neon
+    .from("music_releases")
+    .update({
+      status: "pending",
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", releaseId);
+
+  if (error) {
+    throw formatReleaseDbError(error, "Failed to update release status");
+  }
 }

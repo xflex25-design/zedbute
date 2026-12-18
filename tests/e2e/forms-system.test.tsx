@@ -146,6 +146,10 @@ vi.mock('@/lib/r2Upload', () => ({
     status: 'successful',
     data: { status: 'successful', reference: 'REF-1' },
   })),
+  callAuthenticatedGet: vi.fn(async () => ({})),
+  downloadAdminMediaFile: vi.fn(async () => {}),
+  getR2CoverProxyUrl: vi.fn(() => null),
+  handleCoverImageError: vi.fn(),
   resolvePublicShowcaseUrl: vi.fn((_f: string, fallback: string) => fallback),
 }));
 
@@ -534,23 +538,23 @@ describe('E2E System Tests: Every Page & Every Form Field', () => {
     });
   });
 
-  it('Dashboard Page: tests search field, notifications bell badge, notification filtering (All/Unread/Releases/Payments), Mark Read, Mark All Read, Rejection alert, and sharp buttons', async () => {
+  it('Dashboard Page: tests search field, status filter, notifications bell badge, notification filtering (All/Unread/Releases/Payments), Mark Read, Mark All Read, and Rejection alert', async () => {
     const user = userEvent.setup();
     renderWithRouter(<Dashboard />, '/dashboard');
 
     // Wait for dashboard data to load
-    const searchInput = await screen.findByPlaceholderText(/type song, artist or album/i);
-    const catalogTable = screen.getByRole('table');
-    expect(within(catalogTable).getByText('Lusaka Nights')).toBeInTheDocument();
+    const searchInput = await screen.findByPlaceholderText(/search by title, artist or upc/i);
+    const catalogContainer = screen.getByTestId('releases-catalog');
+    expect(within(catalogContainer).getByText('Lusaka Nights')).toBeInTheDocument();
     expect(mockToast).not.toHaveBeenCalled();
 
     // Test search input filtering
     await user.type(searchInput, 'Unpaid');
-    expect(within(catalogTable).queryByText('Lusaka Nights')).not.toBeInTheDocument();
-    expect(within(catalogTable).getByText('Copperbelt Unpaid')).toBeInTheDocument();
+    expect(within(catalogContainer).queryByText('Lusaka Nights')).not.toBeInTheDocument();
+    expect(within(catalogContainer).getByText('Copperbelt Unpaid')).toBeInTheDocument();
     await user.clear(searchInput);
 
-    // Verify unread notification counter badge & sharp buttons
+    // Verify unread notification counter badge
     const notifBell = screen.getByLabelText(/view notifications/i);
     expect(notifBell).toBeInTheDocument();
     expect(notifBell.className).toContain('rounded-none');
