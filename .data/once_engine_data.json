@@ -735,6 +735,35 @@
   },
   "webhooks": [
     {
+      "id": "a6bb0854-f65f-466e-9364-a5580834e0e7",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "dedupeKey": "deliv-1001:c3f439a438956ac903c1bd2104900b532301583ac78f9270a9ae96c040718992",
+      "occurredAt": "2026-12-18T16:03:48.315Z",
+      "processedAt": "2026-12-18T16:03:48.330Z",
+      "signatureVerified": true,
+      "payload": {
+        "event": "release.status_changed",
+        "releaseId": "once_rel_webhook_1",
+        "status": "approved",
+        "occurredAt": "2026-12-18T16:03:48.315Z"
+      },
+      "processed": true,
+      "createdAt": "2026-12-18T16:03:48.331Z"
+    },
+    {
+      "id": "96cc7e91-2399-48b6-accd-a2d1f332ea66",
+      "eventType": "release.status_changed",
+      "onceReleaseId": "once_rel_webhook_1",
+      "signatureVerified": false,
+      "payload": {
+        "rejectedReason": "invalid_signature"
+      },
+      "processed": false,
+      "errorMessage": "Invalid or missing x-once-signature",
+      "createdAt": "2026-12-18T16:03:48.322Z"
+    },
+    {
       "id": "d72203a2-f5b2-40c3-80bd-088d35df7289",
       "eventType": "release.status_changed",
       "onceReleaseId": "once_rel_webhook_1",
