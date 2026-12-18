@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import { SignJWT, jwtVerify } from "jose";
+import { getNeonSql, isUserAdminInDb, isValidUuid } from "./neon";
 import { getEnvVar, isNodeRuntime, type RuntimeEnv } from "./runtimeEnv";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,15 +42,19 @@ export interface LocalAuthSession {
   user: LocalAuthSessionUser;
 }
 
-// Ephemeral fallback signing secret generated once per server process if env key is unset
+// Ephemeral fallback signing secret generated once per server process if env keys are unset
 const EPHEMERAL_JWT_SECRET = new Uint8Array(crypto.randomBytes(32));
 
 function getJwtSecretBytes(env?: RuntimeEnv): Uint8Array {
   const configured =
     getEnvVar("AUTH_JWT_SECRET", env) ||
-    getEnvVar("ONCE_TOKEN_ENCRYPTION_KEY", env);
+    getEnvVar("ONCE_TOKEN_ENCRYPTION_KEY", env) ||
+    getEnvVar("DATABASE_URL", env) ||
+    getEnvVar("NEON_DATABASE_URL", env);
   if (configured) {
-    return new Uint8Array(crypto.createHash("sha256").update(configured, "utf8").digest());
+    return new Uint8Array(
+      crypto.createHash("sha256").update(`zedbute-jwt:${configured}`, "utf8").digest()
+    );
   }
   return EPHEMERAL_JWT_SECRET;
 }
@@ -64,23 +69,51 @@ function hashPassword(password: string): string {
   return `${saltHex}:${derived.toString("hex")}`;
 }
 
-function verifyPasswordHash(password: string, storedHash: string): boolean {
-  const parts = storedHash.split(":");
+export function verifyPasswordHash(password: string, storedHash: string): boolean {
+  if (!password || !storedHash) return false;
+  const trimmedHash = storedHash.trim();
+  const parts = trimmedHash.split(":");
   if (parts.length !== 2) return false;
   const [saltHex, expectedHex] = parts;
-  if (!saltHex || !expectedHex) return false;
+  if (!saltHex || !expectedHex || expectedHex.length % 2 !== 0) return false;
+
+  let expected: Buffer;
   try {
-    const expected = Buffer.from(expectedHex, "hex");
-    const derived = crypto.scryptSync(password.normalize("NFKC"), saltHex, expected.length, {
-      N: 16384,
-      r: 8,
-      p: 1,
-    });
-    if (derived.length !== expected.length) return false;
-    return crypto.timingSafeEqual(derived, expected);
+    expected = Buffer.from(expectedHex, "hex");
   } catch {
     return false;
   }
+  if (expected.length === 0) return false;
+
+  const normalizedPw = password.normalize("NFKC");
+  const passwordCandidates = normalizedPw === password ? [normalizedPw] : [normalizedPw, password];
+  const saltCandidates: Array<string | Buffer> = [saltHex];
+  if (/^[0-9a-f]+$/i.test(saltHex) && saltHex.length % 2 === 0) {
+    saltCandidates.push(Buffer.from(saltHex, "hex"));
+  }
+
+  // Try both localAuth scrypt (r=8) and Better Auth / Neon Auth scrypt (r=16)
+  const scryptParams = [
+    { N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2 },
+    { N: 16384, r: 8, p: 1, maxmem: 128 * 16384 * 8 * 2 },
+  ];
+
+  for (const params of scryptParams) {
+    for (const pw of passwordCandidates) {
+      for (const salt of saltCandidates) {
+        try {
+          const derived = crypto.scryptSync(pw, salt, expected.length, params);
+          if (derived.length === expected.length && crypto.timingSafeEqual(derived, expected)) {
+            return true;
+          }
+        } catch {
+          // Try next scrypt parameter combination
+        }
+      }
+    }
+  }
+
+  return false;
 }
 
 function timingSafeEqualString(a: string, b: string): boolean {
@@ -308,6 +341,114 @@ function checkAuthRateLimit(ip: string): boolean {
   return true;
 }
 
+interface DbAuthLookupResult {
+  id: string;
+  email: string;
+  fullName: string;
+  createdAt?: string;
+  hasNeonUser: boolean;
+  passwordHashes: string[];
+  isAdmin: boolean;
+}
+
+async function lookupDbAuthUserByEmail(
+  email: string,
+  env?: RuntimeEnv
+): Promise<DbAuthLookupResult | null> {
+  const sql = getNeonSql(env);
+  if (!sql) return null;
+
+  let userId = "";
+  let fullName = "";
+  let createdAt: string | undefined;
+  let hasNeonUser = false;
+  const passwordHashes: string[] = [];
+
+  try {
+    const neonUsers = await sql`
+      SELECT id::text AS id, email, name, "createdAt" AS created_at
+      FROM neon_auth."user"
+      WHERE lower(email) = ${email}
+      LIMIT 1
+    `;
+    if (neonUsers.length > 0 && neonUsers[0]?.id) {
+      hasNeonUser = true;
+      userId = String(neonUsers[0].id);
+      if (typeof neonUsers[0].name === "string" && neonUsers[0].name.trim()) {
+        fullName = neonUsers[0].name.trim();
+      }
+      if (neonUsers[0].created_at) {
+        createdAt = new Date(neonUsers[0].created_at as string | Date).toISOString();
+      }
+    }
+  } catch {
+    // neon_auth schema may not exist in all environments
+  }
+
+  if (userId) {
+    try {
+      const accountRows = await sql`
+        SELECT password, "providerId" AS provider_id
+        FROM neon_auth."account"
+        WHERE "userId"::text = ${userId}
+          AND password IS NOT NULL
+          AND password <> ''
+      `;
+      for (const row of accountRows) {
+        if (typeof row.password === "string" && row.password.trim()) {
+          passwordHashes.push(row.password.trim());
+        }
+      }
+    } catch {
+      // Ignore account lookup failures
+    }
+  }
+
+  try {
+    const profileRows = await sql`
+      SELECT id::text AS id, full_name, artist_name, created_at
+      FROM public.profiles
+      WHERE (${isValidUuid(userId)} AND id = ${isValidUuid(userId) ? userId : "00000000-0000-0000-0000-000000000000"}::uuid)
+         OR lower(email) = ${email}
+      LIMIT 1
+    `;
+    if (profileRows.length > 0) {
+      const p = profileRows[0];
+      if (!userId && p.id) {
+        userId = String(p.id);
+      }
+      if (!fullName) {
+        const candidate =
+          (typeof p.artist_name === "string" && p.artist_name.trim()) ||
+          (typeof p.full_name === "string" && p.full_name.trim()) ||
+          "";
+        if (candidate) fullName = candidate;
+      }
+      if (!createdAt && p.created_at) {
+        createdAt = new Date(p.created_at as string | Date).toISOString();
+      }
+    }
+  } catch {
+    // Ignore if profiles table unavailable
+  }
+
+  const isAdmin = await isUserAdminInDb(userId, env, email);
+
+  if (!userId && !isAdmin) {
+    return null;
+  }
+
+  return {
+    id: userId,
+    email,
+    fullName: fullName || email.split("@")[0] || "Artist",
+    createdAt,
+    hasNeonUser,
+    passwordHashes,
+    isAdmin,
+  };
+}
+
 export async function handleLocalSignup(
   params: { clientIp: string; body: unknown },
   env?: RuntimeEnv
@@ -340,6 +481,11 @@ export async function handleLocalSignup(
 
   const users = loadUsersStore();
   if (users.has(email)) {
+    return { status: 409, body: { error: "This email is already registered. Please login instead." } };
+  }
+
+  const existingDbUser = await lookupDbAuthUserByEmail(email, env);
+  if (existingDbUser?.hasNeonUser) {
     return { status: 409, body: { error: "This email is already registered. Please login instead." } };
   }
 
@@ -403,13 +549,14 @@ export async function handleLocalLogin(
     if (!timingSafeEqualString(password, adminPassword)) {
       return { status: 401, body: { error: "Invalid email or password." } };
     }
+    const dbAdminUser = await lookupDbAuthUserByEmail(adminEmail, env);
     const adminRecord: LocalAuthUserRecord = {
-      id: deterministicAdminUuid(adminEmail),
+      id: dbAdminUser?.id && isValidUuid(dbAdminUser.id) ? dbAdminUser.id : deterministicAdminUuid(adminEmail),
       email: adminEmail,
-      fullName: "ZedBute Admin",
+      fullName: dbAdminUser?.fullName || "ZedBute Admin",
       passwordHash: "",
       role: "admin",
-      createdAt: new Date().toISOString(),
+      createdAt: dbAdminUser?.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     const token = await signLocalAuthToken(adminRecord, env);
@@ -431,12 +578,39 @@ export async function handleLocalLogin(
 
   const users = loadUsersStore();
   const record = users.get(email);
-  if (!record || !verifyPasswordHash(password, record.passwordHash)) {
+  const dbUser = await lookupDbAuthUserByEmail(email, env);
+
+  const localPasswordMatched = Boolean(record && verifyPasswordHash(password, record.passwordHash));
+  const dbPasswordMatched = Boolean(
+    dbUser && dbUser.passwordHashes.some((hash) => verifyPasswordHash(password, hash))
+  );
+
+  if (!localPasswordMatched && !dbPasswordMatched) {
     return { status: 401, body: { error: "Invalid email or password." } };
   }
 
-  const token = await signLocalAuthToken(record, env);
-  const sessionUser = toSessionUser(record);
+  const resolvedId =
+    dbUser?.id && isValidUuid(dbUser.id)
+      ? dbUser.id
+      : record?.id || deterministicAdminUuid(email);
+  const isAdmin =
+    Boolean(dbUser?.isAdmin) ||
+    record?.role === "admin" ||
+    (Boolean(adminEmail) && email === adminEmail) ||
+    (await isUserAdminInDb(resolvedId, env, email));
+
+  const resolvedUser: LocalAuthUserRecord = {
+    id: resolvedId,
+    email,
+    fullName: dbUser?.fullName || record?.fullName || email.split("@")[0] || "Artist",
+    passwordHash: "",
+    role: isAdmin ? "admin" : "user",
+    createdAt: dbUser?.createdAt || record?.createdAt || new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const token = await signLocalAuthToken(resolvedUser, env);
+  const sessionUser = toSessionUser(resolvedUser);
   return {
     status: 200,
     token,
@@ -467,11 +641,18 @@ export async function handleLocalSession(
 
   const users = loadUsersStore();
   const stored = users.get(verified.email);
+  const configuredAdminEmail = getEnvVar("ADMIN_EMAIL", env).trim().toLowerCase();
+  const dbAdmin =
+    verified.isAdmin ||
+    stored?.role === "admin" ||
+    (Boolean(configuredAdminEmail) && verified.email === configuredAdminEmail) ||
+    (await isUserAdminInDb(verified.id, env, verified.email));
+
   const sessionUser = toSessionUser({
     id: verified.id,
     email: verified.email,
     fullName: stored?.fullName || verified.fullName,
-    role: verified.isAdmin ? "admin" : stored?.role || "user",
+    role: dbAdmin ? "admin" : "user",
     createdAt: stored?.createdAt || new Date().toISOString(),
   });
 

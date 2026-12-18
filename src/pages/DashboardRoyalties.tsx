@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
 import { useToast } from "@/hooks/use-toast";
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,8 +27,8 @@ import {
 } from "lucide-react";
 
 const PAYMENT_METHODS = [
-  { value: "MTN_MOMO", label: "MTN Mobile Money", icon: Smartphone, color: "text-foreground border-foreground bg-foreground/10" },
-  { value: "AIRTEL_MONEY", label: "Airtel Money", icon: Smartphone, color: "text-foreground border-foreground bg-foreground/10" },
+  { value: "MTN_MOMO", label: "MTN Mobile Money", icon: Smartphone, color: "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white" },
+  { value: "AIRTEL_MONEY", label: "Airtel Money", icon: Smartphone, color: "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white" },
 ];
 
 const DashboardRoyalties = () => {
@@ -158,10 +158,10 @@ const DashboardRoyalties = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-hero">
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-neutral-950 text-black dark:text-white">
         <div className="text-center space-y-3">
-          <Wallet className="h-10 w-10 animate-pulse text-primary mx-auto" />
-          <p className="text-sm text-muted-foreground">Loading your wallet...</p>
+          <Wallet className="h-10 w-10 animate-pulse text-black dark:text-white mx-auto" />
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">Loading your wallet...</p>
         </div>
       </div>
     );
@@ -175,39 +175,38 @@ const DashboardRoyalties = () => {
         <link rel="canonical" href="https://www.zedbute.com/dashboard/royalties" />
       </Helmet>
 
-      <div className="min-h-screen bg-gradient-hero">
-        <Navbar />
-        <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-5xl">
+      <ArtistWorkspaceLayout activeRoute="payouts" breadcrumb="Royalties > Payout Requests">
+        <div>
           <div className="mb-8">
-            <h1 className="text-3xl sm:text-4xl font-bold mb-2">Royalties & Payouts</h1>
-            <p className="text-muted-foreground">Track your earnings and request withdrawals to MTN MoMo or Airtel Money.</p>
+            <h1 className="text-3xl font-bold tracking-tight mb-2">Royalties & Payouts</h1>
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">Track your earnings and request withdrawals to MTN MoMo or Airtel Money.</p>
           </div>
 
           {/* Balance Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-            <Card className="bg-card border-border">
+            <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 rounded-md">
               <CardContent className="p-5">
-                <p className="text-xs text-muted-foreground mb-1">Total Earned</p>
-                <p className="text-2xl font-bold text-foreground">K{totalEarned.toFixed(2)}</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">Total Earned</p>
+                <p className="text-2xl font-bold">K{totalEarned.toFixed(2)}</p>
               </CardContent>
             </Card>
-            <Card className="bg-card border-border">
+            <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 rounded-md">
               <CardContent className="p-5">
-                <p className="text-xs text-muted-foreground mb-1">Total Withdrawn</p>
-                <p className="text-2xl font-bold text-foreground">K{totalWithdrawn.toFixed(2)}</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">Total Withdrawn</p>
+                <p className="text-2xl font-bold">K{totalWithdrawn.toFixed(2)}</p>
               </CardContent>
             </Card>
-            <Card className="bg-card border-foreground/30 relative overflow-hidden">
+            <Card className="bg-white dark:bg-neutral-950 border-neutral-300 dark:border-neutral-700 rounded-md relative overflow-hidden">
               <CardContent className="p-5 relative">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs text-muted-foreground">Available Balance</p>
-                  <Wallet className="h-4 w-4 text-primary" />
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">Available Balance</p>
+                  <Wallet className="h-4 w-4 text-black dark:text-white" />
                 </div>
-                <p className="text-3xl font-bold text-foreground">K{currentBalance.toFixed(2)}</p>
+                <p className="text-3xl font-bold">K{currentBalance.toFixed(2)}</p>
                 {currentBalance > 0 && (
                   <Button
                     onClick={() => setShowPayoutForm(true)}
-                    className="mt-3 w-full h-10 font-semibold text-sm transition-all duration-200 hover:scale-[1.01] active:scale-[0.98]"
+                    className="mt-3 w-full h-10 rounded-md font-semibold text-sm"
                   >
                     <ArrowUpRight className="h-4 w-4 mr-2" />
                     Request Payout
@@ -220,18 +219,18 @@ const DashboardRoyalties = () => {
           {/* Payout Form Modal */}
           {showPayoutForm && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-              <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowPayoutForm(false)} />
-              <div className="relative w-full max-w-lg bg-card border border-border rounded-2xl shadow-card p-6 sm:p-8 space-y-5">
+              <div className="absolute inset-0 bg-black/75" onClick={() => setShowPayoutForm(false)} />
+              <div className="relative w-full max-w-lg bg-white dark:bg-neutral-950 text-black dark:text-white border border-neutral-200 dark:border-neutral-800 rounded-md p-6 sm:p-8 space-y-5">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-bold text-foreground">Request Payout</h2>
-                  <button onClick={() => setShowPayoutForm(false)} className="text-muted-foreground hover:text-foreground transition-colors">
+                  <h2 className="text-xl font-bold">Request Payout</h2>
+                  <button onClick={() => setShowPayoutForm(false)} className="text-neutral-500 hover:text-black dark:hover:text-white transition-colors">
                     <X className="h-5 w-5" />
                   </button>
                 </div>
 
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-foreground">Amount (K)</Label>
+                    <Label className="text-sm font-medium">Amount (K)</Label>
                     <Input
                       type="number"
                       placeholder="0.00"
@@ -240,23 +239,23 @@ const DashboardRoyalties = () => {
                       min="0"
                       step="0.01"
                       max={currentBalance}
-                      className="h-12"
+                      className="h-11"
                     />
-                    <p className="text-xs text-muted-foreground">Available: K{currentBalance.toFixed(2)}</p>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Available: K{currentBalance.toFixed(2)}</p>
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-foreground">Payment Method</Label>
+                    <Label className="text-sm font-medium">Payment Method</Label>
                     <div className="grid grid-cols-2 gap-3">
                       {PAYMENT_METHODS.map((method) => (
                         <button
                           key={method.value}
                           type="button"
                           onClick={() => setSelectedMethod(method.value)}
-                          className={`flex flex-col items-center gap-2 p-4 rounded-xl border transition-all duration-200 ${
+                          className={`flex flex-col items-center gap-2 p-4 rounded-md border transition-colors ${
                             selectedMethod === method.value
                               ? `${method.color}`
-                              : "border-border bg-background text-muted-foreground hover:text-foreground"
+                              : "border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white"
                           }`}
                         >
                           <method.icon className="h-6 w-6" />
@@ -267,33 +266,33 @@ const DashboardRoyalties = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-foreground">Mobile Money Phone Number</Label>
+                    <Label className="text-sm font-medium">Mobile Money Phone Number</Label>
                     <Input
                       type="tel"
                       placeholder="097 123 4567"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
-                      className="h-12"
+                      className="h-11"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium text-foreground">Registered Account Name</Label>
+                    <Label className="text-sm font-medium">Registered Account Name</Label>
                     <Input
                       type="text"
                       placeholder="Name on Mobile Money SIM"
                       value={accountName}
                       onChange={(e) => setAccountName(e.target.value)}
-                      className="h-12"
+                      className="h-11"
                     />
-                    <p className="text-xs text-muted-foreground">Must match the name registered on your {selectedMethod === "MTN_MOMO" ? "MTN" : "Airtel"} account.</p>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Must match the name registered on your {selectedMethod === "MTN_MOMO" ? "MTN" : "Airtel"} account.</p>
                   </div>
 
                   <div className="flex gap-3 pt-2">
                     <Button
                       onClick={handlePayout}
                       disabled={submitting}
-                      className="flex-1 h-12 font-semibold transition-all duration-200 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-70"
+                      className="flex-1 h-11 rounded-md font-semibold disabled:opacity-70"
                     >
                       {submitting ? (
                         <>
@@ -310,7 +309,7 @@ const DashboardRoyalties = () => {
                     <Button
                       variant="outline"
                       onClick={() => setShowPayoutForm(false)}
-                      className="flex-1 h-12"
+                      className="flex-1 h-11 rounded-md"
                     >
                       Cancel
                     </Button>
@@ -321,9 +320,9 @@ const DashboardRoyalties = () => {
           )}
 
           {/* Payout History */}
-          <Card className="bg-card border-border">
+          <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 rounded-md">
             <CardHeader>
-              <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Download className="h-5 w-5" />
                 Payout History
               </CardTitle>
@@ -331,12 +330,12 @@ const DashboardRoyalties = () => {
             <CardContent>
               {payouts.length === 0 ? (
                 <div className="text-center py-10">
-                  <Wallet className="mx-auto h-10 w-10 text-muted-foreground/50 mb-2" />
-                  <p className="text-sm text-muted-foreground">No payouts yet</p>
+                  <Wallet className="mx-auto h-10 w-10 text-neutral-400 mb-2" />
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">No payouts yet</p>
                   {currentBalance > 0 && (
                     <Button
                       onClick={() => setShowPayoutForm(true)}
-                      className="mt-4 font-semibold"
+                      className="mt-4 font-semibold rounded-md"
                     >
                       Request Your First Payout
                     </Button>
@@ -360,7 +359,7 @@ const DashboardRoyalties = () => {
                         <TableCell className="text-sm">
                           {p.payment_method === "MTN_MOMO" ? "MTN MoMo" : "Airtel Money"}
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{p.phone_number}</TableCell>
+                        <TableCell className="text-sm text-neutral-500 dark:text-neutral-400">{p.phone_number}</TableCell>
                         <TableCell className="text-right font-medium">K{parseFloat(p.amount).toFixed(2)}</TableCell>
                         <TableCell className="text-right">{payoutStatusBadge(p.status)}</TableCell>
                       </TableRow>
@@ -371,7 +370,7 @@ const DashboardRoyalties = () => {
             </CardContent>
           </Card>
         </div>
-      </div>
+      </ArtistWorkspaceLayout>
     </>
   );
 };

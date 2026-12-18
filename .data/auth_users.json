@@ -1,0 +1,40 @@
+{
+  "users": {
+    "xflex25@gmail.com": {
+      "id": "d92584a4-1580-4af7-af82-dd5a8a79e41b",
+      "email": "xflex25@gmail.com",
+      "fullName": "Paul muthali",
+      "passwordHash": "5747f8ad0daa99d4e0c91389df6cadae:654de4d31e30136120e1ac9758c5eec06669185351a216e71d3c0af456c9816536a4f14223dec4256aeffc7429373d526caf1445477fde3e826c476dfc396bdc",
+      "role": "user",
+      "createdAt": "2026-12-18T13:15:41.550Z",
+      "updatedAt": "2026-12-18T13:15:41.550Z"
+    },
+    "artist-1797603751197-m27fit6qbl@example.com": {
+      "id": "797e59e2-5755-4822-9d5c-29a0dc97150c",
+      "email": "artist-1797603751197-m27fit6qbl@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "fa6c07db5019220c68a3464510a8c262:1789b0c055c2904ee1fa77bbeec9491fafa37c401e5991ec381d61585def7245e04d25a2139e9f029426b88008dc2ac3404b01dfe65e346880760aaf88ec6d8f",
+      "role": "user",
+      "createdAt": "2026-12-18T14:22:31.254Z",
+      "updatedAt": "2026-12-18T14:22:31.254Z"
+    },
+    "artist-1797604699822-5g5n647ffn6@example.com": {
+      "id": "5dd26adb-1664-4a97-bc87-0445e8946606",
+      "email": "artist-1797604699822-5g5n647ffn6@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "aa0da6c09b7140c7ebbb43942b2cebaf:6d6565d208c0c5f4012eff6b1e3dc63f7b12b8f18ca4d813799c283e7f80ef6c4b61264aa19414417a7f2e7f03865740dbea72231551a30b07a01b41527b2556",
+      "role": "user",
+      "createdAt": "2026-12-18T14:38:19.878Z",
+      "updatedAt": "2026-12-18T14:38:19.878Z"
+    },
+    "artist-1797605881122-unxc9ket2b8@example.com": {
+      "id": "c85d551a-c4ad-4b9a-857b-e33299007e1d",
+      "email": "artist-1797605881122-unxc9ket2b8@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "d05ea5c108392bf81776bc367cdff50c:a494615c5d4ce0f53a65a1958006dbe42cbb6d59e565ae40a3f38f91c508f887147136f1a9778c024c12737f99b52b698d93594a2d7d909841e37fb011f466f5",
+      "role": "user",
+      "createdAt": "2026-12-18T14:58:01.192Z",
+      "updatedAt": "2026-12-18T14:58:01.192Z"
+    }
+  }
+}

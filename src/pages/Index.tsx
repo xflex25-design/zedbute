@@ -160,12 +160,12 @@ const Index = () => {
       <Helmet>
         <meta name="google-site-verification" content="google5381a056419580bb" />
       </Helmet>
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white">
         <Navbar />
 
         {/* Hero Section — stacked editorial layout with bottom visual mosaic */}
         <section
-          className="relative pt-24 sm:pt-32 lg:pt-36 pb-10 sm:pb-14 lg:pb-16 px-4 sm:px-8 lg:px-12 overflow-hidden"
+          className="relative bg-black text-white pt-24 sm:pt-32 lg:pt-36 pb-10 sm:pb-14 lg:pb-16 px-4 sm:px-8 lg:px-12 overflow-hidden border-b border-neutral-800"
         >
           <video
             className="absolute inset-0 h-full w-full object-cover"
@@ -178,25 +178,25 @@ const Index = () => {
           >
             <source src="/hero-video.mp4" type="video/mp4" />
           </video>
-          <div className="absolute inset-0 bg-gradient-to-br from-black/80 via-black/70 to-black/60" />
+          <div className="absolute inset-0 bg-black/75" />
 
           <div className="container mx-auto max-w-6xl relative z-10 animate-fade-in">
             <div className="max-w-3xl text-left space-y-6 sm:space-y-7">
-              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold uppercase tracking-tight leading-[0.92] text-white text-balance">
+              <h1 className="text-4xl sm:text-6xl lg:text-7xl font-bold uppercase tracking-tight leading-[0.95] text-white text-balance">
                 Distribute your music
-                <span className="block text-primary mt-2">
+                <span className="block text-neutral-300 mt-2">
                   Keep 100% royalties
                 </span>
               </h1>
 
-              <p className="text-base sm:text-xl text-white/80 max-w-2xl leading-relaxed text-balance font-normal">
+              <p className="text-base sm:text-xl text-neutral-300 max-w-2xl leading-relaxed text-balance font-normal">
                 Professional global music distribution to Spotify, Apple Music, TikTok, and 150+ stores. Pay securely in Kwacha via mobile money or card.
               </p>
 
               <div className="flex flex-wrap gap-3 sm:gap-4 pt-2">
                 <Button
                   size="lg"
-                  className="rounded-none px-8 sm:px-9 py-6 text-base font-bold tracking-wider bg-white text-black hover:bg-white/95 shadow-xl transition-all duration-300 hover:scale-105"
+                  className="rounded-md px-8 sm:px-9 py-6 text-base font-semibold bg-white text-black hover:bg-neutral-200 transition-colors"
                   onClick={() => navigate("/upload-release")}
                 >
                   Start a Release
@@ -206,7 +206,7 @@ const Index = () => {
                     size="lg"
                     variant="outline"
                     onClick={() => navigate("/dashboard")}
-                    className="rounded-none px-8 sm:px-9 py-6 text-base font-bold tracking-wider border-white/40 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-all duration-300"
+                    className="rounded-md px-8 sm:px-9 py-6 text-base font-semibold border-white/35 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-colors"
                   >
                     Dashboard
                   </Button>
@@ -215,7 +215,7 @@ const Index = () => {
                   size="lg"
                   variant="outline"
                   onClick={() => navigate("/pricing")}
-                  className="rounded-none px-8 sm:px-9 py-6 text-base font-bold tracking-wider border-white/40 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-all duration-300"
+                  className="rounded-md px-8 sm:px-9 py-6 text-base font-semibold border-white/35 bg-transparent text-white hover:bg-white hover:text-black hover:border-white transition-colors"
                 >
                   View Pricing
                 </Button>
@@ -224,21 +224,21 @@ const Index = () => {
 
             {/* Bottom 4-column visual strip */}
             <div className="mt-10 sm:mt-14 grid grid-cols-4 gap-2 sm:gap-3.5 lg:gap-4">
-              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden bg-black/40 border border-white/10">
+              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden rounded-md bg-neutral-900 border border-white/15">
                 <img
                   src="/artist-recording.jpg"
                   alt="Independent artist recording vocals and acoustic guitar in the studio"
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden bg-black/40 border border-white/10">
+              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden rounded-md bg-neutral-900 border border-white/15">
                 <img
                   src="/artist-keys.jpg"
                   alt="Artist recording guitar tracks in production studio"
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden bg-black/40 border border-white/10">
+              <div className="h-28 sm:h-56 lg:h-[310px] overflow-hidden rounded-md bg-neutral-900 border border-white/15">
                 <img
                   src="/artist-studio.jpg"
                   alt="Music producer playing MIDI keyboard in studio"
@@ -246,14 +246,14 @@ const Index = () => {
                 />
               </div>
               <div className="flex flex-col gap-2 sm:gap-3.5 lg:gap-4 h-28 sm:h-56 lg:h-[310px]">
-                <div className="flex-1 bg-primary flex items-center justify-center p-2.5 sm:p-5 lg:p-7 overflow-hidden">
+                <div className="flex-1 rounded-md bg-black border border-white/20 flex items-center justify-center p-2.5 sm:p-5 lg:p-7 overflow-hidden">
                   <img
                     src="/logo.png"
                     alt="ZedBute"
-                    className="w-full h-full object-contain brightness-0"
+                    className="w-full h-full object-contain brightness-0 invert"
                   />
                 </div>
-                <div className="h-6 sm:h-10 lg:h-12 overflow-hidden bg-black/40 border border-white/10">
+                <div className="h-6 sm:h-10 lg:h-12 overflow-hidden rounded-md bg-neutral-900 border border-white/15">
                   <img
                     src="/og-preview.jpg"
                     alt="ZedBute studio console"
@@ -269,25 +269,25 @@ const Index = () => {
         <PlatformLogos />
 
         {/* Features Section */}
-        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-gradient-hero">
-          <div className="container mx-auto">
+        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-white dark:bg-neutral-950">
+          <div className="container mx-auto max-w-6xl">
             <div className="text-center mb-12 sm:mb-16 lg:mb-20">
               <SectionLabel index="01">Why ZedBute</SectionLabel>
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[0.98] mb-4 text-balance">
                 Everything you need
-                <span className="block text-primary">Nothing you don't</span>
+                <span className="block text-neutral-500 dark:text-neutral-400">Nothing you don't</span>
               </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              <p className="text-lg text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto">
                 Professional music distribution tools built for independent artists
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
               {features.map((feature, index) => (
-                <Card key={feature.title} className="rounded-3xl animate-fade-in transition-all duration-300 hover:scale-[1.02] hover:shadow-glow hover:-translate-y-1 cursor-default" style={{ animationDelay: `${index * 100}ms` }}>
+                <Card key={feature.title} className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-black dark:hover:border-white transition-colors animate-fade-in cursor-default" style={{ animationDelay: `${index * 100}ms` }}>
                   <CardHeader className="p-6 sm:p-8">
-                    <div className="w-12 h-12 bg-gradient-primary rounded-xl flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110">
-                      <feature.icon className="h-6 w-6 text-primary-foreground" />
+                    <div className="w-11 h-11 bg-black dark:bg-white rounded-md flex items-center justify-center mb-5">
+                      <feature.icon className="h-5 w-5 text-white dark:text-black" />
                     </div>
                     <CardTitle className="text-xl mb-2">{feature.title}</CardTitle>
                     <CardDescription className="text-base leading-relaxed">
@@ -301,24 +301,24 @@ const Index = () => {
         </section>
 
         {/* Artists We've Worked With */}
-        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-muted/30">
-          <div className="container mx-auto">
+        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-neutral-50 dark:bg-neutral-900 border-y border-neutral-200 dark:border-neutral-800">
+          <div className="container mx-auto max-w-6xl">
             <div className="text-center mb-12 sm:mb-16">
               <SectionLabel index="02">Artists</SectionLabel>
-              <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
+              <h2 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[0.98] mb-4 text-balance">
                 Artists we've
-                <span className="text-primary"> worked with</span>
+                <span className="text-neutral-500 dark:text-neutral-400"> worked with</span>
               </h2>
-              <p className="text-base text-muted-foreground">Trending releases distributed globally via ZedBute</p>
+              <p className="text-base text-neutral-500 dark:text-neutral-400">Trending releases distributed globally via ZedBute</p>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
               {artists.map((a, index) => (
                 <div
                   key={index}
-                  className="group relative rounded-3xl overflow-hidden shadow-card hover:shadow-glow hover:-translate-y-1 transition-all duration-300"
+                  className="group relative rounded-md overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950"
                 >
-                  <div className="aspect-square overflow-hidden bg-muted">
+                  <div className="aspect-square overflow-hidden bg-neutral-100 dark:bg-neutral-900">
                     <img
                       src={a.src}
                       alt={`${a.title} by ${a.artist} – distributed by ZedBute`}
@@ -333,9 +333,9 @@ const Index = () => {
                       className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                   </div>
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pt-10">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-4 pt-10">
                     <p className="font-bold text-white leading-tight">{a.title}</p>
-                    <p className="text-sm text-white/70">{a.artist}</p>
+                    <p className="text-sm text-neutral-300">{a.artist}</p>
                   </div>
                 </div>
               ))}
@@ -343,16 +343,16 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Pricing preview — Ditto-style plan cards */}
-        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-background">
+        {/* Pricing preview — Monochrome plan cards */}
+        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-white dark:bg-neutral-950">
           <div className="container mx-auto max-w-6xl">
             <div className="text-center mb-12 sm:mb-16">
               <SectionLabel index="03">Pricing</SectionLabel>
-              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
+              <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[0.98] mb-4 text-balance">
                 Pick a plan
-                <span className="block text-primary">Start releasing</span>
+                <span className="block text-neutral-500 dark:text-neutral-400">Start releasing</span>
               </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              <p className="text-lg text-neutral-500 dark:text-neutral-400 max-w-2xl mx-auto">
                 One price per release. 100% royalties and our full artist toolkit included with every plan.
               </p>
             </div>
@@ -362,48 +362,48 @@ const Index = () => {
                 <div
                   key={plan.label}
                   data-testid={plan.testid}
-                  className={`relative rounded-3xl p-8 flex flex-col transition-all duration-300 hover:-translate-y-1 ${
+                  className={`relative rounded-md p-8 flex flex-col border transition-colors ${
                     plan.highlight
-                      ? "bg-primary text-primary-foreground shadow-glow"
-                      : "bg-card border border-border shadow-card"
+                      ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
+                      : "bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-black dark:text-white"
                   }`}
                 >
                   {plan.highlight && (
-                    <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-black text-primary px-4 py-1.5 rounded-full text-xs font-bold tracking-widest inline-flex items-center gap-1.5">
-                      <Star className="h-3 w-3 fill-primary" /> MOST POPULAR
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-neutral-900 text-white border border-neutral-700 dark:bg-neutral-100 dark:text-black dark:border-neutral-300 px-3 py-1 rounded-md text-xs font-semibold tracking-wider inline-flex items-center gap-1.5">
+                      <Star className="h-3 w-3 fill-current" /> MOST POPULAR
                     </div>
                   )}
-                  <p className={`text-xs font-bold tracking-[0.25em] ${plan.highlight ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                  <p className={`text-xs font-bold tracking-[0.25em] ${plan.highlight ? "text-neutral-300 dark:text-neutral-600" : "text-neutral-500 dark:text-neutral-400"}`}>
                     {plan.label}
                   </p>
                   <div className="mt-4 flex items-end gap-2">
-                    <span className="text-6xl sm:text-7xl font-extrabold tracking-tighter leading-none">{plan.price}</span>
-                    <span className={`text-sm mb-1.5 ${plan.highlight ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
+                    <span className="text-6xl sm:text-7xl font-bold tracking-tight leading-none">{plan.price}</span>
+                    <span className={`text-sm mb-1.5 ${plan.highlight ? "text-neutral-300 dark:text-neutral-600" : "text-neutral-500 dark:text-neutral-400"}`}>
                       one-time<br />{plan.usd}
                     </span>
                   </div>
-                  <p className={`mt-4 text-base ${plan.highlight ? "text-primary-foreground/90" : "text-muted-foreground"}`}>
+                  <p className={`mt-4 text-base ${plan.highlight ? "text-neutral-200 dark:text-neutral-700" : "text-neutral-500 dark:text-neutral-400"}`}>
                     {plan.blurb}
                   </p>
                   <Button
                     data-testid={`${plan.testid}-cta`}
                     onClick={() => navigate(plan.path)}
-                    className={`mt-6 w-full h-12 rounded-none font-bold tracking-widest text-sm ${
+                    className={`mt-6 w-full h-11 rounded-md font-semibold tracking-wide text-sm ${
                       plan.highlight
-                        ? "bg-primary-foreground text-primary hover:bg-primary-foreground/90"
-                        : "bg-primary text-primary-foreground hover:bg-primary/90"
+                        ? "bg-white text-black hover:bg-neutral-200 dark:bg-black dark:text-white dark:hover:bg-neutral-800"
+                        : "bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
                     }`}
                   >
                     {plan.cta}
                   </Button>
-                  <div className={`my-6 h-px ${plan.highlight ? "bg-primary-foreground/25" : "bg-border"}`} />
+                  <div className={`my-6 h-px ${plan.highlight ? "bg-white/20 dark:bg-black/15" : "bg-neutral-200 dark:bg-neutral-800"}`} />
                   <ul className="space-y-3">
                     {plan.features.map((feature) => (
                       <li key={feature} className="flex items-start gap-3">
-                        <span className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                          plan.highlight ? "bg-primary-foreground" : "bg-foreground"
+                        <span className={`h-5 w-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
+                          plan.highlight ? "bg-white dark:bg-black" : "bg-black dark:bg-white"
                         }`}>
-                          <Check className={`h-3 w-3 ${plan.highlight ? "text-primary" : "text-background"}`} strokeWidth={3.5} />
+                          <Check className={`h-3 w-3 ${plan.highlight ? "text-black dark:text-white" : "text-white dark:text-black"}`} strokeWidth={3} />
                         </span>
                         <span className="text-sm font-medium">{feature}</span>
                       </li>
@@ -413,9 +413,9 @@ const Index = () => {
               ))}
             </div>
 
-            <p className="text-center text-sm text-muted-foreground mt-8">
+            <p className="text-center text-sm text-neutral-500 dark:text-neutral-400 mt-8">
               Want unlimited uploads with analytics and platform choice?{" "}
-              <a href="/premium" className="text-primary font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity" data-testid="home-premium-link">
+              <a href="/premium" className="text-black dark:text-white font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity" data-testid="home-premium-link">
                 See ZedBute Premium
               </a>
             </p>
@@ -432,63 +432,63 @@ const Index = () => {
           />
           <div className="absolute inset-0 bg-black/75" />
           <div className="container mx-auto max-w-4xl text-center relative z-10">
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tighter leading-[0.95] mb-6 text-balance text-white">
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[0.98] mb-6 text-balance text-white">
               Made for independent artists
             </h2>
-            <p className="text-xl sm:text-2xl lg:text-3xl leading-relaxed text-white/85 text-balance">
+            <p className="text-xl sm:text-2xl lg:text-3xl leading-relaxed text-neutral-200 text-balance">
               &ldquo;Your music, your masters, your money. Keep 100% ownership and 100% of your royalties &mdash; always.&rdquo;
             </p>
-            <p className="mt-6 text-sm uppercase tracking-widest text-primary font-semibold">The ZedBute Promise</p>
+            <p className="mt-6 text-sm uppercase tracking-widest text-neutral-300 font-semibold">The ZedBute Promise</p>
           </div>
         </section>
 
         {/* Artist Resources */}
-        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-muted/30">
+        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-neutral-50 dark:bg-neutral-900 border-y border-neutral-200 dark:border-neutral-800">
           <div className="container mx-auto max-w-5xl">
             <div className="text-center mb-12">
               <SectionLabel index="04">Resources</SectionLabel>
-              <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
+              <h2 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[0.98] mb-4 text-balance">
                 Grow with
-                <span className="text-primary"> artist resources</span>
+                <span className="text-neutral-500 dark:text-neutral-400"> artist resources</span>
               </h2>
-              <p className="text-lg text-muted-foreground">Guides and tools to release and promote your music</p>
+              <p className="text-lg text-neutral-500 dark:text-neutral-400">Guides and tools to release and promote your music</p>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10 text-center">
-              <div className="space-y-3">
-                <h3 className="text-xl font-bold text-primary">The ZedBute Blog</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">Practical tips on releasing and promoting music as an independent artist in Zambia and beyond.</p>
-                <a href="/blog" data-testid="resources-blog-link" className="inline-flex items-center gap-1 text-primary font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity">Visit the blog <ArrowRight className="h-4 w-4" /></a>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
+              <div className="space-y-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-6">
+                <h3 className="text-xl font-bold text-black dark:text-white">The ZedBute Blog</h3>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">Practical tips on releasing and promoting music as an independent artist in Zambia and beyond.</p>
+                <a href="/blog" data-testid="resources-blog-link" className="inline-flex items-center gap-1 text-black dark:text-white font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity">Visit the blog <ArrowRight className="h-4 w-4" /></a>
               </div>
-              <div className="space-y-3">
-                <h3 className="text-xl font-bold text-primary">Artist Verification</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">Claim and verify your artist profiles to build credibility on streaming platforms.</p>
-                <a href="/verify" data-testid="resources-verify-link" className="inline-flex items-center gap-1 text-primary font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity">Get verified <ArrowRight className="h-4 w-4" /></a>
+              <div className="space-y-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-6">
+                <h3 className="text-xl font-bold text-black dark:text-white">Artist Verification</h3>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">Claim and verify your artist profiles to build credibility on streaming platforms.</p>
+                <a href="/verify" data-testid="resources-verify-link" className="inline-flex items-center gap-1 text-black dark:text-white font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity">Get verified <ArrowRight className="h-4 w-4" /></a>
               </div>
-              <div className="space-y-3">
-                <h3 className="text-xl font-bold text-primary">Simple Pricing</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">One-time fees per release in Kwacha with USD shown &mdash; no subscriptions, no hidden costs.</p>
-                <a href="/pricing" data-testid="resources-pricing-link" className="inline-flex items-center gap-1 text-primary font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity">See pricing <ArrowRight className="h-4 w-4" /></a>
+              <div className="space-y-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-6">
+                <h3 className="text-xl font-bold text-black dark:text-white">Simple Pricing</h3>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed">One-time fees per release in Kwacha with USD shown &mdash; no subscriptions, no hidden costs.</p>
+                <a href="/pricing" data-testid="resources-pricing-link" className="inline-flex items-center gap-1 text-black dark:text-white font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity">See pricing <ArrowRight className="h-4 w-4" /></a>
               </div>
             </div>
           </div>
         </section>
 
         {/* FAQ Section */}
-        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-background">
+        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-white dark:bg-neutral-950">
           <div className="container mx-auto max-w-3xl">
             <div className="text-center mb-12 sm:mb-16">
               <SectionLabel index="05">FAQ</SectionLabel>
-              <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-4 text-balance">
+              <h2 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[0.98] mb-4 text-balance">
                 Questions?
-                <span className="text-primary"> Answered</span>
+                <span className="text-neutral-500 dark:text-neutral-400"> Answered</span>
               </h2>
-              <p className="text-lg text-muted-foreground">Everything you need to know about distributing your music with ZedBute</p>
+              <p className="text-lg text-neutral-500 dark:text-neutral-400">Everything you need to know about distributing your music with ZedBute</p>
             </div>
             <Accordion type="single" collapsible className="w-full">
               {faqs.map((f, i) => (
                 <AccordionItem key={i} value={`item-${i}`}>
                   <AccordionTrigger className="text-left text-lg">{f.q}</AccordionTrigger>
-                  <AccordionContent className="text-base text-muted-foreground">{f.a}</AccordionContent>
+                  <AccordionContent className="text-base text-neutral-500 dark:text-neutral-400">{f.a}</AccordionContent>
                 </AccordionItem>
               ))}
             </Accordion>
@@ -496,10 +496,10 @@ const Index = () => {
         </section>
 
         {/* Contact — send us an email */}
-        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-muted/30">
+        <section className="py-16 sm:py-20 lg:py-24 px-4 bg-neutral-50 dark:bg-neutral-900 border-t border-neutral-200 dark:border-neutral-800">
           <div className="container mx-auto max-w-5xl">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
-              <div className="rounded-3xl overflow-hidden shadow-glow order-2 lg:order-1">
+              <div className="rounded-md overflow-hidden border border-neutral-200 dark:border-neutral-800 order-2 lg:order-1">
                 <img
                   src="/artist-studio.jpg"
                   alt="Smiling artist playing guitar in a professional recording studio"
@@ -509,11 +509,11 @@ const Index = () => {
               </div>
               <div className="order-1 lg:order-2">
                 <SectionLabel index="06">Contact</SectionLabel>
-                <h2 className="text-4xl sm:text-5xl font-extrabold tracking-tighter leading-[0.95] mb-3 text-balance">
+                <h2 className="text-4xl sm:text-5xl font-bold tracking-tight leading-[0.98] mb-3 text-balance">
                   Talk
-                  <span className="text-primary"> to us</span>
+                  <span className="text-neutral-500 dark:text-neutral-400"> to us</span>
                 </h2>
-                <p className="text-muted-foreground mb-6">
+                <p className="text-neutral-500 dark:text-neutral-400 mb-6">
                   Questions about distribution, verification or Premium? Send us an email straight from here &mdash; we reply within 24 hours.
                 </p>
                 <form onSubmit={handleContactSubmit} className="space-y-4" data-testid="home-contact-form">
@@ -557,8 +557,8 @@ const Index = () => {
                   </div>
                   <Button
                     type="submit"
-                    variant="hero"
-                    className="w-full sm:w-auto rounded-none px-8"
+                    variant="default"
+                    className="w-full sm:w-auto rounded-md px-8"
                     data-testid="home-contact-submit"
                     disabled={sendingContact}
                   >
@@ -573,20 +573,19 @@ const Index = () => {
 
         {/* CTA Section */}
         <section
-          className="py-20 sm:py-24 lg:py-32 px-4 bg-foreground text-background relative overflow-hidden"
+          className="py-20 sm:py-24 lg:py-32 px-4 bg-black text-white border-t border-neutral-800 relative overflow-hidden"
         >
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(128,128,128,0.12)_0%,transparent_70%)]" />
           <div className="container mx-auto text-center relative z-10">
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold uppercase tracking-tighter leading-[0.95] mb-6 text-background text-balance">
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight leading-[0.98] mb-6 text-white text-balance">
               Ready to share your music?
             </h2>
-            <p className="text-lg sm:text-xl lg:text-2xl text-background/80 mb-8 max-w-2xl mx-auto">
+            <p className="text-lg sm:text-xl lg:text-2xl text-neutral-300 mb-8 max-w-2xl mx-auto">
               Join ZedBute today and start distributing your music to millions of listeners worldwide
             </p>
             <Button
               size="lg"
               variant="default"
-              className="rounded-none px-10 bg-background text-foreground border border-background hover:bg-background/90 shadow-lg"
+              className="rounded-md px-10 bg-white text-black hover:bg-neutral-200 font-semibold"
               onClick={() => navigate("/upload-release")}
             >
               Start a Release
@@ -594,27 +593,27 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Footer — black, Ditto style */}
-        <footer className="bg-black text-white py-14 sm:py-16 px-4 border-t border-white/10">
+        {/* Footer — black monochrome */}
+        <footer className="bg-black text-white py-14 sm:py-16 px-4 border-t border-neutral-800">
           <div className="container mx-auto">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
               <div className="space-y-5">
                 <div className="flex items-center gap-2">
-                  <img src="/logo.png" alt="ZedBute logo" className="h-10 w-10 rounded-lg" />
+                  <img src="/logo.png" alt="ZedBute logo" className="h-10 w-10 rounded-md" />
                   <span className="text-2xl font-bold tracking-tight">
                     <span className="text-white">zed</span>
-                    <span className="text-white/60">B</span>
+                    <span className="text-neutral-400">B</span>
                     <span className="text-white">ute</span>
                   </span>
                 </div>
-                <p className="text-white/60 text-sm max-w-xs leading-relaxed">
+                <p className="text-neutral-400 text-sm max-w-xs leading-relaxed">
                   ZedBute is the home of independent artists. Distribute your music worldwide, keep 100% of your royalties and stay independent.
                 </p>
                 <div className="flex gap-3">
-                  <a href="https://www.facebook.com/profile.php?id=61590202035568" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on Facebook" data-testid="social-facebook" className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center text-white/70 hover:text-primary hover:border-primary transition-all duration-300"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a>
-                  <a href="https://www.tiktok.com/@zedbute?_r=1&_t=ZN-9AYsoXgVa6A" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on TikTok" data-testid="social-tiktok" className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center text-white/70 hover:text-primary hover:border-primary transition-all duration-300"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a>
-                  <a href="https://youtube.com/@zedbute?si=HnOmubMe4s44pOp5" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on YouTube" data-testid="social-youtube" className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center text-white/70 hover:text-primary hover:border-primary transition-all duration-300"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.25 5 12 5 12 5s-6.25 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.75 19 12 19 12 19s6.25 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/></svg></a>
-                  <a href="https://instagram.com/zedbute?psln=MTFmeHJlYXBjdGpldQ%3D%3D" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on Instagram" data-testid="social-instagram" className="w-10 h-10 rounded-full border border-white/20 flex items-center justify-center text-white/70 hover:text-primary hover:border-primary transition-all duration-300"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor"/></svg></a>
+                  <a href="https://www.facebook.com/profile.php?id=61590202035568" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on Facebook" data-testid="social-facebook" className="w-10 h-10 rounded-md border border-neutral-700 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></a>
+                  <a href="https://www.tiktok.com/@zedbute?_r=1&_t=ZN-9AYsoXgVa6A" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on TikTok" data-testid="social-tiktok" className="w-10 h-10 rounded-md border border-neutral-700 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a>
+                  <a href="https://youtube.com/@zedbute?si=HnOmubMe4s44pOp5" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on YouTube" data-testid="social-youtube" className="w-10 h-10 rounded-md border border-neutral-700 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.25 5 12 5 12 5s-6.25 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.75 19 12 19 12 19s6.25 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/></svg></a>
+                  <a href="https://instagram.com/zedbute?psln=MTFmeHJlYXBjdGpldQ%3D%3D" target="_blank" rel="noopener noreferrer" aria-label="ZedBute on Instagram" data-testid="social-instagram" className="w-10 h-10 rounded-md border border-neutral-700 flex items-center justify-center text-neutral-300 hover:text-white hover:border-white hover:bg-white/10 transition-colors"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="0.5" fill="currentColor"/></svg></a>
                 </div>
               </div>
               <div className="space-y-4">

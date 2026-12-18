@@ -263,7 +263,7 @@ export function DistributionEngineModal({
         </DialogHeader>
 
         {/* Release Overview Banner */}
-        <div className="p-3.5 rounded-lg border border-border/70 bg-card/60 flex flex-col sm:flex-row sm:items-start justify-between gap-3 text-sm">
+        <div className="p-3.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 flex flex-col sm:flex-row sm:items-start justify-between gap-3 text-sm">
           <div className="space-y-1">
             <h4 className="font-semibold text-base leading-tight">{currentRelease.title}</h4>
             <p className="text-xs text-muted-foreground">
@@ -336,7 +336,7 @@ export function DistributionEngineModal({
 
         {/* Review Notes */}
         {currentRelease.review_notes && (
-          <div className="p-3 rounded-lg border border-border/80 bg-muted/30 text-xs space-y-1">
+          <div className="p-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-xs space-y-1">
             <div className="flex items-center justify-between gap-2 font-semibold text-foreground">
               <span className="flex items-center gap-1.5">
                 <MessageSquare className="h-3.5 w-3.5 text-primary" />
@@ -354,7 +354,7 @@ export function DistributionEngineModal({
 
         {/* Validation Issues */}
         {Array.isArray(currentRelease.validation_errors) && currentRelease.validation_errors.length > 0 && (
-          <div className="p-3 rounded-lg border border-border bg-muted/50 text-xs space-y-1.5">
+          <div className="p-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-xs space-y-1.5">
             <div className="flex items-center gap-1.5 font-semibold text-foreground">
               <FileWarning className="h-4 w-4" />
               Metadata Issues Requiring Attention ({currentRelease.validation_errors.length})
@@ -369,7 +369,7 @@ export function DistributionEngineModal({
 
         {/* Failure message & retry button */}
         {currentRelease.submission_error && (
-          <div className="p-3 rounded-lg border border-destructive/40 bg-destructive/10 text-xs space-y-2">
+          <div className="p-3 rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 text-xs space-y-2">
             <div className="flex items-center gap-2 font-semibold text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0" />
               Submission Issue Reported

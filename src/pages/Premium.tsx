@@ -85,45 +85,45 @@ const Premium = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
+    <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white">
       <Helmet>
         <title>Premium | ZedBute</title>
         <meta name="description" content="ZedBute Premium — monthly or yearly access to music.zedbute.com. K170/month or K500/year." />
         <link rel="canonical" href="https://www.zedbute.com/premium" />
       </Helmet>
       <Navbar />
-      <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 sm:pb-16" data-testid="premium-page">
+      <div className="container mx-auto px-4 pt-24 pb-16" data-testid="premium-page">
         <div className="text-center mb-8 sm:mb-12 max-w-2xl mx-auto">
-          <div className="mx-auto mb-4 h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center">
-            <Crown className="h-7 w-7 text-primary" />
+          <div className="mx-auto mb-4 h-12 w-12 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center">
+            <Crown className="h-6 w-6" />
           </div>
-          <h1 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 text-balance">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-3 text-balance">
             ZedBute Premium
           </h1>
-          <p className="text-base xs:text-lg sm:text-xl text-muted-foreground px-2">
-            One subscription unlocks full access to <strong>music.zedbute.com</strong> — our premium music platform.
+          <p className="text-base sm:text-xl text-neutral-500 dark:text-neutral-400 px-2">
+            One subscription unlocks full access to <strong className="text-black dark:text-white">music.zedbute.com</strong> — our premium music platform.
           </p>
         </div>
 
         {subscription && (
           <div className="max-w-2xl mx-auto mb-8" data-testid="premium-status-card">
             {subscription.status === "pending_approval" ? (
-              <div className="p-4 rounded-lg bg-muted/50 border border-border flex items-start gap-3">
-                <Clock className="h-5 w-5 text-foreground shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-start gap-3">
+                <Clock className="h-5 w-5 text-black dark:text-white shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-foreground">
+                  <p className="text-sm font-semibold text-black dark:text-white">
                     {subscription.plan === "yearly" ? "Yearly" : "Monthly"} Premium — pending approval
                   </p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">
                     Your payment was received. Our team approves every account manually — you'll get access within 24 hours.
                   </p>
                 </div>
               </div>
             ) : subscription.status === "approved" ? (
-              <div className="p-4 rounded-lg bg-foreground text-background border border-foreground flex items-start gap-3">
-                <ShieldCheck className="h-5 w-5 text-background shrink-0 mt-0.5" />
+              <div className="p-4 rounded-md bg-black text-white dark:bg-white dark:text-black border border-black dark:border-white flex items-start gap-3">
+                <ShieldCheck className="h-5 w-5 shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm font-semibold text-background">
+                  <p className="text-sm font-semibold">
                     {subscription.plan === "yearly" ? "Yearly" : "Monthly"} Premium — active
                     {subscription.expires_at && ` until ${new Date(subscription.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`}
                   </p>
@@ -132,7 +132,7 @@ const Premium = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     data-testid="premium-open-music-link"
-                    className="text-sm text-background font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity inline-flex items-center gap-1 mt-1"
+                    className="text-sm font-semibold underline underline-offset-4 hover:opacity-80 transition-opacity inline-flex items-center gap-1 mt-1"
                   >
                     Open music.zedbute.com <ExternalLink className="h-3 w-3" />
                   </a>
@@ -147,33 +147,40 @@ const Premium = () => {
             <Card
               key={plan.id}
               data-testid={`premium-${plan.id}-card`}
-              className={`relative transition-transform hover:-translate-y-1 duration-300 ${plan.highlight ? "shadow-glow border-primary" : "shadow-card"}`}
+              className={`relative rounded-md transition-colors ${
+                plan.highlight
+                  ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
+                  : "bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800"
+              }`}
             >
               {plan.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary px-3 py-1 rounded-full text-xs font-semibold text-primary-foreground">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-neutral-900 text-white border border-neutral-700 dark:bg-neutral-100 dark:text-black dark:border-neutral-300 px-3 py-1 rounded-md text-xs font-semibold">
                   Best Value
                 </div>
               )}
               <CardHeader className="text-center pt-8">
                 <CardTitle className="text-xl">{plan.name}</CardTitle>
-                <CardDescription>{plan.tagline}</CardDescription>
+                <CardDescription className={plan.highlight ? "text-neutral-300 dark:text-neutral-600" : ""}>{plan.tagline}</CardDescription>
                 <div className="mt-3 space-y-1">
-                  <div className="text-4xl font-bold" data-testid={`premium-${plan.id}-price`}>K{plan.price}</div>
-                  <div className="text-sm text-muted-foreground">{plan.period} | {usd(plan.price)}</div>
+                  <div className="text-4xl font-bold tracking-tight" data-testid={`premium-${plan.id}-price`}>K{plan.price}</div>
+                  <div className={`text-sm ${plan.highlight ? "text-neutral-300 dark:text-neutral-600" : "text-neutral-500 dark:text-neutral-400"}`}>{plan.period} | {usd(plan.price)}</div>
                 </div>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-2.5 mb-6">
                   {FEATURES.map((feature) => (
                     <li key={feature} className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+                      <Check className={`h-4 w-4 shrink-0 mt-0.5 ${plan.highlight ? "text-white dark:text-black" : "text-black dark:text-white"}`} />
                       <span className="text-sm">{feature}</span>
                     </li>
                   ))}
                 </ul>
                 <Button
-                  variant="hero"
-                  className="w-full hover:scale-105 transition-transform"
+                  className={`w-full rounded-md font-semibold ${
+                    plan.highlight
+                      ? "bg-white text-black hover:bg-neutral-200 dark:bg-black dark:text-white dark:hover:bg-neutral-800"
+                      : "bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+                  }`}
                   data-testid={`premium-${plan.id}-subscribe`}
                   onClick={() => subscribe(plan)}
                 >
@@ -185,9 +192,9 @@ const Premium = () => {
         </div>
 
         <div className="mt-10 max-w-2xl mx-auto space-y-3 text-center">
-          <div className="p-4 rounded-lg bg-muted/50 border border-border">
-            <p className="text-sm text-muted-foreground">
-              <strong className="text-foreground">How approval works:</strong> after you pay, our team manually reviews and approves your Premium account within <strong className="text-foreground">24 hours</strong>. Once approved, your access to music.zedbute.com is active for your full subscription period — one month or one year. Pay via Mobile Money (Airtel, MTN, Zamtel) or card.
+          <div className="p-4 rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">
+              <strong className="text-black dark:text-white">How approval works:</strong> after you pay, our team manually reviews and approves your Premium account within <strong className="text-black dark:text-white">24 hours</strong>. Once approved, your access to music.zedbute.com is active for your full subscription period — one month or one year. Pay via Mobile Money (Airtel, MTN, Zamtel) or card.
             </p>
           </div>
           {subscription?.status === "pending_approval" && (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,12 +30,12 @@ const isValidUrl = (value: string) => {
 };
 
 const PaymentBadges = () => (
-  <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-border">
-    <span className="text-xs text-muted-foreground font-medium">Pay with:</span>
-    <span className="inline-flex items-center gap-1 text-xs bg-muted text-foreground border border-border rounded-full px-2 py-0.5 font-semibold">
+  <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+    <span className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Pay with:</span>
+    <span className="inline-flex items-center gap-1 text-xs bg-white dark:bg-neutral-950 text-black dark:text-white border border-neutral-200 dark:border-neutral-800 rounded-md px-2 py-0.5 font-semibold">
       <Smartphone className="h-3 w-3" /> Airtel Money
     </span>
-    <span className="inline-flex items-center gap-1 text-xs bg-muted text-foreground border border-border rounded-full px-2 py-0.5 font-semibold">
+    <span className="inline-flex items-center gap-1 text-xs bg-white dark:bg-neutral-950 text-black dark:text-white border border-neutral-200 dark:border-neutral-800 rounded-md px-2 py-0.5 font-semibold">
       <Smartphone className="h-3 w-3" /> MTN MoMo
     </span>
   </div>
@@ -176,160 +176,157 @@ const PlaylistSubmit = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
-      <div className="container mx-auto px-4 pt-24 pb-12">
-        <div className="max-w-2xl mx-auto">
-          <div className="mb-8 text-center">
-            <h1 className="text-3xl sm:text-4xl font-bold mb-3 flex items-center justify-center gap-2">
-              <ListMusic className="h-8 w-8 text-foreground" />
-              Submit to Playlist
-            </h1>
-            <p className="text-muted-foreground">
-              Send your song to one or more ZedBute playlists. You'll pay the
-              combined submission fee securely, then our curators review it.
-            </p>
+    <ArtistWorkspaceLayout activeRoute="playlists" breadcrumb="Music > Submit to Playlist" maxWidthClass="max-w-2xl">
+      <div>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight mb-2 flex items-center gap-2">
+            <ListMusic className="h-7 w-7" />
+            Submit to Playlist
+          </h1>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            Send your song to one or more ZedBute playlists. You'll pay the
+            combined submission fee securely, then our curators review it.
+          </p>
+        </div>
+
+        <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 sm:p-8 space-y-5">
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">
+              Song Title <span>*</span>
+            </Label>
+            <Input
+              value={songTitle}
+              onChange={(e) => setSongTitle(e.target.value)}
+              placeholder="e.g. Summer Vibes"
+            />
           </div>
 
-          <div className="rounded-2xl border border-border bg-card backdrop-blur-sm shadow-card p-5 sm:p-8 space-y-5">
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">
+              Artist Name <span>*</span>
+            </Label>
+            <Input
+              value={artistName}
+              onChange={(e) => setArtistName(e.target.value)}
+              placeholder="Your artist name"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">
+              Release Link (Boomplay) <span>*</span>
+            </Label>
+            <Input
+              type="url"
+              value={releaseLink}
+              onChange={(e) => setReleaseLink(e.target.value)}
+              placeholder="https://boomplay.com/..."
+            />
+          </div>
+
+          <div className="space-y-3">
+            <Label className="text-sm font-semibold">
+              Select Playlist(s) <span>*</span>
+            </Label>
             <div className="space-y-2">
-              <Label className="text-sm font-semibold text-foreground">
-                Song Title <span className="text-foreground">*</span>
-              </Label>
-              <Input
-                value={songTitle}
-                onChange={(e) => setSongTitle(e.target.value)}
-                placeholder="e.g. Summer Vibes"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-sm font-semibold text-foreground">
-                Artist Name <span className="text-foreground">*</span>
-              </Label>
-              <Input
-                value={artistName}
-                onChange={(e) => setArtistName(e.target.value)}
-                placeholder="Your artist name"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-sm font-semibold text-foreground">
-                Release Link (Boomplay) <span className="text-foreground">*</span>
-              </Label>
-              <Input
-                type="url"
-                value={releaseLink}
-                onChange={(e) => setReleaseLink(e.target.value)}
-                placeholder="https://boomplay.com/..."
-              />
-            </div>
-
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold text-foreground">
-                Select Playlist(s) <span className="text-foreground">*</span>
-              </Label>
-              <div className="space-y-2">
-                {playlists.length === 0 ? (
-                  <div className="text-center py-8 rounded-lg border border-dashed border-border bg-muted/30">
-                    <Music2 className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">No playlists available right now.</p>
-                  </div>
-                ) : (
-                  playlists.map((p) => {
-                    const isSelected = selected.includes(p.id);
-                    return (
-                      <label
-                        key={p.id}
-                        className={`flex items-center gap-3 cursor-pointer rounded-xl border p-3 transition-all duration-200 ${
-                          isSelected
-                            ? "border-foreground bg-muted/60"
-                            : "border-border bg-background hover:border-foreground/40 hover:bg-muted/30"
-                        }`}
-                      >
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={() => toggle(p.id)}
-                        />
-                        {p.cover_image && (
-                          <img
-                            src={p.cover_image}
-                            alt={p.name}
-                            className="w-11 h-11 object-cover rounded-lg shrink-0 ring-1 ring-border"
-                          />
-                        )}
-                        <span className="flex-1 text-sm font-medium text-foreground">
-                          {p.name}
-                          {p.genre && (
-                            <span className="text-muted-foreground font-normal">
-                              {" "}
-                              | {p.genre}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-sm font-bold text-foreground">
-                          K{p.submission_fee} <span className="text-xs text-muted-foreground">(${(p.submission_fee / ZMK_TO_USD_RATE).toFixed(2)} USD)</span>
-                        </span>
-                      </label>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-sm font-semibold text-foreground">Message to Curator (optional)</Label>
-              <Textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Anything you'd like the curator to know"
-                rows={3}
-                className="resize-none"
-              />
-            </div>
-
-            {selected.length > 0 && (
-              <div className="rounded-xl bg-muted/40 border border-border p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-sm text-muted-foreground">
-                    Total ({selected.length} playlist{selected.length > 1 ? "s" : ""})
-                  </span>
-                   <span className="text-3xl font-bold text-foreground">K{total} <span className="text-base text-muted-foreground">(${(total / ZMK_TO_USD_RATE).toFixed(2)} USD)</span></span>
+              {playlists.length === 0 ? (
+                <div className="text-center py-8 rounded-md border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900">
+                  <Music2 className="h-8 w-8 text-neutral-400 mx-auto mb-2" />
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">No playlists available right now.</p>
                 </div>
-                <PaymentBadges />
-              </div>
-            )}
-
-            <Button
-              className="w-full h-12 text-base font-semibold transition-all duration-200 hover:scale-[1.01] active:scale-[0.98]"
-              size="lg"
-              disabled={submitting}
-              onClick={handleSubmit}
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  Submitting...
-                </>
               ) : (
-                <>
-                  <Send className="mr-2 h-5 w-5" />
-                  Submit & Continue to Payment
-                </>
+                playlists.map((p) => {
+                  const isSelected = selected.includes(p.id);
+                  return (
+                    <label
+                      key={p.id}
+                      className={`flex items-center gap-3 cursor-pointer rounded-md border p-3 transition-colors ${
+                        isSelected
+                          ? "border-black dark:border-white bg-neutral-100 dark:bg-neutral-900"
+                          : "border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 hover:border-neutral-400"
+                      }`}
+                    >
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={() => toggle(p.id)}
+                      />
+                      {p.cover_image && (
+                        <img
+                          src={p.cover_image}
+                          alt={p.name}
+                          className="w-11 h-11 object-cover rounded-md shrink-0 border border-neutral-200 dark:border-neutral-800"
+                        />
+                      )}
+                      <span className="flex-1 text-sm font-medium">
+                        {p.name}
+                        {p.genre && (
+                          <span className="text-neutral-500 dark:text-neutral-400 font-normal">
+                            {" "}
+                            | {p.genre}
+                          </span>
+                        )}
+                      </span>
+                      <span className="text-sm font-bold">
+                        K{p.submission_fee} <span className="text-xs text-neutral-500 dark:text-neutral-400">(${(p.submission_fee / ZMK_TO_USD_RATE).toFixed(2)} USD)</span>
+                      </span>
+                    </label>
+                  );
+                })
               )}
-            </Button>
+            </div>
           </div>
+
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">Message to Curator (optional)</Label>
+            <Textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Anything you'd like the curator to know"
+              rows={3}
+              className="resize-none"
+            />
+          </div>
+
+          {selected.length > 0 && (
+            <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm text-neutral-500 dark:text-neutral-400">
+                  Total ({selected.length} playlist{selected.length > 1 ? "s" : ""})
+                </span>
+                 <span className="text-3xl font-bold">K{total} <span className="text-base text-neutral-500 dark:text-neutral-400">(${(total / ZMK_TO_USD_RATE).toFixed(2)} USD)</span></span>
+              </div>
+              <PaymentBadges />
+            </div>
+          )}
+
+          <Button
+            className="w-full h-11 text-base font-semibold rounded-md"
+            size="lg"
+            disabled={submitting}
+            onClick={handleSubmit}
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                Submitting...
+              </>
+            ) : (
+              <>
+                <Send className="mr-2 h-5 w-5" />
+                Submit & Continue to Payment
+              </>
+            )}
+          </Button>
         </div>
       </div>
-    </div>
+    </ArtistWorkspaceLayout>
   );
 };
 

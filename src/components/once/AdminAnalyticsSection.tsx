@@ -104,11 +104,11 @@ export function AdminAnalyticsSection() {
   };
 
   return (
-    <Card className="shadow-card">
+    <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 rounded-md">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-lg font-bold flex items-center gap-2">
+            <CardTitle className="text-lg font-semibold flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-primary" />
               Zedbute Admin Streaming Analytics
             </CardTitle>
@@ -155,7 +155,7 @@ export function AdminAnalyticsSection() {
             Aggregating Zedbute-managed release analytics...
           </div>
         ) : error ? (
-          <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-xs flex items-start gap-2.5">
+          <div className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-xs flex items-start gap-2.5">
             <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-destructive">Unable to load admin analytics</p>
@@ -165,7 +165,7 @@ export function AdminAnalyticsSection() {
         ) : data ? (
           <>
             {data.notice && (
-              <div className="rounded-lg border border-border bg-muted/40 p-3.5 text-xs text-foreground flex items-start gap-2">
+              <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-3.5 text-xs text-foreground flex items-start gap-2">
                 <Radio className="h-4 w-4 shrink-0 mt-0.5" />
                 <p>{data.notice}</p>
               </div>
@@ -192,7 +192,7 @@ export function AdminAnalyticsSection() {
               />
             </div>
 
-            <Card className="bg-card border-border">
+            <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 rounded-md">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <Disc className="h-4 w-4 text-primary" />
@@ -252,7 +252,7 @@ export function AdminAnalyticsSection() {
                     </Table>
                   </div>
                 ) : (
-                  <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-border rounded-lg">
+                  <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-neutral-200 dark:border-neutral-800 rounded-md">
                     No Zedbute-managed streaming totals reported in this window yet.
                   </div>
                 )}

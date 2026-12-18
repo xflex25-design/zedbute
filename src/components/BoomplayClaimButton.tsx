@@ -5,10 +5,10 @@ const BOOMPLAY_CLAIM_URL = "https://www.boomplay.com/artists/claim";
 
 export function BoomplayClaimButton() {
   return (
-    <div className="space-y-2 rounded-lg border border-border/60 bg-background/80 p-4">
+    <div className="space-y-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4">
       <Button
         asChild
-        className="w-full bg-gradient-primary text-primary-foreground font-semibold hover:opacity-90"
+        className="w-full"
       >
         <a
           href={BOOMPLAY_CLAIM_URL}

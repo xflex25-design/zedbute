@@ -2,14 +2,14 @@ import { Navbar } from "@/components/Navbar";
 import { Helmet } from "react-helmet-async";
 
 const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className="space-y-2">
-    <h2 className="text-lg sm:text-xl font-semibold">{title}</h2>
-    <div className="text-sm sm:text-base text-muted-foreground leading-relaxed space-y-2">{children}</div>
+  <section className="space-y-2 border-b border-neutral-200 dark:border-neutral-800 pb-6 last:border-b-0">
+    <h2 className="text-lg sm:text-xl font-semibold text-black dark:text-white">{title}</h2>
+    <div className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 leading-relaxed space-y-2">{children}</div>
   </section>
 );
 
 const RefundPolicy = () => (
-  <div className="min-h-screen bg-background">
+  <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white">
     <Helmet>
       <title>Refund Policy | ZedBute</title>
       <meta name="description" content="When ZedBute payments are refundable and how to request a refund." />
@@ -17,9 +17,9 @@ const RefundPolicy = () => (
     </Helmet>
     <Navbar />
     <div className="container mx-auto px-4 pt-24 pb-16 max-w-3xl space-y-8" data-testid="refund-policy-page">
-      <div className="space-y-2">
-        <h1 className="text-3xl sm:text-4xl font-bold">Refund Policy</h1>
-        <p className="text-sm text-muted-foreground">Last updated: July 2026</p>
+      <div className="space-y-2 border-b border-neutral-200 dark:border-neutral-800 pb-6">
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Refund Policy</h1>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">Last updated: July 2026</p>
       </div>
 
       <Section title="Before distribution starts">

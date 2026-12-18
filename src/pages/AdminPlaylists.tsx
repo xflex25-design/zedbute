@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
-import { Navbar } from "@/components/Navbar";
+import { callAuthenticatedGet } from "@/lib/r2Upload";
+import { AdminWorkspaceLayout } from "@/components/AdminWorkspaceLayout";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ShieldAlert, Plus, Pencil, Trash2, Music2 } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, Music2, ListMusic } from "lucide-react";
 
 interface Playlist {
   id: string;
@@ -41,6 +43,7 @@ const AdminPlaylists = () => {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Playlist | null>(null);
   const [form, setForm] = useState({ ...empty });
   const [saving, setSaving] = useState(false);
 
@@ -57,7 +60,15 @@ const AdminPlaylists = () => {
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
-      const admin = !!roles?.some((r: any) => r.role === "admin");
+      let admin = !!roles?.some((r: any) => r.role === "admin");
+      if (!admin) {
+        try {
+          const statusRes = await callAuthenticatedGet<{ isAdmin?: boolean }>("/api/auth/admin-status");
+          admin = Boolean(statusRes?.isAdmin);
+        } catch {
+          // Keep false if unreachable
+        }
+      }
       setIsAdmin(admin);
       if (admin) await load();
     };
@@ -129,58 +140,51 @@ const AdminPlaylists = () => {
     }
   }
 
-  async function remove(id: string) {
-    if (!confirm("Delete this playlist?")) return;
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
     const { error } = await (neon as any).from("playlists").delete().eq("id", id);
     if (error) {
       toast({ title: "Delete failed", description: error.message, variant: "destructive" });
     } else {
       toast({ title: "Playlist deleted" });
+      setDeleteTarget(null);
       await load();
     }
   }
 
-  if (isAdmin === null) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-gradient-hero">
-        <Navbar />
-        <div className="container mx-auto pt-24 max-w-md">
-          <Card>
-            <CardContent className="pt-6 text-center space-y-3">
-              <ShieldAlert className="h-12 w-12 mx-auto text-destructive" />
-              <h2 className="text-xl font-bold">Admins only</h2>
-              <Button onClick={() => navigate("/dashboard")}>Back</Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
-      <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-4xl">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold">Admin — Playlists</h1>
-          <Button variant="outline" onClick={() => navigate("/admin/playlist-submissions")}>
-            Submissions
+    <AdminWorkspaceLayout
+      activeRoute="playlists"
+      breadcrumb="Admin Console / Catalog / Playlists"
+      isLoading={isAdmin === null}
+      isDenied={isAdmin === false}
+    >
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+              <ListMusic className="h-5 w-5 text-black dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Playlists</h1>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+                Create and manage curated playlists available for artist submissions.
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-md border-neutral-300 dark:border-neutral-700"
+            onClick={() => navigate("/admin/playlist-submissions")}
+          >
+            View Submissions
           </Button>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card backdrop-blur-sm shadow-card p-5 sm:p-8 mb-6">
-          <h2 className="text-lg font-semibold flex items-center gap-2 mb-5 text-foreground">
+        <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 sm:p-8 mb-6">
+          <h2 className="text-lg font-semibold flex items-center gap-2 mb-5 text-black dark:text-white">
             {editingId ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {editingId ? "Edit Playlist" : "Add Playlist"}
           </h2>
@@ -226,12 +230,12 @@ const AdminPlaylists = () => {
               />
             </div>
             <div className="space-y-2 sm:col-span-2 flex items-center gap-3">
-              <label className="flex items-center gap-2 text-sm text-foreground">
+              <label className="flex items-center gap-2 text-sm text-black dark:text-white">
                 <input
                   type="checkbox"
                   checked={form.is_active}
                   onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-                  className="rounded border-border bg-background accent-primary"
+                  className="rounded border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 accent-black dark:accent-white"
                 />
                 Active (visible to artists)
               </label>
@@ -241,7 +245,7 @@ const AdminPlaylists = () => {
                     Cancel
                   </Button>
                 )}
-                <Button onClick={save} disabled={saving}>
+                <Button onClick={save} disabled={saving} className="rounded-md">
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : editingId ? "Update" : "Add"}
                 </Button>
               </div>
@@ -253,17 +257,17 @@ const AdminPlaylists = () => {
           {playlists.map((p) => (
             <div
               key={p.id}
-              className="group flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-4 transition-all duration-200 hover:border-foreground/30 hover:bg-muted/30"
+              className="group flex flex-wrap items-center gap-4 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 transition-colors hover:border-black dark:hover:border-white"
             >
               {p.cover_image ? (
                 <img
                   src={p.cover_image}
                   alt={p.name}
-                  className="w-16 h-16 object-cover rounded-lg shrink-0 ring-1 ring-border"
+                  className="w-16 h-16 object-cover rounded-md shrink-0 border border-neutral-200 dark:border-neutral-800"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0">
-                  <Music2 className="h-6 w-6 text-muted-foreground" />
+                <div className="w-16 h-16 rounded-md bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center shrink-0">
+                  <Music2 className="h-6 w-6 text-neutral-500" />
                 </div>
               )}
               <div className="flex-1 min-w-0">
@@ -286,21 +290,40 @@ const AdminPlaylists = () => {
                 <Button variant="outline" size="sm" onClick={() => startEdit(p)}>
                   <Pencil className="h-4 w-4 mr-1" /> Edit
                 </Button>
-                <Button variant="destructive" size="sm" onClick={() => remove(p.id)}>
+                <Button variant="destructive" size="sm" onClick={() => setDeleteTarget(p)} className="rounded-md">
                   <Trash2 className="h-4 w-4 mr-1" /> Delete
                 </Button>
               </div>
             </div>
           ))}
           {playlists.length === 0 && (
-            <div className="text-center py-12">
-              <Music2 className="mx-auto h-12 w-12 text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No playlists yet.</p>
+            <div className="text-center py-12 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+              <Music2 className="mx-auto h-12 w-12 text-neutral-400 mb-3" />
+              <p className="text-neutral-600 dark:text-neutral-400">No playlists yet.</p>
             </div>
           )}
         </div>
       </div>
-    </div>
+
+      <Dialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <DialogContent className="max-w-sm rounded-md border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-black dark:text-white">
+          <DialogHeader>
+            <DialogTitle>Delete Playlist</DialogTitle>
+            <DialogDescription className="text-xs text-neutral-600 dark:text-neutral-400">
+              Are you sure you want to delete "{deleteTarget?.name}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" className="rounded-md" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="button" variant="destructive" className="rounded-md" onClick={confirmRemove}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AdminWorkspaceLayout>
   );
 };
 

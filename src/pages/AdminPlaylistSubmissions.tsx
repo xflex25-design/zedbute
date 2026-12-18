@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
-import { callAuthenticatedApi } from "@/lib/r2Upload";
-import { Navbar } from "@/components/Navbar";
+import { callAuthenticatedApi, callAuthenticatedGet } from "@/lib/r2Upload";
+import { AdminWorkspaceLayout } from "@/components/AdminWorkspaceLayout";
 import {
   Card,
   CardContent,
@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { ExternalLink, Loader2, ShieldAlert, CheckCircle2, XCircle, PencilLine } from "lucide-react";
+import { ExternalLink, Loader2, CheckCircle2, XCircle, PencilLine, ClipboardList } from "lucide-react";
 
 type ReviewStatus =
   | "pending_review"
@@ -40,10 +40,10 @@ interface Submission {
 }
 
 const reviewBadge: Record<ReviewStatus, string> = {
-  pending_review: "bg-secondary text-foreground border border-border",
-  approved: "bg-foreground text-background border border-foreground",
+  pending_review: "bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white border border-neutral-300 dark:border-neutral-700",
+  approved: "bg-black text-white dark:bg-white dark:text-black border border-black dark:border-white",
   rejected: "bg-destructive text-destructive-foreground border border-destructive",
-  changes_requested: "bg-muted text-foreground border border-foreground/30",
+  changes_requested: "bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-700",
 };
 
 const AdminPlaylistSubmissions = () => {
@@ -67,7 +67,15 @@ const AdminPlaylistSubmissions = () => {
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
-      const admin = !!roles?.some((r: any) => r.role === "admin");
+      let admin = !!roles?.some((r: any) => r.role === "admin");
+      if (!admin) {
+        try {
+          const statusRes = await callAuthenticatedGet<{ isAdmin?: boolean }>("/api/auth/admin-status");
+          admin = Boolean(statusRes?.isAdmin);
+        } catch {
+          // Keep false if unreachable
+        }
+      }
       setIsAdmin(admin);
       if (admin) await loadSubs();
     };
@@ -171,53 +179,39 @@ const AdminPlaylistSubmissions = () => {
     }
   }
 
-  if (isAdmin === null) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-gradient-hero">
-        <Navbar />
-        <div className="container mx-auto pt-24 max-w-md">
-          <Card>
-            <CardContent className="pt-6 text-center space-y-3">
-              <ShieldAlert className="h-12 w-12 mx-auto text-destructive" />
-              <h2 className="text-xl font-bold">Admins only</h2>
-              <Button onClick={() => navigate("/dashboard")}>Back</Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
-      <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-4xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <h1 className="text-3xl font-bold">Admin — Playlist Submissions</h1>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate("/admin/playlists")}>
-              Manage Playlists
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/admin")}>
-              Releases
-            </Button>
+    <AdminWorkspaceLayout
+      activeRoute="playlist-submissions"
+      breadcrumb="Admin Console / Requests / Playlist Submissions"
+      isLoading={isAdmin === null}
+      isDenied={isAdmin === false}
+    >
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+              <ClipboardList className="h-5 w-5 text-black dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Playlist Submissions</h1>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+                Review paid playlist pitches, add curator feedback, and approve or reject tracks.
+              </p>
+            </div>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="rounded-md border-neutral-300 dark:border-neutral-700"
+            onClick={() => navigate("/admin/playlists")}
+          >
+            Manage Playlists
+          </Button>
         </div>
 
         <div className="space-y-4">
           {subs.map((s) => (
-            <Card key={s.id} className="shadow-card">
+            <Card key={s.id} className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="text-base sm:text-lg">
@@ -242,7 +236,7 @@ const AdminPlaylistSubmissions = () => {
                   href={s.release_link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-primary hover:underline break-all"
+                  className="inline-flex items-center gap-1 text-sm text-black dark:text-white underline underline-offset-4 hover:opacity-80 break-all"
                 >
                   {s.release_link}
                   <ExternalLink className="h-3 w-3 shrink-0" />
@@ -299,14 +293,14 @@ const AdminPlaylistSubmissions = () => {
           ))}
 
           {subs.length === 0 && (
-            <div className="text-center py-12">
-              <CheckCircle2 className="mx-auto h-12 w-12 text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No paid submissions awaiting review.</p>
+            <div className="text-center py-12 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+              <CheckCircle2 className="mx-auto h-12 w-12 text-neutral-400 mb-3" />
+              <p className="text-neutral-600 dark:text-neutral-400">No paid submissions awaiting review.</p>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </AdminWorkspaceLayout>
   );
 };
 

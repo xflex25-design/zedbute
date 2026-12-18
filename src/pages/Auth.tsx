@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { z } from "zod";
 
 const loginSchema = z.object({
@@ -267,33 +268,44 @@ const Auth = () => {
   const anyLoading = loading || googleLoading;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-hero p-4">
-      <Card className="w-full max-w-md shadow-card animate-fade-in">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4"><img src="/logo.png" alt="ZedBute logo" className="h-14 w-14 rounded-xl" /></div>
-          <CardTitle className="text-2xl">
-            {resetStep === "enter_email" ? "Reset Password" : isLogin ? "Welcome Back" : "Create Account"}
-          </CardTitle>
-          <CardDescription>
-            {resetStep === "enter_email" ? "Enter your email to reset your password" : isLogin ? "Login to access your music distribution dashboard" : "Start distributing your music worldwide"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {resetStep === "enter_email" && (
-            <form onSubmit={handleEmailReset} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="reset-email">Email</Label>
-                <Input id="reset-email" type="email" placeholder="you@example.com" value={recoverEmail}
-                  onChange={(e) => setRecoverEmail(e.target.value)} required maxLength={255} />
+    <div className="min-h-screen flex flex-col bg-white dark:bg-neutral-950 text-black dark:text-white">
+      <header className="h-16 bg-black text-white border-b border-neutral-800 px-4 sm:px-6 flex items-center justify-between">
+        <Link to="/" className="text-2xl font-bold tracking-tight text-white">
+          ZedBute
+        </Link>
+        <ThemeToggle onBlackSurface />
+      </header>
+      <div className="flex-1 flex items-center justify-center p-4">
+        <Card className="w-full max-w-md rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 animate-fade-in">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-4">
+              <div className="h-14 w-14 rounded-md bg-black flex items-center justify-center p-2 border border-neutral-800">
+                <img src="/logo.png" alt="ZedBute logo" className="h-full w-full object-contain brightness-0 invert" />
               </div>
-              <Button type="submit" className="w-full" variant="hero" disabled={anyLoading}>
-                {loading ? "Sending..." : "Send Recovery Link"}
-              </Button>
-              <Button type="button" variant="ghost" className="w-full" onClick={goBack} disabled={anyLoading}>
-                <ArrowLeft className="mr-2 h-4 w-4" /> Back
-              </Button>
-            </form>
-          )}
+            </div>
+            <CardTitle className="text-2xl font-bold tracking-tight">
+              {resetStep === "enter_email" ? "Reset Password" : isLogin ? "Welcome Back" : "Create Account"}
+            </CardTitle>
+            <CardDescription>
+              {resetStep === "enter_email" ? "Enter your email to reset your password" : isLogin ? "Login to access your music distribution dashboard" : "Start distributing your music worldwide"}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {resetStep === "enter_email" && (
+              <form onSubmit={handleEmailReset} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="reset-email">Email</Label>
+                  <Input id="reset-email" type="email" placeholder="you@example.com" value={recoverEmail}
+                    onChange={(e) => setRecoverEmail(e.target.value)} required maxLength={255} />
+                </div>
+                <Button type="submit" className="w-full" variant="default" disabled={anyLoading}>
+                  {loading ? "Sending..." : "Send Recovery Link"}
+                </Button>
+                <Button type="button" variant="ghost" className="w-full" onClick={goBack} disabled={anyLoading}>
+                  <ArrowLeft className="mr-2 h-4 w-4" /> Back
+                </Button>
+              </form>
+            )}
 
           {resetStep === "idle" && (
             <>
@@ -374,9 +386,9 @@ const Auth = () => {
                       />
                       <Label htmlFor="agreeToTerms" className="text-sm text-muted-foreground font-normal leading-snug cursor-pointer">
                         I agree to the{" "}
-                        <a href="/terms" target="_blank" className="text-primary hover:underline">Terms of Service</a>
+                        <a href="/terms" target="_blank" className="text-black dark:text-white underline underline-offset-4 hover:opacity-80">Terms of Service</a>
                         {" "}and{" "}
-                        <a href="/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</a>
+                        <a href="/privacy" target="_blank" className="text-black dark:text-white underline underline-offset-4 hover:opacity-80">Privacy Policy</a>
                       </Label>
                     </div>
                   </>
@@ -384,19 +396,19 @@ const Auth = () => {
                 {authError && (
                   <div
                     role="alert"
-                    className="rounded-lg border border-foreground/30 bg-muted/50 px-3 py-2 text-xs text-foreground"
+                    className="rounded-md border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 px-3 py-2 text-xs text-black dark:text-white"
                   >
                     {authError}
                   </div>
                 )}
-                <Button type="submit" className="w-full" variant="hero" disabled={anyLoading}>
+                <Button type="submit" className="w-full" variant="default" disabled={anyLoading}>
                   {loading ? "Processing..." : isLogin ? "Login" : "Sign Up"}
                 </Button>
               </form>
               {isLogin && (
                 <div className="mt-2 flex flex-col items-center gap-1">
                   <button type="button" onClick={() => setResetStep("enter_email")}
-                    className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200"
+                    className="text-sm text-neutral-500 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors duration-200"
                     disabled={anyLoading}>
                     Forgot password?
                   </button>
@@ -412,7 +424,7 @@ const Auth = () => {
                     setAuthError(null);
                     setConfirmPassword("");
                     setIsLogin(!isLogin);
-                  }} className="text-primary hover:underline transition-all duration-200"
+                  }} className="font-medium text-black dark:text-white hover:underline underline-offset-4 transition-all duration-200"
                     disabled={anyLoading}>
                   {isLogin ? "Don't have an account? Sign up" : "Already have an account? Login"}
                 </button>
@@ -421,6 +433,7 @@ const Auth = () => {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 };

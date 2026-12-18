@@ -140,7 +140,7 @@ export function AnalyticsDateFilterBar({
       </div>
 
       {preset === "custom" && (
-        <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-wrap items-end gap-3">
+        <div className="p-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-muted-foreground block">
               From Date
@@ -277,9 +277,9 @@ export function AnalyticsFreshnessNotice({
   freshness: OnceFreshnessMetadata | null;
 }) {
   return (
-    <div className="rounded-lg border border-border/80 bg-muted/25 p-3.5 text-xs space-y-2">
+    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-3.5 text-xs space-y-2">
       <div className="flex items-start gap-2">
-        <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+        <Info className="h-4 w-4 text-foreground shrink-0 mt-0.5" />
         <div className="space-y-0.5">
           <p className="font-medium text-foreground">
             Reporting Freshness & Store Delay Notice
@@ -291,7 +291,7 @@ export function AnalyticsFreshnessNotice({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
-        <div className="rounded border border-border/60 bg-background/70 px-2.5 py-2">
+        <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-2">
           <div className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
             <Clock className="h-3 w-3" /> Latest Fully Reported Store Date
           </div>
@@ -299,7 +299,7 @@ export function AnalyticsFreshnessNotice({
             {formatDateLabel(freshness?.storesThrough)}
           </div>
         </div>
-        <div className="rounded border border-border/60 bg-background/70 px-2.5 py-2">
+        <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-2">
           <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
             Last Store Synchronization
           </div>
@@ -307,7 +307,7 @@ export function AnalyticsFreshnessNotice({
             {formatSyncTimestamp(freshness?.storesSyncedAt)}
           </div>
         </div>
-        <div className="rounded border border-border/60 bg-background/70 px-2.5 py-2">
+        <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-2">
           <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
             Latest YouTube Music Snapshot
           </div>
@@ -315,7 +315,7 @@ export function AnalyticsFreshnessNotice({
             {formatDateLabel(freshness?.youtubeLatestSnapshot)}
           </div>
         </div>
-        <div className="rounded border border-border/60 bg-background/70 px-2.5 py-2">
+        <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-2">
           <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
             Last YouTube Music Sync
           </div>
@@ -375,7 +375,7 @@ export function DailyStreamsChartCard({
                   contentStyle={{
                     backgroundColor: "hsl(var(--card))",
                     borderColor: "hsl(var(--border))",
-                    borderRadius: "8px",
+                    borderRadius: "6px",
                     fontSize: "12px",
                   }}
                   labelFormatter={(_, payload) => payload?.[0]?.payload?.label || ""}
@@ -392,7 +392,7 @@ export function DailyStreamsChartCard({
             </ResponsiveContainer>
           </div>
         ) : (
-          <div className="h-48 flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border rounded-lg">
+          <div className="h-48 flex items-center justify-center text-xs text-muted-foreground border border-dashed border-neutral-200 dark:border-neutral-800 rounded-md">
             No daily stream readings reported for this window.
           </div>
         )}
@@ -450,7 +450,7 @@ export function StoreBreakdownCard({
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
                       borderColor: "hsl(var(--border))",
-                      borderRadius: "8px",
+                      borderRadius: "6px",
                       fontSize: "12px",
                     }}
                     formatter={(value: number) => [formatNumber(value), "Streams / Views"]}
@@ -467,7 +467,7 @@ export function StoreBreakdownCard({
                 return (
                   <div
                     key={store.id}
-                    className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded border border-border/50 bg-muted/15"
+                    className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900"
                   >
                     <span className="font-medium truncate pr-2">{store.name}</span>
                     <div className="flex items-center gap-3 shrink-0">
@@ -482,7 +482,7 @@ export function StoreBreakdownCard({
             </div>
           </>
         ) : (
-          <div className="h-48 flex items-center justify-center text-xs text-muted-foreground border border-dashed border-border rounded-lg">
+          <div className="h-48 flex items-center justify-center text-xs text-muted-foreground border border-dashed border-neutral-200 dark:border-neutral-800 rounded-md">
             No store-level streams reported in this date range.
           </div>
         )}

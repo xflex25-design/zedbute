@@ -195,7 +195,7 @@ export function ArtistAnalyticsSection({
   const availableReleases = summaryData?.availableReleases || [];
 
   return (
-    <Card className="bg-card border border-border rounded-lg">
+    <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -249,7 +249,7 @@ export function ArtistAnalyticsSection({
                 Loading catalogue streaming analytics...
               </div>
             ) : summaryError ? (
-              <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-xs flex items-start gap-2.5">
+              <div className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-xs flex items-start gap-2.5">
                 <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold text-destructive">Unable to load streaming analytics</p>
@@ -259,7 +259,7 @@ export function ArtistAnalyticsSection({
             ) : summaryData ? (
               <>
                 {summaryData.notice && (
-                  <div className="rounded-lg border border-border bg-muted/40 p-3.5 text-xs text-foreground flex items-start gap-2">
+                  <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-3.5 text-xs text-foreground flex items-start gap-2">
                     <Radio className="h-4 w-4 shrink-0 mt-0.5" />
                     <p>{summaryData.notice}</p>
                   </div>
@@ -286,7 +286,7 @@ export function ArtistAnalyticsSection({
                 </div>
 
                 {/* Top Performing Releases */}
-                <Card className="bg-card border-border">
+                <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 rounded-md">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base font-semibold flex items-center gap-2">
                       <Disc className="h-4 w-4 text-primary" />
@@ -360,7 +360,7 @@ export function ArtistAnalyticsSection({
                         </Table>
                       </div>
                     ) : (
-                      <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-border rounded-lg">
+                      <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-neutral-200 dark:border-neutral-800 rounded-md">
                         No release streaming totals reported for this window yet.
                       </div>
                     )}
@@ -375,7 +375,7 @@ export function ArtistAnalyticsSection({
           {/* TAB 2: INDIVIDUAL RELEASE & TRACK BREAKDOWN */}
           <TabsContent value="release" className="space-y-5 pt-3">
             {availableReleases.length === 0 ? (
-              <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border rounded-lg space-y-2">
+              <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-neutral-200 dark:border-neutral-800 rounded-md space-y-2">
                 <Disc className="h-8 w-8 mx-auto text-muted-foreground/50" />
                 <p>No distributed releases found on your account yet.</p>
                 <p>After you submit and distribute a release through ZedBute, you can inspect per-platform and per-track analytics here.</p>
@@ -439,7 +439,7 @@ export function ArtistAnalyticsSection({
                     Fetching release and track performance...
                   </div>
                 ) : releaseError ? (
-                  <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-xs flex items-start gap-2.5">
+                  <div className="rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-4 text-xs flex items-start gap-2.5">
                     <AlertCircle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
                     <div>
                       <p className="font-semibold text-destructive">Unable to load release analytics</p>
@@ -449,7 +449,7 @@ export function ArtistAnalyticsSection({
                 ) : releaseData ? (
                   <>
                     {releaseData.notice && (
-                      <div className="rounded-lg border border-border bg-muted/40 p-3.5 text-xs text-foreground flex items-start gap-2">
+                      <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-3.5 text-xs text-foreground flex items-start gap-2">
                         <Radio className="h-4 w-4 shrink-0 mt-0.5" />
                         <p>{releaseData.notice}</p>
                       </div>
@@ -463,7 +463,7 @@ export function ArtistAnalyticsSection({
 
                     {/* Dedicated Platform Highlights */}
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                      <Card className="bg-card border-border">
+                      <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
                         <CardContent className="p-4">
                           <p className="text-xs text-muted-foreground">Spotify Streams</p>
                           <p className="text-xl font-bold mt-1 tabular-nums">
@@ -471,7 +471,7 @@ export function ArtistAnalyticsSection({
                           </p>
                         </CardContent>
                       </Card>
-                      <Card className="bg-card border-border">
+                      <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
                         <CardContent className="p-4">
                           <p className="text-xs text-muted-foreground">Apple Music Streams</p>
                           <p className="text-xl font-bold mt-1 tabular-nums">
@@ -479,7 +479,7 @@ export function ArtistAnalyticsSection({
                           </p>
                         </CardContent>
                       </Card>
-                      <Card className="bg-card border-border">
+                      <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
                         <CardContent className="p-4">
                           <p className="text-xs text-muted-foreground">YouTube Music Views</p>
                           <p className="text-xl font-bold mt-1 tabular-nums">
@@ -487,7 +487,7 @@ export function ArtistAnalyticsSection({
                           </p>
                         </CardContent>
                       </Card>
-                      <Card className="bg-card border-border">
+                      <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
                         <CardContent className="p-4">
                           <p className="text-xs text-muted-foreground">Other Stores</p>
                           <p className="text-xl font-bold mt-1 tabular-nums">
@@ -513,7 +513,7 @@ export function ArtistAnalyticsSection({
                     </div>
 
                     {/* Individual Track Performance */}
-                    <Card className="bg-card border-border">
+                    <Card className="bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
                       <CardHeader className="pb-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
@@ -567,7 +567,7 @@ export function ArtistAnalyticsSection({
                             </Table>
                           </div>
                         ) : (
-                          <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-border rounded-lg">
+                          <div className="py-8 text-center text-xs text-muted-foreground border border-dashed border-neutral-200 dark:border-neutral-800 rounded-md">
                             No track-level streaming metrics reported for this release in the selected period.
                           </div>
                         )}

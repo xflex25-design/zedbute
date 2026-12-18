@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { neon } from "@/integrations/neon/client";
-import { callAuthenticatedApi } from "@/lib/r2Upload";
-import { Navbar } from "@/components/Navbar";
+import { callAuthenticatedApi, callAuthenticatedGet } from "@/lib/r2Upload";
+import { AdminWorkspaceLayout } from "@/components/AdminWorkspaceLayout";
 import {
   Card,
   CardContent,
@@ -11,6 +11,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +27,6 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2,
-  ShieldAlert,
   CheckCircle2,
   XCircle,
   Smartphone,
@@ -43,9 +50,9 @@ type Payout = {
 const statusBadge = (status: string) => {
   switch (status) {
     case "completed":
-      return <Badge className="bg-foreground text-background border-foreground">Completed</Badge>;
+      return <Badge className="bg-black text-white dark:bg-white dark:text-black border-black dark:border-white">Completed</Badge>;
     case "pending":
-      return <Badge variant="secondary" className="border-border">Pending</Badge>;
+      return <Badge variant="secondary" className="border-neutral-200 dark:border-neutral-800">Pending</Badge>;
     case "rejected":
       return <Badge variant="destructive">Rejected</Badge>;
     default:
@@ -61,6 +68,8 @@ const AdminPayouts = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"pending" | "all">("pending");
   const [processing, setProcessing] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<Payout | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
 
   // Credit wallet form
   const [creditEmail, setCreditEmail] = useState("");
@@ -80,7 +89,15 @@ const AdminPayouts = () => {
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
-      const admin = !!roles?.some((r: { role: string }) => r.role === "admin");
+      let admin = !!roles?.some((r: { role: string }) => r.role === "admin");
+      if (!admin) {
+        try {
+          const statusRes = await callAuthenticatedGet<{ isAdmin?: boolean }>("/api/auth/admin-status");
+          admin = Boolean(statusRes?.isAdmin);
+        } catch {
+          // Keep false if unreachable
+        }
+      }
       setIsAdmin(admin);
       if (admin) await loadPayouts();
       else setLoading(false);
@@ -148,20 +165,27 @@ const AdminPayouts = () => {
     }
   }
 
-  async function rejectPayout(p: Payout) {
-    const reason = window.prompt("Reason for rejection (will be shown to the artist):");
-    if (reason === null) return;
-    if (!reason.trim()) {
+  function openRejectModal(p: Payout) {
+    setRejectTarget(p);
+    setRejectReason("");
+  }
+
+  async function confirmRejectPayout() {
+    if (!rejectTarget) return;
+    if (!rejectReason.trim()) {
       toast({ title: "Reason required", description: "Please provide a rejection reason.", variant: "destructive" });
       return;
     }
-    setProcessing(p.id);
+    const target = rejectTarget;
+    setProcessing(target.id);
     try {
       await callAuthenticatedApi("/api/admin/payouts/complete", {
-        payoutRequestId: p.id,
-        rejectionReason: reason.trim(),
+        payoutRequestId: target.id,
+        rejectionReason: rejectReason.trim(),
       });
-      toast({ title: "Payout rejected", description: `${p.account_name}'s request was rejected.` });
+      toast({ title: "Payout rejected", description: `${target.account_name}'s request was rejected.` });
+      setRejectTarget(null);
+      setRejectReason("");
       await loadPayouts();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unknown error";
@@ -207,75 +231,57 @@ const AdminPayouts = () => {
     }
   }
 
-  if (isAdmin === null) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-gradient-hero">
-        <Navbar />
-        <div className="container mx-auto pt-24 max-w-md">
-          <Card>
-            <CardContent className="pt-6 text-center space-y-3">
-              <ShieldAlert className="h-12 w-12 mx-auto text-destructive" />
-              <h2 className="text-xl font-bold">Admins only</h2>
-              <p className="text-sm text-muted-foreground">You don't have access to this page.</p>
-              <Button onClick={() => navigate("/dashboard")}>Back</Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <>
       <Helmet>
         <title>ZedBute | Admin — Payouts</title>
       </Helmet>
 
-      <div className="min-h-screen bg-gradient-hero">
-        <Navbar />
-        <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-4xl">
-          <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
-            <div>
-              <h1 className="text-3xl font-bold mb-1">Admin — Payouts</h1>
-              <p className="text-sm text-muted-foreground">
-                Review withdrawal requests and credit artist royalty wallets.
-              </p>
+      <AdminWorkspaceLayout
+        activeRoute="payouts"
+        breadcrumb="Admin Console / Finance & Plans / Payouts & Accounting"
+        isLoading={isAdmin === null}
+        isDenied={isAdmin === false}
+      >
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
+            <div className="flex items-start gap-3">
+              <div className="h-10 w-10 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+                <Wallet className="h-5 w-5 text-black dark:text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Payouts &amp; Accounting</h1>
+                <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+                  Review withdrawal requests and credit artist royalty wallets.
+                </p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <Button
                 variant={filter === "pending" ? "default" : "outline"}
                 size="sm"
+                className="rounded-md"
                 onClick={() => setFilter("pending")}
               >
-                Pending
+                Pending ({payouts.filter((p) => p.status === "pending").length})
               </Button>
               <Button
                 variant={filter === "all" ? "default" : "outline"}
                 size="sm"
+                className="rounded-md"
                 onClick={() => setFilter("all")}
               >
-                All
+                All ({payouts.length})
               </Button>
             </div>
           </div>
 
           {/* Summary + credit wallet */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-            <Card className="bg-card border-border">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card className="rounded-md bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2 text-foreground">
-                  <Wallet className="h-5 w-5 text-primary" />
+                <CardTitle className="text-base flex items-center gap-2 text-black dark:text-white">
+                  <Wallet className="h-5 w-5 text-black dark:text-white" />
                   Pending Payouts
                 </CardTitle>
                 <CardDescription>
@@ -283,14 +289,14 @@ const AdminPayouts = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-foreground">K{pendingTotal.toFixed(2)}</p>
+                <p className="text-2xl font-bold text-black dark:text-white tabular-nums">K{pendingTotal.toFixed(2)}</p>
               </CardContent>
             </Card>
 
-            <Card className="bg-card border-border">
+            <Card className="rounded-md bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2 text-foreground">
-                  <Coins className="h-5 w-5 text-primary" />
+                <CardTitle className="text-base flex items-center gap-2 text-black dark:text-white">
+                  <Coins className="h-5 w-5 text-black dark:text-white" />
                   Credit Artist Wallet
                 </CardTitle>
                 <CardDescription>
@@ -303,7 +309,7 @@ const AdminPayouts = () => {
                     placeholder="artist@email.com"
                     value={creditEmail}
                     onChange={(e) => setCreditEmail(e.target.value)}
-                    className="h-10"
+                    className="h-10 rounded-md"
                   />
                   <Input
                     type="number"
@@ -312,13 +318,13 @@ const AdminPayouts = () => {
                     placeholder="Amount (K)"
                     value={creditAmount}
                     onChange={(e) => setCreditAmount(e.target.value)}
-                    className="h-10"
+                    className="h-10 rounded-md"
                   />
                 </div>
                 <Button
                   onClick={creditWallet}
                   disabled={crediting}
-                  className="w-full h-10 font-semibold"
+                  className="w-full h-10 font-semibold rounded-md"
                 >
                   {crediting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Coins className="h-4 w-4 mr-2" />}
                   Credit Wallet
@@ -329,15 +335,15 @@ const AdminPayouts = () => {
 
           {/* Payout list */}
           {loading ? (
-            <p className="text-center text-muted-foreground py-10">
+            <p className="text-center text-neutral-500 py-10">
               <Loader2 className="h-6 w-6 animate-spin mx-auto" />
             </p>
           ) : visible.length === 0 ? (
-            <p className="text-center text-muted-foreground py-10">No payout requests here.</p>
+            <p className="text-center text-neutral-500 py-10">No payout requests here.</p>
           ) : (
             <div className="space-y-4">
               {visible.map((p) => (
-                <Card key={p.id} className="bg-card border-border shadow-card">
+                <Card key={p.id} className="rounded-md bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800">
                   <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
@@ -398,9 +404,9 @@ const AdminPayouts = () => {
                         </Button>
                         <Button
                           variant="destructive"
-                          onClick={() => rejectPayout(p)}
+                          onClick={() => openRejectModal(p)}
                           disabled={processing === p.id}
-                          className="flex-1 h-10"
+                          className="flex-1 h-10 rounded-md"
                         >
                           <XCircle className="h-4 w-4 mr-1" /> Reject
                         </Button>
@@ -412,7 +418,53 @@ const AdminPayouts = () => {
             </div>
           )}
         </div>
-      </div>
+      </AdminWorkspaceLayout>
+
+      <Dialog open={Boolean(rejectTarget)} onOpenChange={(open) => !open && setRejectTarget(null)}>
+        <DialogContent className="max-w-md rounded-md border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-black dark:text-white">
+          <DialogHeader>
+            <DialogTitle>Reject Payout Request</DialogTitle>
+            <DialogDescription className="text-xs text-neutral-600 dark:text-neutral-400">
+              {rejectTarget
+                ? `Explain why ${rejectTarget.account_name}'s K${rejectTarget.amount.toFixed(2)} payout is rejected (visible to the artist).`
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label htmlFor="payout-reject-reason" className="text-xs font-semibold">
+              Rejection Reason
+            </Label>
+            <Textarea
+              id="payout-reject-reason"
+              rows={3}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="e.g. Mobile money number could not be verified..."
+            />
+          </div>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-md"
+              onClick={() => setRejectTarget(null)}
+              disabled={Boolean(processing)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              className="rounded-md"
+              onClick={confirmRejectPayout}
+              disabled={Boolean(processing)}
+            >
+              {processing ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              Confirm Reject
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

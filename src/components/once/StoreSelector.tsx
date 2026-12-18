@@ -134,7 +134,7 @@ export function StoreSelector({ selectedStoreIds, onChange, languageCode }: Stor
       </div>
 
       {ugcBlockedByLanguage && (
-        <div className="p-3 rounded-lg border border-border bg-muted/50 text-xs text-foreground flex items-start gap-2">
+        <div className="p-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-xs text-foreground flex items-start gap-2">
           <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
           <span>
             YouTube Content ID and Facebook Rights Manager are unavailable for releases in this language/region per ZedBute distribution policy. Standard streaming stores (including YouTube Music) remain active.
@@ -143,12 +143,12 @@ export function StoreSelector({ selectedStoreIds, onChange, languageCode }: Stor
       )}
 
       {activeIds.length === 0 && (
-        <div className="p-3 rounded-lg border border-destructive/40 bg-destructive/10 text-xs text-destructive">
+        <div className="p-3 rounded-md border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 text-xs text-destructive">
           Select at least one streaming store before submitting.
         </div>
       )}
 
-      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto p-3 rounded-lg border border-border bg-muted/20">
+      <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto p-3 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
         {stores.map((store) => {
           const isSelected = activeIds.includes(store.storeId);
           const isUgcBlocked = ugcBlockedByLanguage && UGC_IDS.has(store.storeId);
@@ -159,10 +159,10 @@ export function StoreSelector({ selectedStoreIds, onChange, languageCode }: Stor
               htmlFor={checkboxId}
               className={`flex items-center space-x-2 px-3 py-2.5 rounded-md border text-xs text-left transition-colors select-none ${
                 isUgcBlocked
-                  ? "opacity-45 cursor-not-allowed bg-muted/20 border-border/40 text-muted-foreground"
+                  ? "opacity-45 cursor-not-allowed bg-neutral-100 dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 text-muted-foreground"
                   : isSelected
-                    ? "cursor-pointer bg-primary/10 border-primary/50 text-foreground"
-                    : "cursor-pointer bg-background border-border text-muted-foreground hover:bg-muted/40"
+                    ? "cursor-pointer bg-white dark:bg-neutral-950 border-black dark:border-white text-foreground"
+                    : "cursor-pointer bg-white dark:bg-neutral-950 border-neutral-200 dark:border-neutral-800 text-muted-foreground hover:border-neutral-400 dark:hover:border-neutral-600"
               }`}
             >
               <Checkbox

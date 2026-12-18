@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { neon } from "@/integrations/neon/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -140,11 +140,8 @@ const Settings = () => {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="container mx-auto px-4 pt-24 flex items-center justify-center">
-          <p className="text-muted-foreground">Loading...</p>
-        </div>
+      <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white flex items-center justify-center">
+        <p className="text-neutral-500 dark:text-neutral-400">Loading...</p>
       </div>
     );
   }
@@ -156,17 +153,17 @@ const Settings = () => {
         <meta name="description" content="Manage your account settings and royalty earnings." />
       </Helmet>
 
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-4xl">
+      <ArtistWorkspaceLayout activeRoute="settings" breadcrumb="Settings > Account Settings">
+        <div className="space-y-6">
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight mb-1">Account Settings</h1>
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">Manage your account and view royalties.</p>
+          </div>
 
-          <h1 className="text-2xl sm:text-3xl font-bold mb-1">Account Settings</h1>
-          <p className="text-sm text-muted-foreground mb-6">Manage your account and view royalties.</p>
-
-          <Card className="mb-6">
+          <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
             <CardHeader>
               <div className="flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" />
+                <User className="h-5 w-5 text-black dark:text-white" />
                 <div>
                   <CardTitle className="text-lg">Profile</CardTitle>
                 </div>
@@ -174,22 +171,22 @@ const Settings = () => {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div>
-                <span className="text-muted-foreground">Email: </span>
+                <span className="text-neutral-500 dark:text-neutral-400">Email: </span>
                 <span className="font-medium">{user?.email}</span>
               </div>
               {user?.user_metadata?.full_name && (
                 <div>
-                  <span className="text-muted-foreground">Name: </span>
+                  <span className="text-neutral-500 dark:text-neutral-400">Name: </span>
                   <span className="font-medium">{user.user_metadata.full_name}</span>
                 </div>
               )}
             </CardContent>
           </Card>
 
-          <Card className="mb-6 bg-card border border-border rounded-lg">
+          <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Wallet className="h-5 w-5 text-foreground" />
+                <Wallet className="h-5 w-5 text-black dark:text-white" />
                 <div>
                   <CardTitle className="text-lg">Royalty Overview</CardTitle>
                 </div>
@@ -197,42 +194,42 @@ const Settings = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               {loadingRoyalties ? (
-                <p className="text-sm text-muted-foreground">Loading royalty data...</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Loading royalty data...</p>
               ) : (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="rounded-lg border border-border bg-background p-4">
-                      <p className="text-xs text-muted-foreground mb-1">Total Cleared</p>
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-4">
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">Total Cleared</p>
                       <p className="text-2xl font-bold">${totalCleared.toFixed(2)}</p>
                     </div>
-                    <div className="rounded-lg border border-border bg-background p-4">
-                      <p className="text-xs text-muted-foreground mb-1">Total Paid Out</p>
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-4">
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">Total Paid Out</p>
                       <p className="text-2xl font-bold">${totalPaid.toFixed(2)}</p>
                     </div>
-                    <div className="rounded-lg border border-border bg-background p-4">
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-4">
                       <div className="flex items-center justify-between mb-1">
-                        <p className="text-xs text-muted-foreground">Available Balance</p>
-                        <Wallet className="h-4 w-4 text-muted-foreground" />
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">Available Balance</p>
+                        <Wallet className="h-4 w-4 text-neutral-400" />
                       </div>
-                      <p className="text-2xl font-bold text-foreground">
+                      <p className="text-2xl font-bold">
                         ${availableBalance.toFixed(2)}
                       </p>
                       {availableBalance >= 100 ? (
                         <Button
                           onClick={() => setShowWithdrawForm(true)}
-                          className="mt-3 w-full rounded-xl bg-gradient-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+                          className="mt-3 w-full rounded-md text-sm font-semibold"
                         >
                           <ArrowUpRight className="h-4 w-4 mr-2" />
                           Request Withdrawal
                         </Button>
                       ) : (
-                        <p className="text-xs text-muted-foreground mt-2">Minimum withdrawal: <strong>$100.00</strong></p>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">Minimum withdrawal: <strong className="text-black dark:text-white">$100.00</strong></p>
                       )}
                     </div>
                   </div>
 
                   {showWithdrawForm && (
-                    <div className="rounded-lg border border-border bg-background p-4">
+                    <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-4">
                       <h2 className="text-base font-semibold mb-4">Request Withdrawal</h2>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
@@ -279,11 +276,11 @@ const Settings = () => {
                         <Button
                           onClick={handleWithdraw}
                           disabled={submittingWithdraw || availableBalance < 100}
-                          className="flex-1 bg-gradient-primary text-primary-foreground"
+                          className="flex-1 rounded-md"
                         >
                           {submittingWithdraw ? "Submitting..." : "Submit Request"}
                         </Button>
-                        <Button variant="outline" onClick={() => setShowWithdrawForm(false)} className="flex-1">
+                        <Button variant="outline" onClick={() => setShowWithdrawForm(false)} className="flex-1 rounded-md">
                           Cancel
                         </Button>
                       </div>
@@ -294,18 +291,18 @@ const Settings = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-card border border-border rounded-lg">
+          <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Download className="h-5 w-5" />
                 Royalty History
               </CardTitle>
               <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-muted-foreground" />
+                <Filter className="h-4 w-4 text-neutral-400" />
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="text-sm border border-border rounded-lg px-2 py-1 bg-background"
+                  className="text-sm border border-neutral-200 dark:border-neutral-800 rounded-md px-2 py-1 bg-white dark:bg-neutral-950"
                 >
                   <option value="all">All Statuses</option>
                   <option value="cleared">Cleared</option>
@@ -317,11 +314,11 @@ const Settings = () => {
             </CardHeader>
             <CardContent>
               {loadingRoyalties ? (
-                <p className="text-sm text-muted-foreground">Loading royalty history...</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Loading royalty history...</p>
               ) : filteredRoyalties.length === 0 ? (
                 <div className="text-center py-10">
-                  <Wallet className="mx-auto h-10 w-10 text-muted-foreground/40 mb-2" />
-                  <p className="text-sm text-muted-foreground">No royalty records yet</p>
+                  <Wallet className="mx-auto h-10 w-10 text-neutral-400 mb-2" />
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">No royalty records yet</p>
                 </div>
               ) : (
                 <Table>
@@ -348,7 +345,7 @@ const Settings = () => {
             </CardContent>
           </Card>
 
-          <Card className="bg-card border border-border rounded-lg mt-6">
+          <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
             <CardHeader>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <ArrowUpRight className="h-5 w-5" />
@@ -357,11 +354,11 @@ const Settings = () => {
             </CardHeader>
             <CardContent>
               {loadingRoyalties ? (
-                <p className="text-sm text-muted-foreground">Loading withdrawal history...</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Loading withdrawal history...</p>
               ) : withdrawals.length === 0 ? (
                 <div className="text-center py-10">
-                  <ArrowUpRight className="mx-auto h-10 w-10 text-muted-foreground/40 mb-2" />
-                  <p className="text-sm text-muted-foreground">No withdrawals yet</p>
+                  <ArrowUpRight className="mx-auto h-10 w-10 text-neutral-400 mb-2" />
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">No withdrawals yet</p>
                 </div>
               ) : (
                 <Table>
@@ -387,9 +384,8 @@ const Settings = () => {
               )}
             </CardContent>
           </Card>
-
         </div>
-      </div>
+      </ArtistWorkspaceLayout>
     </>
   );
 };

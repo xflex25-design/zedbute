@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { neon, type AuthUser } from "@/integrations/neon/client";
 import { uploadFileToR2 } from "@/lib/r2Upload";
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -549,7 +549,7 @@ const UploadAlbum = () => {
 
   if (!authChecked) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-neutral-950 text-black dark:text-white">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
@@ -558,15 +558,13 @@ const UploadAlbum = () => {
   const uploadedTracksCount = tracks.filter(t => t.file).length;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <main className="container mx-auto max-w-3xl px-4 pt-24 pb-16">
-        <div className="space-y-8">
-          <div className="text-center space-y-2">
-            <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-balance">
+    <ArtistWorkspaceLayout activeRoute="new-release" breadcrumb="Music > Upload Album" maxWidthClass="max-w-3xl">
+      <div className="space-y-8">
+          <div className="space-y-1.5 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-black dark:text-white">
               Upload Album
             </h1>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto">
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-xl">
               {FREE_UPLOAD_MODE
                 ? `Submit ${ALBUM_MIN_TRACKS} to ${ALBUM_MAX_TRACKS} tracks for global distribution. Free upload — no payment required right now.`
                 : `Submit ${ALBUM_MIN_TRACKS} to ${ALBUM_MAX_TRACKS} tracks for global distribution. One-time K${ALBUM_PRICE} fee upon checkout.`}
@@ -574,10 +572,10 @@ const UploadAlbum = () => {
           </div>
 
           {!user && (
-            <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+            <div className="p-4 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
               <div>
-                <p className="font-semibold text-foreground">Drafting as guest</p>
-                <p className="text-muted-foreground text-xs">
+                <p className="font-semibold text-black dark:text-white">Drafting as guest</p>
+                <p className="text-neutral-600 dark:text-neutral-400 text-xs">
                   {FREE_UPLOAD_MODE
                     ? "Fill out your album details. You can sign in anytime or right before submitting."
                     : "Fill out your album details. You can sign in anytime or right before payment."}
@@ -586,7 +584,7 @@ const UploadAlbum = () => {
               <Button
                 size="sm"
                 variant="outline"
-                className="shrink-0"
+                className="shrink-0 rounded-md border-black dark:border-white text-black dark:text-white"
                 onClick={() => navigate("/auth?redirect=/upload-album")}
               >
                 Sign In
@@ -595,7 +593,7 @@ const UploadAlbum = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
-            <Card className="hover:translate-y-0 hover:shadow-card">
+            <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
               <CardContent className="p-6 sm:p-8 space-y-8">
                 <FormProgress
                   steps={[
@@ -788,7 +786,7 @@ const UploadAlbum = () => {
 
                   <div className="space-y-4">
                     {tracks.map((track, index) => (
-                      <div key={track.id} className="rounded-lg border border-border p-4 space-y-3 bg-background">
+                      <div key={track.id} className="rounded-md border border-neutral-200 dark:border-neutral-800 p-4 space-y-3 bg-neutral-50 dark:bg-neutral-900">
                         <div className="flex items-center justify-between gap-2">
                           <Label className="text-xs font-medium text-muted-foreground">
                             Track {track.trackNumber}
@@ -864,10 +862,10 @@ const UploadAlbum = () => {
                     ref={coverScrollRef}
                     onClick={() => !loading && coverArtRef.current?.click()}
                     className={cn(
-                      "rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all cursor-pointer",
+                      "rounded-md border-2 border-dashed p-8 sm:p-12 text-center transition-colors cursor-pointer",
                       imagePreview
-                        ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-900/30"
-                        : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900/50"
+                        ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900"
+                        : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900"
                     )}
                   >
                     {imagePreview ? (
@@ -875,7 +873,7 @@ const UploadAlbum = () => {
                         <img
                           src={imagePreview}
                           alt="Cover preview"
-                          className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-md"
+                          className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-md border border-neutral-200 dark:border-neutral-800"
                         />
                         <Button
                           type="button"
@@ -887,7 +885,7 @@ const UploadAlbum = () => {
                             sessionStorage.removeItem("pendingCoverArtName");
                             if (coverArtRef.current) coverArtRef.current.value = "";
                           }}
-                          className="border-neutral-300 dark:border-neutral-700"
+                          className="rounded-md border-neutral-300 dark:border-neutral-700"
                         >
                           Replace artwork
                         </Button>
@@ -895,19 +893,19 @@ const UploadAlbum = () => {
                     ) : (
                       <div className="space-y-4 py-4">
                         {showReattachPrompt && previousFileName && (
-                          <p className="text-xs text-primary font-medium">
+                          <p className="text-xs text-black dark:text-white font-medium">
                             Please re-attach: {previousFileName}
                           </p>
                         )}
-                        <div className="mx-auto h-12 w-12 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-foreground">
+                        <div className="mx-auto h-12 w-12 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center">
                           <Upload className="h-6 w-6" strokeWidth={1.75} />
                         </div>
                         <div className="space-y-1">
-                          <p className="text-sm font-semibold text-foreground">
+                          <p className="text-sm font-semibold text-black dark:text-white">
                             Select the image file
                           </p>
-                          <p className="text-xs text-neutral-400">or</p>
-                          <p className="text-xs font-medium text-neutral-500">
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400">or</p>
+                          <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
                             drag it here
                           </p>
                         </div>
@@ -947,7 +945,7 @@ const UploadAlbum = () => {
 
                 {/* Section 5: Rights Confirmation */}
                 <div className="space-y-4">
-                  <div className="flex items-start space-x-3 rounded-lg border border-border p-4">
+                  <div className="flex items-start space-x-3 rounded-md border border-neutral-200 dark:border-neutral-800 p-4">
                     <Checkbox
                       id="rights"
                       checked={formData.rightsConfirmed}
@@ -1011,8 +1009,7 @@ const UploadAlbum = () => {
             </div>
           </form>
         </div>
-      </main>
-    </div>
+    </ArtistWorkspaceLayout>
   );
 };
 

@@ -56,7 +56,7 @@ export const PwaExperience = () => {
       {showInstall && (
         <div
           data-testid="pwa-install-banner"
-          className="fixed bottom-24 right-4 z-50 max-w-xs rounded-xl border border-border bg-card p-4 shadow-glow space-y-3 animate-fade-in"
+          className="fixed bottom-24 right-4 z-50 max-w-xs rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 space-y-3"
         >
           <button
             aria-label="Dismiss install prompt"
@@ -67,10 +67,10 @@ export const PwaExperience = () => {
             <X className="h-4 w-4" />
           </button>
           <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="ZedBute logo" className="h-10 w-10 rounded-lg shrink-0" />
+            <img src="/logo.png" alt="ZedBute logo" className="h-10 w-10 rounded-md border border-neutral-200 dark:border-neutral-800 shrink-0" />
             <p className="text-sm font-medium pr-4">Install ZedBute for one-tap access to your music dashboard.</p>
           </div>
-          <Button size="sm" variant="hero" className="w-full" data-testid="pwa-install-button" onClick={install}>
+          <Button size="sm" className="w-full" data-testid="pwa-install-button" onClick={install}>
             Install App
           </Button>
         </div>
@@ -79,30 +79,30 @@ export const PwaExperience = () => {
       {showOnboarding && (
         <div
           data-testid="pwa-onboarding"
-          className="fixed inset-0 z-[60] bg-background flex flex-col items-center justify-center p-6 text-center animate-fade-in"
+          className="fixed inset-0 z-[60] bg-white dark:bg-neutral-950 text-black dark:text-white flex flex-col items-center justify-center p-6 text-center"
         >
-          <img src="/logo.png" alt="ZedBute logo" className="h-24 w-24 rounded-3xl shadow-glow mb-6" />
-          <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight mb-2">
-            Welcome to zed<span className="text-muted-foreground">B</span>ute
+          <img src="/logo.png" alt="ZedBute logo" className="h-24 w-24 rounded-md border border-neutral-200 dark:border-neutral-800 mb-6" />
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">
+            Welcome to ZedBute
           </h1>
           <p className="text-muted-foreground mb-8 max-w-xs">
             Music distribution for independent artists, right from your pocket.
           </p>
           <div className="space-y-4 mb-10 text-left max-w-xs w-full">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Upload className="h-5 w-5 text-primary" /></div>
+              <div className="h-10 w-10 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center shrink-0"><Upload className="h-5 w-5" /></div>
               <p className="text-sm">Upload your single, EP or album in minutes</p>
             </div>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Globe className="h-5 w-5 text-primary" /></div>
+              <div className="h-10 w-10 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center shrink-0"><Globe className="h-5 w-5" /></div>
               <p className="text-sm">We deliver it to 150+ platforms worldwide</p>
             </div>
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0"><Banknote className="h-5 w-5 text-primary" /></div>
+              <div className="h-10 w-10 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center shrink-0"><Banknote className="h-5 w-5" /></div>
               <p className="text-sm">You keep 100% of your royalties, always</p>
             </div>
           </div>
-          <Button size="lg" variant="hero" data-testid="pwa-onboarding-start" onClick={finishOnboarding}>
+          <Button size="lg" data-testid="pwa-onboarding-start" onClick={finishOnboarding}>
             Start Distributing
           </Button>
         </div>

@@ -157,129 +157,129 @@ const Royalties = () => {
         <link rel="canonical" href="https://www.zedbute.com/" />
       </Helmet>
 
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white">
         <Navbar />
-        <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-6xl">
+        <div className="container mx-auto px-4 pt-24 pb-12 max-w-6xl">
 
-          <h1 className="text-3xl font-bold mb-6">Royalties</h1>
+          <h1 className="text-3xl font-bold tracking-tight mb-6">Royalties</h1>
 
           {/* Stats */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <Card className="bg-card border border-border rounded-lg">
+            <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
               <CardContent className="p-5">
-                <p className="text-xs text-muted-foreground mb-1">Total Cleared</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">Total Cleared</p>
                 <p className="text-2xl font-bold">${totalCleared.toFixed(2)}</p>
               </CardContent>
             </Card>
-            <Card className="bg-card border border-border rounded-lg">
+            <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
               <CardContent className="p-5">
-                <p className="text-xs text-muted-foreground mb-1">Total Paid Out</p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mb-1">Total Paid Out</p>
                 <p className="text-2xl font-bold">${totalPaid.toFixed(2)}</p>
               </CardContent>
             </Card>
-            <Card className="bg-card border border-border rounded-lg">
+            <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
               <CardContent className="p-5">
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs text-muted-foreground">Available Balance</p>
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">Available Balance</p>
+                  <Wallet className="h-4 w-4 text-neutral-400" />
                 </div>
-                <p className="text-2xl font-bold text-foreground">
+                <p className="text-2xl font-bold">
                   ${available.toFixed(2)}
                 </p>
                 {available >= 100 ? (
                   <Button
                     onClick={() => setShowWithdrawForm(true)}
-                    className="mt-3 w-full rounded-xl bg-gradient-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+                    className="mt-3 w-full rounded-md text-sm font-semibold"
                   >
                     <ArrowUpRight className="h-4 w-4 mr-2" />
                     Request Withdrawal
                   </Button>
                 ) : (
-                  <p className="text-xs text-muted-foreground mt-2">Minimum withdrawal: <strong>$100.00</strong></p>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-2">Minimum withdrawal: <strong className="text-black dark:text-white">$100.00</strong></p>
                 )}
               </CardContent>
             </Card>
           </div>
 
-{/* Withdrawal Form */}
-           {showWithdrawForm && (
-             <Card className="bg-card border border-border rounded-lg mb-6 sm:mb-8">
-               <CardContent className="p-4 sm:p-6">
-                 <h2 className="text-lg font-semibold mb-3 sm:mb-4">Request Withdrawal</h2>
-                 <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-2 gap-3 sm:gap-4">
-                   <div>
-                     <Label htmlFor="withdrawAmount" className="text-sm">Amount (USD)</Label>
-                     <Input
-                       id="withdrawAmount"
-                       type="number"
-                       placeholder="100.00"
-                       value={withdrawAmount}
-                       onChange={(e) => setWithdrawAmount(e.target.value)}
-                       min="100"
-                       step="0.01"
-                       className="h-10 mt-1"
-                     />
-                   </div>
-                   <div>
-                     <Label htmlFor="withdrawBank" className="text-sm">Bank Name</Label>
-                     <Input
-                       id="withdrawBank"
-                       placeholder="e.g., Zanaco"
-                       value={withdrawBank}
-                       onChange={(e) => setWithdrawBank(e.target.value)}
-                       className="h-10 mt-1"
-                     />
-                   </div>
-                   <div>
-                     <Label htmlFor="withdrawAccount" className="text-sm">Account Number</Label>
-                     <Input
-                       id="withdrawAccount"
-                       placeholder="Account number"
-                       value={withdrawAccount}
-                       onChange={(e) => setWithdrawAccount(e.target.value)}
-                       className="h-10 mt-1"
-                     />
-                   </div>
-                   <div>
-                     <Label htmlFor="withdrawCode" className="text-sm">Bank Code / SWIFT</Label>
-                     <Input
-                       id="withdrawCode"
-                       placeholder="ZABA"
-                       value={withdrawCode}
-                       onChange={(e) => setWithdrawCode(e.target.value)}
-                       className="h-10 mt-1"
-                     />
-                   </div>
-                 </div>
-                 <div className="flex flex-col xs:flex-row gap-2 mt-4">
-                   <Button
-                     onClick={handleWithdraw}
-                     disabled={submittingWithdraw || available < 100}
-                     className="flex-1 bg-gradient-primary text-primary-foreground h-10"
-                   >
-                     {submittingWithdraw ? "Submitting..." : "Submit Request"}
-                   </Button>
-                   <Button variant="outline" onClick={() => setShowWithdrawForm(false)} className="flex-1 h-10">
-                     Cancel
-                   </Button>
-                 </div>
-               </CardContent>
-             </Card>
-           )}
+          {/* Withdrawal Form */}
+          {showWithdrawForm && (
+            <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md mb-6 sm:mb-8">
+              <CardContent className="p-4 sm:p-6">
+                <h2 className="text-lg font-semibold mb-3 sm:mb-4">Request Withdrawal</h2>
+                <div className="grid grid-cols-1 xs:grid-cols-2 md:grid-cols-2 gap-3 sm:gap-4">
+                  <div>
+                    <Label htmlFor="withdrawAmount" className="text-sm">Amount (USD)</Label>
+                    <Input
+                      id="withdrawAmount"
+                      type="number"
+                      placeholder="100.00"
+                      value={withdrawAmount}
+                      onChange={(e) => setWithdrawAmount(e.target.value)}
+                      min="100"
+                      step="0.01"
+                      className="h-10 mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="withdrawBank" className="text-sm">Bank Name</Label>
+                    <Input
+                      id="withdrawBank"
+                      placeholder="e.g., Zanaco"
+                      value={withdrawBank}
+                      onChange={(e) => setWithdrawBank(e.target.value)}
+                      className="h-10 mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="withdrawAccount" className="text-sm">Account Number</Label>
+                    <Input
+                      id="withdrawAccount"
+                      placeholder="Account number"
+                      value={withdrawAccount}
+                      onChange={(e) => setWithdrawAccount(e.target.value)}
+                      className="h-10 mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="withdrawCode" className="text-sm">Bank Code / SWIFT</Label>
+                    <Input
+                      id="withdrawCode"
+                      placeholder="ZABA"
+                      value={withdrawCode}
+                      onChange={(e) => setWithdrawCode(e.target.value)}
+                      className="h-10 mt-1"
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-col xs:flex-row gap-2 mt-4">
+                  <Button
+                    onClick={handleWithdraw}
+                    disabled={submittingWithdraw || available < 100}
+                    className="flex-1 h-10 rounded-md"
+                  >
+                    {submittingWithdraw ? "Submitting..." : "Submit Request"}
+                  </Button>
+                  <Button variant="outline" onClick={() => setShowWithdrawForm(false)} className="flex-1 h-10 rounded-md">
+                    Cancel
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Royalty History */}
-          <Card className="bg-card border border-border rounded-lg mb-8">
+          <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md mb-8">
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <Download className="h-5 w-5" />
                 Royalty History
               </CardTitle>
               <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-muted-foreground" />
+                <Filter className="h-4 w-4 text-neutral-400" />
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="text-sm border border-border rounded-lg px-2 py-1 bg-background"
+                  className="text-sm border border-neutral-200 dark:border-neutral-800 rounded-md px-2 py-1 bg-white dark:bg-neutral-950"
                 >
                   <option value="all">All Statuses</option>
                   <option value="cleared">Cleared</option>
@@ -291,11 +291,11 @@ const Royalties = () => {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <p className="text-sm text-muted-foreground">Loading...</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Loading...</p>
               ) : filteredRoyalties.length === 0 ? (
                 <div className="text-center py-10">
-                  <Wallet className="mx-auto h-10 w-10 text-muted-foreground/40 mb-2" />
-                  <p className="text-sm text-muted-foreground">No royalty records yet</p>
+                  <Wallet className="mx-auto h-10 w-10 text-neutral-400 mb-2" />
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">No royalty records yet</p>
                 </div>
               ) : (
                 <Table>
@@ -323,7 +323,7 @@ const Royalties = () => {
           </Card>
 
           {/* Withdrawal History */}
-          <Card className="bg-card border border-border rounded-lg">
+          <Card className="bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md">
             <CardHeader>
               <CardTitle className="text-base font-semibold flex items-center gap-2">
                 <ArrowUpRight className="h-5 w-5" />
@@ -333,8 +333,8 @@ const Royalties = () => {
             <CardContent>
               {withdrawals.length === 0 ? (
                 <div className="text-center py-10">
-                  <ArrowUpRight className="mx-auto h-10 w-10 text-muted-foreground/40 mb-2" />
-                  <p className="text-sm text-muted-foreground">No withdrawals yet</p>
+                  <ArrowUpRight className="mx-auto h-10 w-10 text-neutral-400 mb-2" />
+                  <p className="text-sm text-neutral-500 dark:text-neutral-400">No withdrawals yet</p>
                 </div>
               ) : (
                 <Table>

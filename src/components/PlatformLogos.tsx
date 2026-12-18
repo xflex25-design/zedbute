@@ -16,15 +16,15 @@ const platforms = [
 
 export const PlatformLogos = () => {
   return (
-    <section className="py-12 sm:py-16 px-4 bg-white text-black border-y border-black/10">
+    <section className="py-12 sm:py-16 px-4 bg-white dark:bg-neutral-950 text-black dark:text-white border-y border-neutral-200 dark:border-neutral-800">
       <div className="container mx-auto max-w-5xl text-center">
-        <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-black/70 mb-8">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-neutral-600 dark:text-neutral-400 mb-8">
           Distribute to 150+ platforms including
         </p>
 
-        {/* Platforms graphic card with white background */}
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-black/10 shadow-lg mb-10 flex flex-col items-center justify-center">
-          <div className="w-full max-w-2xl overflow-hidden rounded-2xl flex items-center justify-center bg-white p-2">
+        {/* Platforms graphic card */}
+        <div className="bg-white rounded-md p-6 sm:p-10 border border-neutral-200 dark:border-neutral-800 mb-10 flex flex-col items-center justify-center">
+          <div className="w-full max-w-2xl overflow-hidden rounded-md flex items-center justify-center bg-white p-2">
             <img
               src="/assets/aistudio/BmPGx86Vg6CxYSPgQ5p5HGrAlQ_00f93a26.png"
               alt="Global Music Distribution Platforms"
@@ -35,11 +35,11 @@ export const PlatformLogos = () => {
         </div>
 
         {/* Platform name chips */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 max-w-4xl mx-auto">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 max-w-4xl mx-auto">
           {platforms.map((name) => (
             <span
               key={name}
-              className="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-black/5 text-black border border-black/10 shadow-sm hover:bg-black hover:text-white transition-all duration-300"
+              className="px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-medium bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white border border-neutral-200 dark:border-neutral-800 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
             >
               {name}
             </span>

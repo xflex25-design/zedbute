@@ -6,75 +6,75 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 0 0% 0%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 0 0% 0%;
 
-    --primary: 24 95% 53%;
+    --primary: 0 0% 0%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222 47% 11.2%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 0%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 45%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222 47% 11.2%;
+    --accent: 0 0% 96%;
+    --accent-foreground: 0 0% 0%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 24 95% 53%;
+    --border: 0 0% 90%;
+    --input: 0 0% 83%;
+    --ring: 0 0% 0%;
 
     --radius: 0.5rem;
 
-    --gradient-primary: linear-gradient(135deg, hsl(24 95% 53%), hsl(28 100% 45%));
-    --gradient-hero: linear-gradient(180deg, hsl(210 40% 98%) 0%, hsl(210 30% 94%) 100%);
-    --shadow-glow: 0 0 24px hsl(24 95% 53% / 0.15);
-    --shadow-card: 0 1px 3px 0 rgb(0 0% 0% / 0.05), 0 1px 2px -1px rgb(0 0% 0% / 0.05);
+    --gradient-primary: linear-gradient(135deg, hsl(0 0% 0%), hsl(0 0% 16%));
+    --gradient-hero: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(0 0% 98%) 100%);
+    --shadow-glow: 0 4px 16px rgb(0 0 0 / 0.08);
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.04);
   }
 
   .dark {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 98%;
+    --background: 0 0% 4%;
+    --foreground: 0 0% 100%;
 
-    --card: 222 47% 10%;
-    --card-foreground: 210 40% 98%;
+    --card: 0 0% 4%;
+    --card-foreground: 0 0% 100%;
 
-    --popover: 222 47% 10%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 0 0% 100%;
 
-    --primary: 24 95% 53%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 0%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 0 0% 9%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 0 0% 9%;
+    --muted-foreground: 0 0% 64%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 0 0% 9%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 45%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 24 95% 53%;
+    --border: 0 0% 15%;
+    --input: 0 0% 25%;
+    --ring: 0 0% 100%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(24 95% 53%), hsl(28 100% 45%));
-    --gradient-hero: linear-gradient(180deg, hsl(222 47% 7%) 0%, hsl(222 47% 10%) 100%);
-    --shadow-glow: 0 0 24px hsl(24 95% 53% / 0.2);
-    --shadow-card: 0 4px 6px -1px rgb(0 0% 0% / 0.3), 0 2px 4px -2px rgb(0 0% 0% / 0.3);
+    --gradient-primary: linear-gradient(135deg, hsl(0 0% 100%), hsl(0 0% 86%));
+    --gradient-hero: linear-gradient(180deg, hsl(0 0% 4%) 0%, hsl(0 0% 6%) 100%);
+    --shadow-glow: 0 4px 16px rgb(0 0 0 / 0.35);
+    --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.25);
   }
 }
 
@@ -92,33 +92,33 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Typography hierarchy - refined for better visual rhythm */
+  /* Typography hierarchy - clean editorial monochrome matching Dashboard */
   h1, h2, h3, h4, h5, h6 {
     @apply font-display tracking-tight;
   }
 
   h1 {
-    @apply text-4xl md:text-5xl lg:text-6xl leading-tight font-bold;
+    @apply text-3xl md:text-4xl leading-tight font-semibold;
   }
 
   h2 {
-    @apply text-3xl md:text-4xl font-bold;
+    @apply text-2xl md:text-3xl font-semibold;
   }
 
   h3 {
-    @apply text-2xl font-semibold;
-  }
-
-  h4 {
     @apply text-xl font-semibold;
   }
 
-  h5 {
+  h4 {
     @apply text-lg font-semibold;
   }
 
-  h6 {
+  h5 {
     @apply text-base font-semibold;
+  }
+
+  h6 {
+    @apply text-sm font-semibold;
   }
 
   p {
@@ -130,14 +130,14 @@
     @apply text-xs text-muted-foreground font-medium tracking-wide;
   }
 
-  /* Focus ring - more visible */
+  /* Focus ring */
   *:focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 
   /* Selection */
   ::selection {
-    @apply bg-primary/25 text-foreground;
+    @apply bg-foreground text-background;
   }
 
   @media (max-width: 639px) {
@@ -148,6 +148,15 @@
 
   input, textarea, button {
     font-size: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 

@@ -10,18 +10,18 @@ import { cn } from "@/lib/utils";
 
 const linkClass = (isActive: boolean) =>
   cn(
-    "text-sm font-medium px-3 py-2 rounded-md transition-all duration-200",
+    "text-sm px-3 py-2 rounded-md transition-colors whitespace-nowrap",
     isActive
-      ? "text-primary bg-primary/10"
-      : "text-foreground/80 hover:text-foreground hover:bg-muted/50"
+      ? "bg-white text-black font-medium"
+      : "text-neutral-300 hover:bg-white/10 hover:text-white"
   );
 
 const mobileLinkClass = (isActive: boolean) =>
   cn(
-    "flex items-center text-sm font-medium rounded-md transition-all duration-200 py-3 px-4 min-h-[44px]",
+    "flex items-center text-sm rounded-md transition-colors py-3 px-4 min-h-[44px]",
     isActive
-      ? "text-primary bg-primary/10"
-      : "text-foreground hover:text-primary hover:bg-muted/50"
+      ? "bg-white text-black font-medium"
+      : "text-neutral-300 hover:bg-white/10 hover:text-white"
   );
 
 export const Navbar = () => {
@@ -84,11 +84,11 @@ export const Navbar = () => {
 
   if (adminOnlyHeader) {
     return (
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between h-16">
-            <Link to="/admin" className="flex items-center gap-2 shrink-0">
-              <img src="/logo.png" alt="ZedBute logo" className="h-10 w-auto object-contain shrink-0" />
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-black text-white border-b border-neutral-800 h-16">
+        <div className="container mx-auto px-4 sm:px-8 h-full">
+          <div className="flex items-center justify-between h-full">
+            <Link to="/admin" className="text-2xl font-bold tracking-tight text-white whitespace-nowrap shrink-0">
+              ZedBute
             </Link>
 
             <div className="flex items-center gap-2">
@@ -97,13 +97,22 @@ export const Navbar = () => {
                   Admin Dashboard
                 </Link>
               )}
-              <ThemeToggle />
+              <ThemeToggle onBlackSurface />
               {user ? (
-                <Button onClick={handleSignOut} variant="outline" size="sm" className="h-9">
+                <Button
+                  onClick={handleSignOut}
+                  variant="outline"
+                  size="sm"
+                  className="h-9 border-white/25 bg-black text-white hover:bg-white/10 hover:text-white"
+                >
                   Sign Out
                 </Button>
               ) : (
-                <Button variant="hero" size="sm" className="h-9" onClick={() => navigate("/auth")}>
+                <Button
+                  size="sm"
+                  className="h-9 bg-white text-black hover:bg-neutral-200 font-medium rounded-md"
+                  onClick={() => navigate("/auth")}
+                >
                   Login
                 </Button>
               )}
@@ -115,11 +124,15 @@ export const Navbar = () => {
   }
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-      <div className="container mx-auto px-4">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-black text-white border-b border-neutral-800">
+      <div className="container mx-auto px-4 sm:px-8">
         <div className="flex items-center justify-between h-16">
-          <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2 shrink-0" onClick={closeMobile}>
-            <img src="/logo.png" alt="ZedBute logo" className="h-10 w-auto object-contain shrink-0" />
+          <Link
+            to={user ? "/dashboard" : "/"}
+            className="text-2xl font-bold tracking-tight text-white whitespace-nowrap shrink-0"
+            onClick={closeMobile}
+          >
+            ZedBute
           </Link>
 
           {/* Desktop Navigation */}
@@ -141,13 +154,33 @@ export const Navbar = () => {
             <Link to="/pricing" className={linkClass(location.pathname === "/pricing")}>Pricing</Link>
             <Link to="/premium" className={linkClass(location.pathname === "/premium")}>Premium</Link>
             <Link to="/blog" className={linkClass(location.pathname === "/blog")}>Blog</Link>
-            <ThemeToggle />
+            <ThemeToggle onBlackSurface />
             {user ? (
-              <Button onClick={handleSignOut} variant="outline" size="sm">Sign Out</Button>
+              <Button
+                onClick={handleSignOut}
+                variant="outline"
+                size="sm"
+                className="ml-1 border-white/25 bg-black text-white hover:bg-white/10 hover:text-white"
+              >
+                Sign Out
+              </Button>
             ) : (
-              <div className="flex gap-3">
-                <Button variant="ghost" size="sm" onClick={() => navigate('/auth')}>Login</Button>
-                <Button variant="hero" size="sm" className="rounded-full px-5" onClick={() => navigate('/upload-release')}>Start Release</Button>
+              <div className="flex items-center gap-2 ml-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-neutral-200 hover:bg-white/10 hover:text-white"
+                  onClick={() => navigate('/auth')}
+                >
+                  Login
+                </Button>
+                <Button
+                  size="sm"
+                  className="rounded-md bg-white text-black hover:bg-neutral-200 font-medium px-4"
+                  onClick={() => navigate('/upload-release')}
+                >
+                  Start Release
+                </Button>
               </div>
             )}
           </div>
@@ -155,12 +188,25 @@ export const Navbar = () => {
           {/* Mobile Auth Button + Hamburger Toggle */}
           <div className="md:hidden flex items-center gap-2">
             {user ? (
-              <Button onClick={handleSignOut} variant="outline" size="sm" className="h-9">Sign Out</Button>
+              <Button
+                onClick={handleSignOut}
+                variant="outline"
+                size="sm"
+                className="h-9 border-white/25 bg-black text-white hover:bg-white/10 hover:text-white"
+              >
+                Sign Out
+              </Button>
             ) : (
-              <Button variant="hero" size="sm" className="h-9" onClick={() => navigate("/auth")}>Login</Button>
+              <Button
+                size="sm"
+                className="h-9 rounded-md bg-white text-black hover:bg-neutral-200 font-medium"
+                onClick={() => navigate("/auth")}
+              >
+                Login
+              </Button>
             )}
             <button
-              className="flex items-center justify-center h-11 w-11 rounded-lg hover:bg-muted transition-colors"
+              className="flex items-center justify-center h-11 w-11 rounded-md text-white hover:bg-white/10 transition-colors"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileMenuOpen}
@@ -174,11 +220,11 @@ export const Navbar = () => {
       {/* Mobile Slide-down Panel */}
       <div
         className={cn(
-          "md:hidden overflow-hidden transition-all duration-300 ease-out",
-          mobileMenuOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+          "md:hidden overflow-hidden transition-all duration-300 ease-out bg-black text-white",
+          mobileMenuOpen ? "max-h-[540px] opacity-100" : "max-h-0 opacity-0"
         )}
       >
-        <div className="container mx-auto px-4 pb-4 space-y-1 border-t border-border pt-2">
+        <div className="container mx-auto px-4 pb-4 space-y-1 border-t border-white/15 pt-2">
           {!user && <Link to="/" className={mobileLinkClass(location.pathname === "/")} onClick={closeMobile}>Home</Link>}
           <Link to="/upload-release" className={mobileLinkClass(location.pathname === "/upload-release")} onClick={closeMobile}>Upload Release</Link>
           {user && (
@@ -196,16 +242,36 @@ export const Navbar = () => {
           <Link to="/pricing" className={mobileLinkClass(location.pathname === "/pricing")} onClick={closeMobile}>Pricing</Link>
           <Link to="/premium" className={mobileLinkClass(location.pathname === "/premium")} onClick={closeMobile}>Premium</Link>
           <Link to="/blog" className={mobileLinkClass(location.pathname === "/blog")} onClick={closeMobile}>Blog</Link>
-          <div className="pt-2 space-y-2">
-            <div className="px-4">
-              <ThemeToggle />
+          <div className="pt-2 space-y-2 border-t border-white/15">
+            <div className="pt-1">
+              <ThemeToggle onBlackSurface className="w-full justify-start" />
             </div>
             {user ? (
-              <Button onClick={handleSignOut} variant="outline" size="sm" className="w-full h-11">Sign Out</Button>
+              <Button
+                onClick={handleSignOut}
+                variant="outline"
+                size="sm"
+                className="w-full h-11 border-white/25 bg-black text-white hover:bg-white/10 hover:text-white"
+              >
+                Sign Out
+              </Button>
             ) : (
               <div className="flex flex-col gap-2">
-                <Button variant="ghost" size="sm" onClick={() => { navigate("/auth"); closeMobile(); }} className="w-full h-11">Login</Button>
-                <Button variant="hero" size="sm" onClick={() => { navigate("/upload-release"); closeMobile(); }} className="w-full h-11 rounded-full">Start Release</Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => { navigate("/auth"); closeMobile(); }}
+                  className="w-full h-11 text-white hover:bg-white/10 hover:text-white"
+                >
+                  Login
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={() => { navigate("/upload-release"); closeMobile(); }}
+                  className="w-full h-11 rounded-md bg-white text-black hover:bg-neutral-200 font-medium"
+                >
+                  Start Release
+                </Button>
               </div>
             )}
           </div>

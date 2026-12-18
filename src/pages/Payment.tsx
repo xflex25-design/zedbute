@@ -12,7 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -785,10 +785,10 @@ export default function Payment() {
 
   if (initializing) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-hero">
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-neutral-950 text-black dark:text-white">
         <div className="text-center space-y-3">
-          <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
-          <p className="text-sm text-muted-foreground">Preparing secure checkout...</p>
+          <Loader2 className="h-10 w-10 animate-spin mx-auto" />
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">Preparing secure checkout...</p>
         </div>
       </div>
     );
@@ -799,239 +799,224 @@ export default function Payment() {
   const isProcessing = step === "processing";
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
-
-      <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12">
-        <div className="max-w-sm sm:max-w-lg mx-auto">
-          {!isSuccess && !isFailed && (
-            <>
-              {/* Step Indicator */}
-              <div className="flex items-center justify-center gap-2 mb-6">
-                {["details", "method", "processing"].map((s, idx) => {
-                  const stepNum = idx + 1;
-                  const isActive = step === s;
-                  const isPast = ["details", "method", "processing"].indexOf(step) > idx;
-                  return (
-                    <div key={s} className="flex items-center gap-2">
-                      {idx > 0 && (
-                        <div className={`h-px w-6 sm:w-8 ${isPast ? "bg-primary" : "bg-border"}`} />
-                      )}
-                      <div className="flex items-center gap-1.5">
-                        <div
-                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
-                            isActive
-                              ? "bg-primary text-primary-foreground shadow-glow"
-                              : isPast
-                                ? "bg-primary/20 text-primary border border-primary/30"
-                                : "bg-muted text-muted-foreground border border-border"
-                          }`}
-                        >
-                          {isPast ? <CheckCircle2 className="h-4 w-4" /> : stepNum}
-                        </div>
-                        <span className={`text-xs font-medium hidden sm:inline ${isActive ? "text-foreground" : "text-muted-foreground"}`}>
-                          {s === "details" ? "Details" : s === "method" ? "Method" : "Processing"}
-                        </span>
-                      </div>
+    <ArtistWorkspaceLayout activeRoute="payment" breadcrumb="Checkout > Payment" maxWidthClass="max-w-lg">
+      <div>
+        {!isSuccess && !isFailed && (
+          <div className="flex items-center justify-center gap-2 mb-6">
+            {["details", "method", "processing"].map((s, idx) => {
+              const stepNum = idx + 1;
+              const isActive = step === s;
+              const isPast = ["details", "method", "processing"].indexOf(step) > idx;
+              return (
+                <div key={s} className="flex items-center gap-2">
+                  {idx > 0 && (
+                    <div className={`h-px w-6 sm:w-8 ${isPast ? "bg-black dark:bg-white" : "bg-neutral-200 dark:bg-neutral-800"}`} />
+                  )}
+                  <div className="flex items-center gap-1.5">
+                    <div
+                      className={`w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
+                        isActive
+                          ? "bg-black text-white dark:bg-white dark:text-black"
+                          : isPast
+                            ? "bg-neutral-100 text-black border border-black dark:bg-neutral-900 dark:text-white dark:border-white"
+                            : "bg-neutral-100 dark:bg-neutral-900 text-neutral-500 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800"
+                      }`}
+                    >
+                      {isPast ? <CheckCircle2 className="h-4 w-4" /> : stepNum}
                     </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
+                    <span className={`text-xs font-medium hidden sm:inline ${isActive ? "text-black dark:text-white" : "text-neutral-500 dark:text-neutral-400"}`}>
+                      {s === "details" ? "Details" : s === "method" ? "Method" : "Processing"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
-          <div
-            className={`rounded-2xl border shadow-card transition-all duration-500 ${
-              isSuccess
-                ? "border-foreground/40 bg-card backdrop-blur-md"
-                : isFailed
-                  ? "border-destructive/50 bg-card backdrop-blur-md"
-                  : "border-border bg-card backdrop-blur-sm"
-            }`}
-          >
-            {isSuccess ? (
-              /* SUCCESS STATE */
-              <div className="p-8 sm:p-10 text-center space-y-5">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-foreground text-background mb-2">
-                  <CheckCircle2 className="h-8 w-8" />
-                </div>
-                <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">Payment Successful!</h2>
-                      <p className="text-muted-foreground text-sm sm:text-base">
-                        Your <span className="text-foreground font-semibold">{paymentLabel}</span> payment of <span className="text-foreground font-semibold">{formatZmwPrice(paymentAmount)}</span> has been confirmed.
-                      </p>
-                </div>
-                <div className="rounded-xl bg-muted/50 border border-border p-4 text-left space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-foreground">
-                    <ShieldCheck className="h-4 w-4 text-foreground" />
-                    <span>Transaction secured with 256-bit encryption</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    Reference: <span className="text-foreground font-mono">{paymentType}-{crypto.randomUUID().slice(0, 8)}</span>
-                  </p>
-                </div>
-                <Button
-                  className="w-full h-12 font-semibold"
-                  onClick={() => goTo(returnUrl || "/dashboard")}
-                >
-                  Go to Dashboard
-                  <ArrowRight className="h-4 w-4 ml-2" />
-                </Button>
+        <div
+          className={`rounded-md border bg-white dark:bg-neutral-950 ${
+            isSuccess
+              ? "border-black dark:border-white"
+              : isFailed
+                ? "border-red-600"
+                : "border-neutral-200 dark:border-neutral-800"
+          }`}
+        >
+          {isSuccess ? (
+            /* SUCCESS STATE */
+            <div className="p-8 sm:p-10 text-center space-y-5">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-md bg-black text-white dark:bg-white dark:text-black mb-2">
+                <CheckCircle2 className="h-7 w-7" />
               </div>
-            ) : isFailed ? (
-              /* FAILED STATE */
-              <div className="p-8 sm:p-10 text-center space-y-5">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive text-destructive-foreground mb-2">
-                  <XCircle className="h-8 w-8" />
-                </div>
-                <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">Payment Cancelled</h2>
-                  <p className="text-muted-foreground text-sm sm:text-base">
-                    {paymentError || "Something went wrong with your payment."}
-                  </p>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button
-                    className="flex-1 h-12 font-semibold"
-                    onClick={retryPayment}
-                  >
-                    Try Again
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="flex-1 h-12"
-                    onClick={() => navigate("/contact")}
-                  >
-                    Contact Support
-                  </Button>
-                </div>
-              </div>
-            ) : isProcessing ? (
-              /* PROCESSING STATE */
-              <div className="p-8 sm:p-10 text-center space-y-5">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-2">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">Processing Payment</h2>
-                  <p className="text-muted-foreground text-sm sm:text-base">
-                    Securing connection and authorizing transaction...
-                  </p>
-                </div>
-                <div className="rounded-xl bg-muted/50 border border-border p-4 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                    <span className="text-sm text-foreground">Connecting to payment gateway...</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full border-2 border-border" />
-                    <span className="text-sm text-muted-foreground">Waiting for confirmation...</span>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Please do not close this window. Check your phone for the Mobile Money PIN prompt.
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Payment Successful!</h2>
+                <p className="text-neutral-500 dark:text-neutral-400 text-sm sm:text-base">
+                  Your <span className="text-black dark:text-white font-semibold">{paymentLabel}</span> payment of <span className="text-black dark:text-white font-semibold">{formatZmwPrice(paymentAmount)}</span> has been confirmed.
                 </p>
               </div>
-            ) : (
-              /* MAIN PAYMENT FORM */
-              <>
-                <div className="p-6 sm:p-8">
-                  {/* Header */}
-                  <div className="text-center mb-6">
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 mb-3">
-                      <Lock className="h-6 w-6 text-primary" />
-                    </div>
-                    <h1 className="text-xl sm:text-2xl font-bold text-foreground">
-                      {paymentLabel} Payment
-                    </h1>
-                    <p className="text-3xl sm:text-4xl font-bold text-foreground mt-2 tracking-tight">
-                      {formatZmwPrice(paymentAmount)}
-                    </p>
-                  </div>
-
-                  {/* Trust Badges */}
-                  <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
-                    <span className="inline-flex items-center gap-1.5 text-xs bg-muted text-foreground border border-border rounded-full px-3 py-1.5 font-semibold">
-                      <Smartphone className="h-3.5 w-3.5" /> MTN MoMo
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs bg-muted text-foreground border border-border rounded-full px-3 py-1.5 font-semibold">
-                      <Smartphone className="h-3.5 w-3.5" /> Airtel Money
-                    </span>
-                  </div>
-
-                  {/* Security Notice */}
-                  <div className="flex items-center justify-center gap-2 mb-6 text-xs text-muted-foreground">
-                    <Lock className="h-3.5 w-3.5" />
-                    <span>Secured & Encrypted Local Payments</span>
-                  </div>
-
-                  {/* Mobile Money Form */}
-                  <div className="space-y-2 mb-6">
-                    <Label htmlFor="phone" className="flex items-center gap-2 text-sm font-medium text-foreground">
-                      <Phone className="h-4 w-4 text-muted-foreground" />
-                      Phone Number
-                    </Label>
-                    <Input
-                      id="phone"
-                      type="tel"
-                      placeholder="097 123 4567"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      className="h-12"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Enter the number linked to your mobile money account.
-                    </p>
-                  </div>
-
-                  {/* CTA Button */}
-                  <Button
-                    className="w-full h-12 text-base font-semibold transition-all duration-200 hover:scale-[1.01] active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
-                    size="lg"
-                    disabled={processing}
-                    onClick={initiatePayment}
-                  >
-                    {processing ? (
-                      <>
-                        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                        Securing connection...
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="mr-2 h-5 w-5" />
-                        Pay {formatZmwPrice(paymentAmount)}
-                      </>
-                    )}
-                  </Button>
+              <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 text-left space-y-2">
+                <div className="flex items-center gap-2 text-sm">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>Transaction secured with 256-bit encryption</span>
                 </div>
-              </>
-            )}
-          </div>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Reference: <span className="text-black dark:text-white font-mono">{paymentType}-{crypto.randomUUID().slice(0, 8)}</span>
+                </p>
+              </div>
+              <Button
+                className="w-full h-11 font-semibold rounded-md"
+                onClick={() => goTo(returnUrl || "/dashboard")}
+              >
+                Go to Dashboard
+                <ArrowRight className="h-4 w-4 ml-2" />
+              </Button>
+            </div>
+          ) : isFailed ? (
+            /* FAILED STATE */
+            <div className="p-8 sm:p-10 text-center space-y-5">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-md bg-red-600 text-white mb-2">
+                <XCircle className="h-7 w-7" />
+              </div>
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Payment Cancelled</h2>
+                <p className="text-neutral-500 dark:text-neutral-400 text-sm sm:text-base">
+                  {paymentError || "Something went wrong with your payment."}
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button
+                  className="flex-1 h-11 font-semibold rounded-md"
+                  onClick={retryPayment}
+                >
+                  Try Again
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 h-11 rounded-md"
+                  onClick={() => navigate("/contact")}
+                >
+                  Contact Support
+                </Button>
+              </div>
+            </div>
+          ) : isProcessing ? (
+            /* PROCESSING STATE */
+            <div className="p-8 sm:p-10 text-center space-y-5">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-md bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 mb-2">
+                <Loader2 className="h-7 w-7 animate-spin" />
+              </div>
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-bold tracking-tight mb-2">Processing Payment</h2>
+                <p className="text-neutral-500 dark:text-neutral-400 text-sm sm:text-base">
+                  Securing connection and authorizing transaction...
+                </p>
+              </div>
+              <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full border-2 border-black dark:border-white border-t-transparent animate-spin" />
+                  <span className="text-sm">Connecting to payment gateway...</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-5 h-5 rounded-full border-2 border-neutral-300 dark:border-neutral-700" />
+                  <span className="text-sm text-neutral-500 dark:text-neutral-400">Waiting for confirmation...</span>
+                </div>
+              </div>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                Please do not close this window. Check your phone for the Mobile Money PIN prompt.
+              </p>
+            </div>
+          ) : (
+            /* MAIN PAYMENT FORM */
+            <div className="p-6 sm:p-8">
+              <div className="text-center mb-6">
+                <div className="inline-flex items-center justify-center w-11 h-11 rounded-md bg-black text-white dark:bg-white dark:text-black mb-3">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  {paymentLabel} Payment
+                </h1>
+                <p className="text-3xl sm:text-4xl font-bold mt-2 tracking-tight">
+                  {formatZmwPrice(paymentAmount)}
+                </p>
+              </div>
 
-          {/* Bottom Trust Line */}
-          {!isSuccess && !isFailed && (
-            <div className="mt-6 text-center space-y-2">
-              <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-foreground/70" />
-                  SSL Encrypted
+              <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
+                <span className="inline-flex items-center gap-1.5 text-xs bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md px-3 py-1.5 font-semibold">
+                  <Smartphone className="h-3.5 w-3.5" /> MTN MoMo
                 </span>
-                <span className="flex items-center gap-1">
-                  <Lock className="h-3.5 w-3.5 text-foreground/70" />
-                  Secure Checkout
+                <span className="inline-flex items-center gap-1.5 text-xs bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md px-3 py-1.5 font-semibold">
+                  <Smartphone className="h-3.5 w-3.5" /> Airtel Money
                 </span>
               </div>
-                <p className="text-xs text-muted-foreground">
-                  Powered by{" "}
-                  <span className="text-foreground font-medium">
-                    Lenco
-                </span>
-                {" "}— Trusted by 10,000+ businesses
-              </p>
+
+              <div className="flex items-center justify-center gap-2 mb-6 text-xs text-neutral-500 dark:text-neutral-400">
+                <Lock className="h-3.5 w-3.5" />
+                <span>Secured & Encrypted Local Payments</span>
+              </div>
+
+              <div className="space-y-2 mb-6">
+                <Label htmlFor="phone" className="flex items-center gap-2 text-sm font-medium">
+                  <Phone className="h-4 w-4 text-neutral-400" />
+                  Phone Number
+                </Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="097 123 4567"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  className="h-11"
+                />
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Enter the number linked to your mobile money account.
+                </p>
+              </div>
+
+              <Button
+                className="w-full h-11 text-base font-semibold rounded-md disabled:opacity-70 disabled:cursor-not-allowed"
+                size="lg"
+                disabled={processing}
+                onClick={initiatePayment}
+              >
+                {processing ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Securing connection...
+                  </>
+                ) : (
+                  <>
+                    <Zap className="mr-2 h-5 w-5" />
+                    Pay {formatZmwPrice(paymentAmount)}
+                  </>
+                )}
+              </Button>
             </div>
           )}
         </div>
+
+        {!isSuccess && !isFailed && (
+          <div className="mt-6 text-center space-y-2">
+            <div className="flex items-center justify-center gap-4 text-xs text-neutral-500 dark:text-neutral-400">
+              <span className="flex items-center gap-1">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                SSL Encrypted
+              </span>
+              <span className="flex items-center gap-1">
+                <Lock className="h-3.5 w-3.5" />
+                Secure Checkout
+              </span>
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Powered by{" "}
+              <span className="text-black dark:text-white font-medium">
+                Lenco
+              </span>
+              {" "}— Trusted by 10,000+ businesses
+            </p>
+          </div>
+        )}
       </div>
-    </div>
+    </ArtistWorkspaceLayout>
   );
 }

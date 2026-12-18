@@ -148,24 +148,59 @@ async function verifyTokenViaSessionEndpoint(
 
 export async function isUserAdminInDb(
   userId: string,
-  env?: RuntimeEnv
+  env?: RuntimeEnv,
+  email?: string
 ): Promise<boolean> {
-  if (!isValidUuid(userId)) return false;
   const sql = getNeonSql(env);
   if (!sql) return false;
 
-  try {
-    const rows = await sql`
-      SELECT 1
-      FROM public.user_roles
-      WHERE user_id = ${userId}::uuid
-        AND role = 'admin'
-      LIMIT 1
-    `;
-    return rows.length > 0;
-  } catch {
-    return false;
+  if (isValidUuid(userId)) {
+    try {
+      const rows = await sql`
+        SELECT 1
+        FROM public.user_roles
+        WHERE user_id = ${userId}::uuid
+          AND role = 'admin'
+        LIMIT 1
+      `;
+      if (rows.length > 0) return true;
+    } catch {
+      // Continue to email-based lookup
+    }
   }
+
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  if (normalizedEmail) {
+    try {
+      const profileRows = await sql`
+        SELECT 1
+        FROM public.user_roles ur
+        JOIN public.profiles p ON p.id = ur.user_id
+        WHERE lower(p.email) = ${normalizedEmail}
+          AND ur.role = 'admin'
+        LIMIT 1
+      `;
+      if (profileRows.length > 0) return true;
+    } catch {
+      // Ignore if profiles table unavailable
+    }
+
+    try {
+      const neonRows = await sql`
+        SELECT 1
+        FROM public.user_roles ur
+        JOIN neon_auth."user" nu ON nu.id = ur.user_id
+        WHERE lower(nu.email) = ${normalizedEmail}
+          AND ur.role = 'admin'
+        LIMIT 1
+      `;
+      if (neonRows.length > 0) return true;
+    } catch {
+      // Ignore if neon_auth schema unavailable
+    }
+  }
+
+  return false;
 }
 
 export async function authenticateBearerToken(
@@ -192,13 +227,18 @@ export async function authenticateBearerToken(
     if (!localVerified) {
       return { ok: false, status: 401, error: "Invalid or expired user session" };
     }
+    const configuredAdminEmail = getEnvVar("ADMIN_EMAIL", env).trim().toLowerCase();
+    const isAdmin =
+      localVerified.isAdmin ||
+      (Boolean(configuredAdminEmail) && localVerified.email === configuredAdminEmail) ||
+      (await isUserAdminInDb(localVerified.id, env, localVerified.email));
     return {
       ok: true,
       user: {
         id: localVerified.id,
         email: localVerified.email,
         jwt: token,
-        isAdmin: localVerified.isAdmin,
+        isAdmin,
       },
     };
   }

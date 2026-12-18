@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
-import { callAuthenticatedApi } from "@/lib/r2Upload";
-import { Navbar } from "@/components/Navbar";
+import { callAuthenticatedApi, callAuthenticatedGet } from "@/lib/r2Upload";
+import { AdminWorkspaceLayout } from "@/components/AdminWorkspaceLayout";
 import {
   Card,
   CardContent,
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { ExternalLink, Loader2, ShieldAlert, Save, Send } from "lucide-react";
+import { ExternalLink, Loader2, Save, Send, ShieldCheck } from "lucide-react";
 
 type ClaimStatus =
   | "New"
@@ -63,10 +63,10 @@ interface Claim {
 }
 
 const statusBadgeClass: Record<ClaimStatus, string> = {
-  New: "bg-muted text-foreground border border-border",
-  "Instructions Sent": "bg-secondary text-foreground border border-foreground/40",
-  "Awaiting Verification": "bg-muted/70 text-foreground border border-foreground/30",
-  Claimed: "bg-foreground text-background border border-foreground",
+  New: "bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-800",
+  "Instructions Sent": "bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white border border-neutral-300 dark:border-neutral-700",
+  "Awaiting Verification": "bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white border border-neutral-300 dark:border-neutral-700",
+  Claimed: "bg-black text-white dark:bg-white dark:text-black border border-black dark:border-white",
   Rejected: "bg-destructive text-destructive-foreground border border-destructive",
 };
 
@@ -98,7 +98,15 @@ const AdminSpotifyClaims = () => {
         .from("user_roles")
         .select("role")
         .eq("user_id", session.user.id);
-      const admin = !!roles?.some((r: any) => r.role === "admin");
+      let admin = !!roles?.some((r: any) => r.role === "admin");
+      if (!admin) {
+        try {
+          const statusRes = await callAuthenticatedGet<{ isAdmin?: boolean }>("/api/auth/admin-status");
+          admin = Boolean(statusRes?.isAdmin);
+        } catch {
+          // Keep false if unreachable
+        }
+      }
       setIsAdmin(admin);
       if (admin) await loadClaims();
     };
@@ -217,50 +225,29 @@ const AdminSpotifyClaims = () => {
     }
   }
 
-  if (isAdmin === null) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-gradient-hero">
-        <Navbar />
-        <div className="container mx-auto pt-24 max-w-md">
-          <Card>
-            <CardContent className="pt-6 text-center space-y-3">
-              <ShieldAlert className="h-12 w-12 mx-auto text-destructive" />
-              <h2 className="text-xl font-bold">Admins only</h2>
-              <p className="text-sm text-muted-foreground">
-                You don't have access to this page.
-              </p>
-              <Button onClick={() => navigate("/dashboard")}>Back</Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
-      <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-4xl">
-        <h1 className="text-3xl font-bold mb-1">Admin — Platform Claims</h1>
-        <p className="text-sm text-muted-foreground mb-6">
-          Review submissions, update claim status, and add notes. Artists
-          complete verification themselves on each platform's own site.
-        </p>
+    <AdminWorkspaceLayout
+      activeRoute="spotify-claims"
+      breadcrumb="Admin Console / Requests / Platform Claims"
+      isLoading={isAdmin === null}
+      isDenied={isAdmin === false}
+    >
+      <div className="space-y-6">
+        <div className="flex items-start gap-3 pb-5 border-b border-neutral-200 dark:border-neutral-800">
+          <div className="h-10 w-10 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+            <ShieldCheck className="h-5 w-5 text-black dark:text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Platform Claims</h1>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+              Review Spotify and Boomplay claim submissions, update status, and resend verification instructions.
+            </p>
+          </div>
+        </div>
 
         <div className="space-y-4">
           {claims.map((c) => (
-            <Card key={c.id} className="shadow-card">
+            <Card key={c.id} className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="text-base sm:text-lg flex items-center gap-2">
@@ -303,26 +290,26 @@ const AdminSpotifyClaims = () => {
                     href={c.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline break-all"
+                    className="inline-flex items-center gap-1 text-sm text-black dark:text-white underline underline-offset-4 hover:opacity-80 break-all"
                   >
                     {c.link}
                     <ExternalLink className="h-3 w-3 shrink-0" />
                   </a>
                 )}
                 {c.notes && (
-                  <p className="text-xs text-muted-foreground">
-                    <span className="font-medium">Artist notes:</span> {c.notes}
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                    <span className="font-medium text-black dark:text-white">Artist notes:</span> {c.notes}
                   </p>
                 )}
                 {c.payment_transaction_id && (
-                  <p className="text-xs text-muted-foreground">
-                    <span className="font-medium">Txn:</span>{" "}
+                  <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                    <span className="font-medium text-black dark:text-white">Txn:</span>{" "}
                     {c.payment_transaction_id}
                   </p>
                 )}
 
                 {(c.country_code || c.mobile_number || c.social_platform || c.social_profile_link || c.social_proof_file || c.label_proof_file) && (
-                  <div className="rounded-md bg-muted/40 border border-border p-3 text-xs space-y-1">
+                  <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3 text-xs space-y-1">
                     <p className="font-medium mb-1">Identity proof</p>
                     {(c.country_code || c.mobile_number) && (
                       <p className="text-muted-foreground">
@@ -421,13 +408,13 @@ const AdminSpotifyClaims = () => {
           ))}
 
           {claims.length === 0 && (
-            <p className="text-muted-foreground text-center">
-              No claims yet.
-            </p>
+            <div className="text-center py-12 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+              <p className="text-neutral-600 dark:text-neutral-400">No claims yet.</p>
+            </div>
           )}
         </div>
       </div>
-    </div>
+    </AdminWorkspaceLayout>
   );
 };
 

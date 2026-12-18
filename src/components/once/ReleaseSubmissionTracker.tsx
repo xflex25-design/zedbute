@@ -378,7 +378,7 @@ export function ReleaseSubmissionTracker({
   };
 
   return (
-    <Card className="mb-4 bg-card border border-border rounded-lg" data-testid="release-submission-tracker">
+    <Card className="mb-4 bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-md" data-testid="release-submission-tracker">
       <div className="p-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
@@ -434,16 +434,16 @@ export function ReleaseSubmissionTracker({
                     setActiveFilter(tab.key);
                     setShowAll(false);
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium border transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium border transition-colors ${
                     isActive
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-muted-foreground border-border hover:bg-muted/50 hover:text-foreground"
+                      ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
+                      : "bg-neutral-100 text-black border-neutral-200 dark:bg-neutral-900 dark:text-white dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`rounded px-1 py-0 text-[10px] ${
-                      isActive ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"
+                    className={`rounded-md px-1 py-0 text-[10px] ${
+                      isActive ? "bg-white/20 text-white dark:bg-black/15 dark:text-black" : "bg-neutral-200 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
                     }`}
                   >
                     {tab.count}
@@ -456,12 +456,12 @@ export function ReleaseSubmissionTracker({
 
         {/* Empty State */}
         {submissions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border/80 bg-muted/15 p-8 sm:p-10 text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-black text-white flex items-center justify-center mx-auto shadow-sm">
-              <Disc className="h-7 w-7 text-white" />
+          <div className="rounded-md border border-dashed border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-8 sm:p-10 text-center space-y-4">
+            <div className="w-12 h-12 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center mx-auto">
+              <Disc className="h-6 w-6" />
             </div>
             <div className="space-y-1.5 max-w-sm mx-auto">
-              <h3 className="text-base font-black text-black">No music releases or submissions yet</h3>
+              <h3 className="text-base font-semibold text-foreground">No music releases or submissions yet</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Ready to share your music with the world? Distribute your singles, EPs, or albums to Spotify, Apple Music, Boomplay, and 150+ streaming platforms instantly.
               </p>
@@ -470,14 +470,14 @@ export function ReleaseSubmissionTracker({
               <Button
                 type="button"
                 onClick={() => navigate("/upload-release")}
-                className="rounded-none font-black text-xs gap-2 px-6 h-10 bg-black text-white hover:bg-gray-800 shadow"
+                className="rounded-md text-xs gap-2 px-5 h-10 bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
               >
-                <Plus className="h-4 w-4 text-white" /> Start New Release Upload
+                <Plus className="h-4 w-4" /> Start New Release Upload
               </Button>
             </div>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-lg border border-border/70 bg-muted/20 p-6 text-center">
+          <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-6 text-center">
             <p className="text-xs text-muted-foreground">No submissions currently in this stage.</p>
           </div>
         ) : (
@@ -493,12 +493,12 @@ export function ReleaseSubmissionTracker({
                 <div
                   key={item.id}
                   data-testid={`submission-progress-${item.id}`}
-                  className={`rounded-lg border p-3.5 bg-background transition-colors ${
+                  className={`rounded-md border p-3.5 bg-white dark:bg-neutral-950 transition-colors ${
                     item.stage === "rejected"
-                      ? "border-destructive/40"
+                      ? "border-red-300 dark:border-red-900"
                       : item.isManualUnpaid
-                        ? "border-foreground/40"
-                        : "border-border"
+                        ? "border-black/40 dark:border-white/40"
+                        : "border-neutral-200 dark:border-neutral-800"
                   }`}
                 >
                   {/* Top Row: Artwork + Title + Status Badge */}

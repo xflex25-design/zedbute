@@ -54,18 +54,18 @@ const Contact = () => {
         <meta name="description" content="Contact ZedBute for support, distribution questions, or partnership inquiries." />
       </Helmet>
 
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white">
         <Navbar />
         <div className="container mx-auto px-4 pt-24 pb-12">
           <div className="max-w-3xl mx-auto">
             <div className="mb-8 text-center">
-              <h1 className="text-3xl sm:text-4xl font-bold">Contact ZedBute</h1>
-              <p className="text-muted-foreground mt-3">
+              <h1 className="text-3xl sm:text-4xl font-bold tracking-tight">Contact ZedBute</h1>
+              <p className="text-neutral-500 dark:text-neutral-400 mt-3">
                 Reach out for support, artist verification questions, or distribution help.
               </p>
             </div>
 
-            <Card className="shadow-card">
+            <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
               <CardHeader>
                 <CardTitle>Send us a message</CardTitle>
               </CardHeader>

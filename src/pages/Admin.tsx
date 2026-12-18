@@ -8,17 +8,29 @@ import {
   downloadAdminMediaFile,
   handleCoverImageError,
 } from "@/lib/r2Upload";
-import { Navbar } from "@/components/Navbar";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminWorkspaceLayout } from "@/components/AdminWorkspaceLayout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2,
-  ShieldAlert,
   CheckCircle2,
   Disc,
   Radio,
@@ -28,11 +40,10 @@ import {
   XCircle,
   Download,
   PencilLine,
-  ChevronDown,
-  ChevronUp,
   Search,
   RefreshCw,
   Music,
+  SlidersHorizontal,
 } from "lucide-react";
 
 const EMAILJS = {
@@ -76,8 +87,9 @@ interface AdminRelease {
   tracks?: AdminTrack[];
 }
 
-type AdminStatusTab = "pending" | "in_review" | "delivered" | "rejected" | "all";
+type AdminStatusTab = "all" | "pending" | "in_review" | "delivered" | "rejected";
 type ReviewActionStatus = "pending" | "in_review" | "delivered" | "rejected";
+type SortOption = "newest" | "oldest" | "title";
 
 interface EditableFields {
   title: string;
@@ -126,13 +138,13 @@ function statusBadgeClasses(status: string | null | undefined): string {
   const cat = normalizeTabCategory(status);
   switch (cat) {
     case "delivered":
-      return "bg-foreground text-background border-foreground";
+      return "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white";
     case "in_review":
-      return "bg-secondary text-secondary-foreground border-foreground/30";
+      return "bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white border-neutral-300 dark:border-neutral-700";
     case "rejected":
       return "bg-destructive text-destructive-foreground border-destructive";
     default:
-      return "bg-muted text-foreground border-border";
+      return "bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800";
   }
 }
 
@@ -143,9 +155,10 @@ const Admin = () => {
   const [releases, setReleases] = useState<AdminRelease[]>([]);
   const [loadingList, setLoadingList] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminStatusTab>("pending");
+  const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [searchQuery, setSearchQuery] = useState("");
   const [commentsById, setCommentsById] = useState<Record<string, string>>({});
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [selectedReleaseId, setSelectedReleaseId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForms, setEditForms] = useState<Record<string, EditableFields>>({});
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -182,6 +195,7 @@ const Admin = () => {
       if (admin) await loadReleases();
     };
     init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
   const hydrateReleaseState = (merged: AdminRelease[]) => {
@@ -243,7 +257,6 @@ const Admin = () => {
   };
 
   const startEditing = (release: AdminRelease) => {
-    setExpandedIds((prev) => ({ ...prev, [release.id]: true }));
     setEditingId(release.id);
     setEditForms((prev) => ({
       ...prev,
@@ -257,6 +270,15 @@ const Admin = () => {
         tracks: (release.tracks || []).map((t) => ({ id: t.id, title: t.title })),
       },
     }));
+  };
+
+  const openReviewDialog = (release: AdminRelease, editImmediately = false) => {
+    setSelectedReleaseId(release.id);
+    if (editImmediately) {
+      startEditing(release);
+    } else {
+      setEditingId(null);
+    }
   };
 
   const handleDownload = async (urlOrKey: string, label: string, keyTag: string) => {
@@ -401,6 +423,10 @@ const Admin = () => {
           : "Release updated successfully.",
       });
 
+      if (nextStatus) {
+        setSelectedReleaseId(null);
+      }
+
       await loadReleases();
     } catch (err: any) {
       toast({
@@ -415,11 +441,11 @@ const Admin = () => {
 
   const tabCounts = useMemo(() => {
     const counts: Record<AdminStatusTab, number> = {
+      all: releases.length,
       pending: 0,
       in_review: 0,
       delivered: 0,
       rejected: 0,
-      all: releases.length,
     };
     for (const r of releases) {
       const cat = normalizeTabCategory(r.status);
@@ -432,7 +458,7 @@ const Admin = () => {
 
   const filteredReleases = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return releases.filter((r) => {
+    const filtered = releases.filter((r) => {
       if (activeTab !== "all" && normalizeTabCategory(r.status) !== activeTab) {
         return false;
       }
@@ -443,36 +469,23 @@ const Admin = () => {
         (r.profile_email || "").toLowerCase().includes(q)
       );
     });
-  }, [releases, activeTab, searchQuery]);
 
-  if (isAdmin === null) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto" />
-        </div>
-      </div>
-    );
-  }
+    const sorted = [...filtered];
+    sorted.sort((a, b) => {
+      if (sortBy === "title") {
+        return (a.title || "").localeCompare(b.title || "");
+      }
+      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return sortBy === "oldest" ? timeA - timeB : timeB - timeA;
+    });
+    return sorted;
+  }, [releases, activeTab, searchQuery, sortBy]);
 
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen bg-gradient-hero">
-        <Navbar />
-        <div className="container mx-auto pt-24 max-w-md">
-          <Card>
-            <CardContent className="pt-6 text-center space-y-3">
-              <ShieldAlert className="h-12 w-12 mx-auto text-destructive" />
-              <h2 className="text-xl font-bold">Admins only</h2>
-              <p className="text-sm text-muted-foreground">You don't have access to this page.</p>
-              <Button onClick={() => navigate("/dashboard")}>Back</Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
+  const selectedRelease = useMemo(
+    () => releases.find((r) => r.id === selectedReleaseId) || null,
+    [releases, selectedReleaseId]
+  );
 
   const tabs: Array<{ key: AdminStatusTab; label: string; count: number }> = [
     { key: "pending", label: "Pending", count: tabCounts.pending },
@@ -482,58 +495,63 @@ const Admin = () => {
     { key: "all", label: "All", count: tabCounts.all },
   ];
 
+  const getTrackList = (r: AdminRelease) =>
+    r.tracks && r.tracks.length > 0
+      ? r.tracks
+      : r.audio_url
+        ? [{ track_number: 1, title: r.title, audio_url: r.audio_url }]
+        : [];
+
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
-      <div className="container mx-auto px-4 pt-20 sm:pt-24 pb-12 max-w-5xl">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">Admin — Releases</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Review paid submissions, fix metadata, download assets, and set status with artist comments.
-            </p>
+    <AdminWorkspaceLayout
+      activeRoute="submissions"
+      breadcrumb="Admin Console / Submissions"
+      pendingCount={tabCounts.pending}
+      isLoading={isAdmin === null}
+      isDenied={isAdmin === false}
+    >
+      <div className="space-y-6">
+        {/* Page Header */}
+        <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
+          <div className="flex items-start gap-3">
+            <div className="h-10 w-10 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center shrink-0 mt-0.5">
+              <Disc className="h-5 w-5 text-black dark:text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                All Submissions
+              </h1>
+              <p className="text-sm text-neutral-600 dark:text-neutral-400 mt-1">
+                Review paid releases, inspect metadata and audio files, and manage delivery status.
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={loadReleases}
-              disabled={loadingList}
-              className="gap-1.5"
-            >
-              <RefreshCw className={`h-4 w-4 ${loadingList ? "animate-spin" : ""}`} />
-              Refresh
-            </Button>
-            <Button variant="default" size="sm" onClick={() => navigate("/admin/distribution-engine")} className="gap-1.5">
-              <Radio className="h-4 w-4" /> Distribution Engine
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/payouts")}>
-              Manage Payouts
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/premium")}>
-              Premium Subs
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/spotify-claims")}>
-              Spotify Claims
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/playlist-submissions")}>
-              Playlist Submissions
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate("/admin/playlists")}>
-              Manage Playlists
-            </Button>
-          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/admin/distribution-engine")}
+            className="gap-2 rounded-md border-neutral-300 dark:border-neutral-700 whitespace-nowrap shrink-0"
+          >
+            <Radio className="h-4 w-4" />
+            Distribution Engine
+          </Button>
         </div>
 
         {banner && (
-          <div className="mb-4 p-4 bg-muted/50 border border-foreground/30 text-foreground rounded-lg flex items-center gap-2 animate-fade-in">
-            <CheckCircle2 className="h-5 w-5 shrink-0" /> <span>{banner}</span>
+          <div className="p-4 bg-neutral-50 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-black dark:text-white rounded-md flex items-center gap-2 text-sm">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{banner}</span>
           </div>
         )}
 
-        {/* Filter Tabs & Search */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Release status filters">
+        {/* Filter & Control Toolbar */}
+        <div className="space-y-3">
+          <div
+            className="flex flex-wrap items-center gap-2"
+            role="tablist"
+            aria-label="Release status filters"
+          >
             {tabs.map((tab) => {
               const active = activeTab === tab.key;
               return (
@@ -542,10 +560,10 @@ const Admin = () => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(tab.key)}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold border transition-colors ${
+                  className={`px-3.5 py-2 rounded-md text-xs font-semibold border transition-colors whitespace-nowrap shrink-0 tabular-nums ${
                     active
-                      ? "bg-foreground text-background border-foreground"
-                      : "bg-card text-foreground border-border hover:bg-muted"
+                      ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white"
+                      : "bg-white dark:bg-neutral-950 text-black dark:text-white border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-900"
                   }`}
                 >
                   {tab.label} ({tab.count})
@@ -554,75 +572,290 @@ const Admin = () => {
             })}
           </div>
 
-          <div className="relative w-full sm:w-64">
-            <Search className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              placeholder="Search title, artist, email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 h-9"
-            />
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 sm:max-w-sm">
+              <Search className="h-4 w-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input
+                placeholder="Search title, artist, email..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 h-9 rounded-md border-neutral-300 dark:border-neutral-700"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-neutral-500 dark:text-neutral-400 whitespace-nowrap flex items-center gap-1">
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  Sort By:
+                </span>
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                  <SelectTrigger className="h-9 w-40 rounded-md border-neutral-300 dark:border-neutral-700 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-md border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+                    <SelectItem value="newest">Newest first</SelectItem>
+                    <SelectItem value="oldest">Oldest first</SelectItem>
+                    <SelectItem value="title">Title (A–Z)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={loadReleases}
+                disabled={loadingList}
+                className="h-9 gap-1.5 rounded-md border-neutral-300 dark:border-neutral-700 whitespace-nowrap shrink-0"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingList ? "animate-spin" : ""}`} />
+                Reload
+              </Button>
+            </div>
           </div>
         </div>
 
-        <div className="space-y-4">
-          {filteredReleases.map((r) => {
-            const isExpanded = !!expandedIds[r.id];
+        {/* Loading Skeletons */}
+        {loadingList && releases.length === 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3, 4, 5, 6].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden"
+              >
+                <div className="aspect-square bg-neutral-100 dark:bg-neutral-900 animate-pulse" />
+                <div className="p-4 space-y-2.5">
+                  <div className="h-4 w-3/4 bg-neutral-200 dark:bg-neutral-800 rounded animate-pulse" />
+                  <div className="h-3.5 w-1/2 bg-neutral-100 dark:bg-neutral-900 rounded animate-pulse" />
+                  <div className="h-8 w-full bg-neutral-100 dark:bg-neutral-900 rounded animate-pulse mt-3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filteredReleases.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredReleases.map((r) => {
+              const trackList = getTrackList(r);
+              const submittedLabel = r.created_at
+                ? new Date(r.created_at).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })
+                : "—";
+
+              return (
+                <article
+                  key={r.id}
+                  className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden flex flex-col transition-colors hover:border-black dark:hover:border-white"
+                >
+                  {/* Visual Square Cover Header */}
+                  <button
+                    type="button"
+                    onClick={() => openReviewDialog(r)}
+                    className="relative aspect-square w-full bg-neutral-100 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 overflow-hidden block text-left group"
+                    aria-label={`Inspect ${r.title}`}
+                  >
+                    {r.cover_art_url ? (
+                      <img
+                        src={r.cover_art_url}
+                        alt={r.title}
+                        onError={(e) => handleCoverImageError(e)}
+                        className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-neutral-400">
+                        <Music className="h-10 w-10" />
+                        <span className="text-xs">No cover art</span>
+                      </div>
+                    )}
+                  </button>
+
+                  {/* Card Details */}
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <div>
+                        <h2 className="text-base font-bold tracking-tight text-black dark:text-white leading-snug line-clamp-1">
+                          {r.title}
+                        </h2>
+                        <p className="text-sm font-medium text-neutral-700 dark:text-neutral-300 truncate mt-0.5">
+                          {r.artist_name}
+                        </p>
+                        {r.profile_email && (
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
+                            {r.profile_email}
+                          </p>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
+                        {r.genre || "Uncategorized"} · {submittedLabel} · {trackList.length}{" "}
+                        {trackList.length === 1 ? "track" : "tracks"}
+                      </p>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                        <Badge
+                          variant="outline"
+                          className="capitalize text-[11px] rounded-md border-neutral-200 dark:border-neutral-800"
+                        >
+                          {r.release_type || "Single"}
+                        </Badge>
+                        <Badge className={`border text-[11px] rounded-md ${statusBadgeClasses(r.status)}`}>
+                          {statusBadgeLabel(r.status)}
+                        </Badge>
+                        {r.completion_email_sent_at && (
+                          <span className="text-[11px] text-neutral-500 dark:text-neutral-400 inline-flex items-center gap-1">
+                            <CheckCircle2 className="h-3 w-3 text-black dark:text-white" />
+                            Notified
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Card Footer Controls */}
+                    <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => openReviewDialog(r)}
+                        className="flex-1 h-9 rounded-md text-xs font-semibold"
+                      >
+                        Review &amp; Files
+                      </Button>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openReviewDialog(r, true)}
+                        className="h-9 px-2.5 rounded-md border-neutral-300 dark:border-neutral-700"
+                        title="Edit Metadata"
+                        aria-label={`Edit details for ${r.title}`}
+                      >
+                        <PencilLine className="h-3.5 w-3.5" />
+                      </Button>
+
+                      {r.cover_art_url && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={downloadingKey === `${r.id}:cover`}
+                          onClick={() =>
+                            handleDownload(
+                              r.cover_art_url!,
+                              `${r.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}_cover.jpg`,
+                              `${r.id}:cover`
+                            )
+                          }
+                          className="h-9 px-2.5 rounded-md border-neutral-300 dark:border-neutral-700"
+                          title="Download Cover Art"
+                          aria-label={`Download cover for ${r.title}`}
+                        >
+                          {downloadingKey === `${r.id}:cover` ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="text-center py-14 px-4 bg-white dark:bg-neutral-950 rounded-md border border-neutral-200 dark:border-neutral-800 space-y-3">
+            <Disc className="mx-auto h-10 w-10 text-neutral-400" />
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-black dark:text-white">
+                No releases in {tabs.find((t) => t.key === activeTab)?.label || activeTab}
+              </p>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                {searchQuery
+                  ? "Try clearing your search query or switching to another status filter."
+                  : "Submitted releases matching this status will appear here."}
+              </p>
+            </div>
+            {(searchQuery || activeTab !== "all") && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-md"
+                onClick={() => {
+                  setSearchQuery("");
+                  setActiveTab("all");
+                }}
+              >
+                Show All Submissions
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Full Release Review, Edit & Download Dialog */}
+      <Dialog
+        open={Boolean(selectedRelease)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedReleaseId(null);
+            setEditingId(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto rounded-md border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-black dark:text-white">
+          {selectedRelease && (() => {
+            const r = selectedRelease;
             const isEditing = editingId === r.id;
             const editState = editForms[r.id];
             const currentComment = commentsById[r.id] ?? "";
             const isSavingThis = savingKey?.startsWith(`${r.id}:`) ?? false;
-
-            const trackList: Array<{ id?: string; track_number: number; title: string; audio_url: string | null }> =
-              r.tracks && r.tracks.length > 0
-                ? r.tracks
-                : r.audio_url
-                  ? [{ track_number: 1, title: r.title, audio_url: r.audio_url }]
-                  : [];
+            const trackList = getTrackList(r);
 
             return (
-              <Card key={r.id} className="shadow-card">
-                <CardHeader className="pb-3">
-                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      {r.cover_art_url ? (
-                        <img
-                          src={r.cover_art_url}
-                          alt={r.title}
-                          onError={(e) => handleCoverImageError(e)}
-                          className="w-16 h-16 rounded-lg object-cover border border-border shrink-0"
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                          <Music className="h-6 w-6 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <CardTitle className="text-base sm:text-lg">{r.title}</CardTitle>
-                          <Badge variant="outline" className="uppercase text-[10px]">
-                            {r.release_type || "single"}
-                          </Badge>
-                          <Badge className={`border text-xs ${statusBadgeClasses(r.status)}`}>
-                            {statusBadgeLabel(r.status)}
-                          </Badge>
-                        </div>
-                        <CardDescription className="text-xs sm:text-sm space-y-0.5">
-                          <span className="block">
-                            Artist: <strong className="text-foreground">{r.artist_name}</strong>
-                            {r.profile_email ? ` (${r.profile_email})` : ""}
-                          </span>
-                          <span className="block">
-                            Genre: {r.genre || "—"} &bull; Release Date: {r.release_date ? String(r.release_date).slice(0, 10) : "—"}
-                            {r.created_at
-                              ? ` • Submitted ${new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
-                              : ""}
-                          </span>
-                        </CardDescription>
+              <>
+                <DialogHeader>
+                  <div className="flex items-start gap-4">
+                    {r.cover_art_url ? (
+                      <img
+                        src={r.cover_art_url}
+                        alt={r.title}
+                        onError={(e) => handleCoverImageError(e)}
+                        className="w-16 h-16 rounded-md object-cover border border-neutral-200 dark:border-neutral-800 shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-md bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center shrink-0">
+                        <Music className="h-6 w-6 text-neutral-500" />
                       </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <DialogTitle className="text-lg font-bold leading-snug">
+                          {r.title}
+                        </DialogTitle>
+                        <Badge variant="outline" className="capitalize text-[11px] rounded-md">
+                          {r.release_type || "single"}
+                        </Badge>
+                        <Badge className={`border text-[11px] rounded-md ${statusBadgeClasses(r.status)}`}>
+                          {statusBadgeLabel(r.status)}
+                        </Badge>
+                      </div>
+                      <DialogDescription className="text-xs text-neutral-600 dark:text-neutral-400">
+                        {r.artist_name}
+                        {r.profile_email ? ` · ${r.profile_email}` : ""}
+                        {r.release_date ? ` · Release Date ${String(r.release_date).slice(0, 10)}` : ""}
+                      </DialogDescription>
                     </div>
+                  </div>
+                </DialogHeader>
 
-                    <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <div className="space-y-5 pt-2">
+                  {/* Quick Action Toolbar inside Dialog */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200 dark:border-neutral-800">
+                    <div className="flex flex-wrap items-center gap-2">
                       {r.cover_art_url && (
                         <Button
                           type="button"
@@ -636,13 +869,14 @@ const Admin = () => {
                               `${r.id}:cover`
                             )
                           }
+                          className="rounded-md text-xs"
                         >
                           {downloadingKey === `${r.id}:cover` ? (
                             <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
                           ) : (
                             <Download className="h-3.5 w-3.5 mr-1.5" />
                           )}
-                          Cover
+                          Download Cover
                         </Button>
                       )}
                       <Button
@@ -652,242 +886,237 @@ const Admin = () => {
                         onClick={() =>
                           isEditing ? setEditingId(null) : startEditing(r)
                         }
+                        className="rounded-md text-xs"
                       >
                         <PencilLine className="h-3.5 w-3.5 mr-1.5" />
                         {isEditing ? "Cancel Edit" : "Edit Details"}
                       </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          setExpandedIds((prev) => ({ ...prev, [r.id]: !isExpanded }))
-                        }
-                      >
-                        {isExpanded ? (
-                          <>
-                            Hide Details <ChevronUp className="h-4 w-4 ml-1" />
-                          </>
-                        ) : (
-                          <>
-                            Files & Details <ChevronDown className="h-4 w-4 ml-1" />
-                          </>
-                        )}
-                      </Button>
                     </div>
+
+                    {r.completion_email_sent_at && (
+                      <span className="text-xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-black dark:text-white" />
+                        Delivery email sent
+                      </span>
+                    )}
                   </div>
-                </CardHeader>
 
-                <CardContent className="space-y-4">
-                  {/* Expandable Metadata, Editing & Audio Track Downloads */}
-                  {(isExpanded || isEditing) && (
-                    <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-4">
-                      {isEditing && editState ? (
-                        <div className="space-y-3">
-                          <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                            Correct Release Details
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                              <Label className="text-xs">Release Title</Label>
-                              <Input
-                                value={editState.title}
-                                onChange={(e) =>
-                                  setEditForms((prev) => ({
-                                    ...prev,
-                                    [r.id]: { ...editState, title: e.target.value },
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs">Artist Name</Label>
-                              <Input
-                                value={editState.artistName}
-                                onChange={(e) =>
-                                  setEditForms((prev) => ({
-                                    ...prev,
-                                    [r.id]: { ...editState, artistName: e.target.value },
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs">Producer Name</Label>
-                              <Input
-                                value={editState.producerName}
-                                onChange={(e) =>
-                                  setEditForms((prev) => ({
-                                    ...prev,
-                                    [r.id]: { ...editState, producerName: e.target.value },
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs">Legal / Songwriter Name</Label>
-                              <Input
-                                value={editState.legalName}
-                                onChange={(e) =>
-                                  setEditForms((prev) => ({
-                                    ...prev,
-                                    [r.id]: { ...editState, legalName: e.target.value },
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs">Genre</Label>
-                              <Input
-                                value={editState.genre}
-                                onChange={(e) =>
-                                  setEditForms((prev) => ({
-                                    ...prev,
-                                    [r.id]: { ...editState, genre: e.target.value },
-                                  }))
-                                }
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs">Release Date</Label>
-                              <Input
-                                type="date"
-                                value={editState.releaseDate}
-                                onChange={(e) =>
-                                  setEditForms((prev) => ({
-                                    ...prev,
-                                    [r.id]: { ...editState, releaseDate: e.target.value },
-                                  }))
-                                }
-                              />
-                            </div>
-                          </div>
-
-                          {editState.tracks.length > 0 && (
-                            <div className="space-y-2 pt-2">
-                              <Label className="text-xs">Track Titles</Label>
-                              {editState.tracks.map((tr, idx) => (
-                                <div key={tr.id} className="flex items-center gap-2">
-                                  <span className="text-xs font-mono text-muted-foreground w-6">
-                                    #{idx + 1}
-                                  </span>
-                                  <Input
-                                    value={tr.title}
-                                    onChange={(e) => {
-                                      const nextTracks = editState.tracks.map((item) =>
-                                        item.id === tr.id ? { ...item, title: e.target.value } : item
-                                      );
-                                      setEditForms((prev) => ({
-                                        ...prev,
-                                        [r.id]: { ...editState, tracks: nextTracks },
-                                      }));
-                                    }}
-                                  />
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          <div className="flex justify-end">
-                            <Button
-                              type="button"
-                              size="sm"
-                              disabled={isSavingThis}
-                              onClick={() => submitReviewAction(r)}
-                            >
-                              {savingKey === `${r.id}:save_metadata` && (
-                                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                              )}
-                              Save Details
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                          <div>
-                            <span className="text-muted-foreground block">Producer</span>
-                            <span className="font-medium">{r.producer_name || "—"}</span>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground block">Legal / Rights Name</span>
-                            <span className="font-medium">{r.legal_name || "—"}</span>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground block">Language(s)</span>
-                            <span className="font-medium">
-                              {Array.isArray(r.language) && r.language.length > 0
-                                ? r.language.join(", ")
-                                : "English"}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-muted-foreground block">Account Name</span>
-                            <span className="font-medium">{r.profile_name || "—"}</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Audio Track Downloads */}
-                      <div className="space-y-2 pt-2 border-t border-border/60">
-                        <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                          Audio Tracks ({trackList.length})
+                  {/* Metadata View or Edit Form */}
+                  <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 p-4 space-y-4">
+                    {isEditing && editState ? (
+                      <div className="space-y-3">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                          Correct Release Details
                         </p>
-                        {trackList.length === 0 ? (
-                          <p className="text-xs text-muted-foreground">No audio files attached.</p>
-                        ) : (
-                          <div className="space-y-2">
-                            {trackList.map((tr) => (
-                              <div
-                                key={tr.id || tr.track_number}
-                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-border bg-card px-3 py-2 text-xs"
-                              >
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="font-mono text-muted-foreground">
-                                    {tr.track_number}.
-                                  </span>
-                                  <span className="font-medium truncate">{tr.title}</span>
-                                </div>
-                                {tr.audio_url ? (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    disabled={downloadingKey === `${r.id}:tr:${tr.track_number}`}
-                                    onClick={() =>
-                                      handleDownload(
-                                        tr.audio_url!,
-                                        `${tr.track_number}_${tr.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}`,
-                                        `${r.id}:tr:${tr.track_number}`
-                                      )
-                                    }
-                                    className="h-7 text-xs shrink-0"
-                                  >
-                                    {downloadingKey === `${r.id}:tr:${tr.track_number}` ? (
-                                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                                    ) : (
-                                      <Download className="h-3 w-3 mr-1" />
-                                    )}
-                                    Download Audio
-                                  </Button>
-                                ) : (
-                                  <span className="text-muted-foreground">No file URL</span>
-                                )}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <Label className="text-xs">Release Title</Label>
+                            <Input
+                              value={editState.title}
+                              onChange={(e) =>
+                                setEditForms((prev) => ({
+                                  ...prev,
+                                  [r.id]: { ...editState, title: e.target.value },
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Artist Name</Label>
+                            <Input
+                              value={editState.artistName}
+                              onChange={(e) =>
+                                setEditForms((prev) => ({
+                                  ...prev,
+                                  [r.id]: { ...editState, artistName: e.target.value },
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Producer Name</Label>
+                            <Input
+                              value={editState.producerName}
+                              onChange={(e) =>
+                                setEditForms((prev) => ({
+                                  ...prev,
+                                  [r.id]: { ...editState, producerName: e.target.value },
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Legal / Songwriter Name</Label>
+                            <Input
+                              value={editState.legalName}
+                              onChange={(e) =>
+                                setEditForms((prev) => ({
+                                  ...prev,
+                                  [r.id]: { ...editState, legalName: e.target.value },
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Genre</Label>
+                            <Input
+                              value={editState.genre}
+                              onChange={(e) =>
+                                setEditForms((prev) => ({
+                                  ...prev,
+                                  [r.id]: { ...editState, genre: e.target.value },
+                                }))
+                              }
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Release Date</Label>
+                            <Input
+                              type="date"
+                              value={editState.releaseDate}
+                              onChange={(e) =>
+                                setEditForms((prev) => ({
+                                  ...prev,
+                                  [r.id]: { ...editState, releaseDate: e.target.value },
+                                }))
+                              }
+                            />
+                          </div>
+                        </div>
+
+                        {editState.tracks.length > 0 && (
+                          <div className="space-y-2 pt-2">
+                            <Label className="text-xs">Track Titles</Label>
+                            {editState.tracks.map((tr, idx) => (
+                              <div key={tr.id} className="flex items-center gap-2">
+                                <span className="text-xs font-mono text-neutral-500 w-6 tabular-nums">
+                                  #{idx + 1}
+                                </span>
+                                <Input
+                                  value={tr.title}
+                                  onChange={(e) => {
+                                    const nextTracks = editState.tracks.map((item) =>
+                                      item.id === tr.id ? { ...item, title: e.target.value } : item
+                                    );
+                                    setEditForms((prev) => ({
+                                      ...prev,
+                                      [r.id]: { ...editState, tracks: nextTracks },
+                                    }));
+                                  }}
+                                />
                               </div>
                             ))}
                           </div>
                         )}
-                      </div>
-                    </div>
-                  )}
 
-                  {/* Admin Comments + Action Buttons */}
+                        <div className="flex justify-end pt-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={isSavingThis}
+                            onClick={() => submitReviewAction(r)}
+                            className="rounded-md"
+                          >
+                            {savingKey === `${r.id}:save_metadata` && (
+                              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                            )}
+                            Save Details
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                        <div>
+                          <span className="text-neutral-500 dark:text-neutral-400 block">Producer</span>
+                          <span className="font-medium text-black dark:text-white">
+                            {r.producer_name || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-neutral-500 dark:text-neutral-400 block">Legal / Rights Name</span>
+                          <span className="font-medium text-black dark:text-white">
+                            {r.legal_name || "—"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-neutral-500 dark:text-neutral-400 block">Language(s)</span>
+                          <span className="font-medium text-black dark:text-white">
+                            {Array.isArray(r.language) && r.language.length > 0
+                              ? r.language.join(", ")
+                              : "English"}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-neutral-500 dark:text-neutral-400 block">Account Name</span>
+                          <span className="font-medium text-black dark:text-white">
+                            {r.profile_name || "—"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Audio Tracks */}
+                    <div className="space-y-2 pt-3 border-t border-neutral-200 dark:border-neutral-800">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        Audio Tracks ({trackList.length})
+                      </p>
+                      {trackList.length === 0 ? (
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          No audio files attached.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {trackList.map((tr) => (
+                            <div
+                              key={tr.id || tr.track_number}
+                              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-2 text-xs"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="font-mono text-neutral-500 tabular-nums">
+                                  {tr.track_number}.
+                                </span>
+                                <span className="font-medium truncate">{tr.title}</span>
+                              </div>
+                              {tr.audio_url ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={downloadingKey === `${r.id}:tr:${tr.track_number}`}
+                                  onClick={() =>
+                                    handleDownload(
+                                      tr.audio_url!,
+                                      `${tr.track_number}_${tr.title.replace(/[^a-zA-Z0-9_-]+/g, "_")}`,
+                                      `${r.id}:tr:${tr.track_number}`
+                                    )
+                                  }
+                                  className="h-7 text-xs shrink-0 rounded-md"
+                                >
+                                  {downloadingKey === `${r.id}:tr:${tr.track_number}` ? (
+                                    <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                                  ) : (
+                                    <Download className="h-3 w-3 mr-1" />
+                                  )}
+                                  Download Audio
+                                </Button>
+                              ) : (
+                                <span className="text-neutral-500">No file URL</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Comments */}
                   <div className="space-y-2">
                     <Label htmlFor={`comments-${r.id}`} className="text-xs font-semibold">
                       Admin Comments / Feedback (visible to the artist)
                     </Label>
                     <Textarea
                       id={`comments-${r.id}`}
-                      rows={2}
+                      rows={3}
                       placeholder="Add notes about manual edits, delivery status, or what the artist must fix if rejected..."
                       value={currentComment}
                       onChange={(e) =>
@@ -896,96 +1125,76 @@ const Admin = () => {
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={isSavingThis}
-                        onClick={() => submitReviewAction(r, "in_review")}
-                        className="gap-1.5"
-                      >
-                        {savingKey === `${r.id}:in_review` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Eye className="h-3.5 w-3.5" />
-                        )}
-                        In Review
-                      </Button>
-
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={isSavingThis}
-                        onClick={() => submitReviewAction(r, "delivered")}
-                        className="gap-1.5"
-                      >
-                        {savingKey === `${r.id}:delivered` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Send className="h-3.5 w-3.5" />
-                        )}
-                        Delivered
-                      </Button>
-
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="destructive"
-                        disabled={isSavingThis}
-                        onClick={() => submitReviewAction(r, "rejected")}
-                        className="gap-1.5"
-                      >
-                        {savingKey === `${r.id}:rejected` ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <XCircle className="h-3.5 w-3.5" />
-                        )}
-                        Rejected
-                      </Button>
-
-                      {normalizeTabCategory(r.status) !== "pending" && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          disabled={isSavingThis}
-                          onClick={() => submitReviewAction(r, "pending")}
-                          className="gap-1.5 text-muted-foreground"
-                        >
-                          <Clock className="h-3.5 w-3.5" />
-                          Move to Pending
-                        </Button>
+                  {/* Status Actions */}
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isSavingThis}
+                      onClick={() => submitReviewAction(r, "in_review")}
+                      className="gap-1.5 rounded-md"
+                    >
+                      {savingKey === `${r.id}:in_review` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" />
                       )}
-                    </div>
+                      In Review
+                    </Button>
 
-                    {r.completion_email_sent_at && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-foreground" /> Delivery email sent
-                      </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isSavingThis}
+                      onClick={() => submitReviewAction(r, "delivered")}
+                      className="gap-1.5 rounded-md"
+                    >
+                      {savingKey === `${r.id}:delivered` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Send className="h-3.5 w-3.5" />
+                      )}
+                      Delivered
+                    </Button>
+
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="destructive"
+                      disabled={isSavingThis}
+                      onClick={() => submitReviewAction(r, "rejected")}
+                      className="gap-1.5 rounded-md"
+                    >
+                      {savingKey === `${r.id}:rejected` ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <XCircle className="h-3.5 w-3.5" />
+                      )}
+                      Rejected
+                    </Button>
+
+                    {normalizeTabCategory(r.status) !== "pending" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={isSavingThis}
+                        onClick={() => submitReviewAction(r, "pending")}
+                        className="gap-1.5 text-neutral-500 hover:text-black dark:hover:text-white rounded-md ml-auto"
+                      >
+                        <Clock className="h-3.5 w-3.5" />
+                        Move to Pending
+                      </Button>
                     )}
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </>
             );
-          })}
-
-          {filteredReleases.length === 0 && (
-            <div className="text-center py-12 bg-card rounded-xl border border-border">
-              <Disc className="mx-auto h-12 w-12 text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">
-                No releases in{" "}
-                <span className="font-semibold text-foreground">
-                  {tabs.find((t) => t.key === activeTab)?.label || activeTab}
-                </span>
-                .
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+          })()}
+        </DialogContent>
+      </Dialog>
+    </AdminWorkspaceLayout>
   );
 };
 

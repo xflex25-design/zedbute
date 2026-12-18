@@ -78,6 +78,30 @@ export type AuthUser = AuthSession["user"];
 
 type AuthListener = (event: string, session: AuthSession | null) => void;
 
+const AUTH_TOKEN_STORAGE_KEY = "zedbute_auth_token";
+
+function readStoredAuthToken(): string | null {
+  try {
+    if (typeof window === "undefined") return null;
+    return window.sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredAuthToken(token: string | null): void {
+  try {
+    if (typeof window === "undefined") return;
+    if (token) {
+      window.sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function createServerBackedLocalClient(): NeonClientInstance {
   let memorySession: AuthSession | null = null;
   let initialSessionPromise: Promise<AuthSession | null> | null = null;
@@ -97,6 +121,7 @@ function createServerBackedLocalClient(): NeonClientInstance {
   const setMemorySession = (nextSession: AuthSession | null, event?: string) => {
     memorySession = nextSession;
     hydratedFromServer = true;
+    writeStoredAuthToken(nextSession?.access_token ?? null);
     if (event) {
       emitAuthEvent(event, nextSession);
     }
@@ -108,9 +133,11 @@ function createServerBackedLocalClient(): NeonClientInstance {
 
     initialSessionPromise = (async () => {
       try {
+        const storedToken = readStoredAuthToken();
         const res = await fetch("/api/auth/session", {
           method: "GET",
           credentials: "same-origin",
+          headers: storedToken ? { Authorization: `Bearer ${storedToken}` } : {},
         });
         if (!res.ok) {
           hydratedFromServer = true;
@@ -120,6 +147,7 @@ function createServerBackedLocalClient(): NeonClientInstance {
           session?: AuthSession | null;
         } | null;
         memorySession = payload?.session ?? null;
+        writeStoredAuthToken(memorySession?.access_token ?? null);
         hydratedFromServer = true;
         return memorySession;
       } catch {
@@ -163,6 +191,9 @@ function createServerBackedLocalClient(): NeonClientInstance {
       upsert: () => chain,
       delete: () => chain,
       maybeSingle: async () => {
+        if (table === "user_roles" && (memorySession?.user as any)?.app_metadata?.role === "admin") {
+          return { data: { role: "admin" }, error: null };
+        }
         if (table === "profiles" && memorySession?.user) {
           const u = memorySession.user;
           return {
@@ -278,7 +309,7 @@ function createServerBackedLocalClient(): NeonClientInstance {
       return { error: null };
     },
     async updateUser(attributes: { data?: Record<string, unknown>; password?: string }) {
-      const token = memorySession?.access_token;
+      const token = memorySession?.access_token || readStoredAuthToken();
       const res = await fetch("/api/auth/update-user", {
         method: "POST",
         headers: {

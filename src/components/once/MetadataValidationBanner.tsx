@@ -46,7 +46,7 @@ export function MetadataValidationBanner({
 }: MetadataValidationBannerProps) {
   if (loading) {
     return (
-      <div className="p-4 rounded-lg border border-border bg-muted/30 text-xs text-muted-foreground flex items-center gap-2">
+      <div className="p-4 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 text-xs text-muted-foreground flex items-center gap-2">
         <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />
         <span>Checking your release details before submission...</span>
       </div>
@@ -61,10 +61,10 @@ export function MetadataValidationBanner({
 
   return (
     <div
-      className={`p-4 rounded-xl border text-xs space-y-3 ${
+      className={`p-4 rounded-md border text-xs space-y-3 ${
         allValid
-          ? "border-foreground/30 bg-muted/40"
-          : "border-destructive/40 bg-destructive/10"
+          ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900"
+          : "border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -92,7 +92,7 @@ export function MetadataValidationBanner({
           {report.errors.map((err, idx) => (
             <li
               key={`${err.field}-${idx}`}
-              className="flex items-start justify-between gap-2 p-2.5 rounded-lg bg-background/80 border border-destructive/20"
+              className="flex items-start justify-between gap-2 p-2.5 rounded-md bg-white dark:bg-neutral-950 border border-red-200 dark:border-red-900"
             >
               <div className="flex items-start gap-2">
                 <AlertCircle className="h-3.5 w-3.5 text-destructive shrink-0 mt-0.5" />
@@ -104,7 +104,7 @@ export function MetadataValidationBanner({
                 <button
                   type="button"
                   onClick={() => onJumpToField(err.field)}
-                  className="text-[11px] font-semibold text-primary hover:underline shrink-0"
+                  className="text-[11px] font-semibold text-foreground underline shrink-0"
                 >
                   Fix
                 </button>
@@ -124,7 +124,7 @@ export function MetadataValidationBanner({
             {report.warnings.map((warn, idx) => (
               <li
                 key={`${warn.field}-w-${idx}`}
-                className="p-2 rounded-lg bg-muted/50 border border-border text-foreground"
+                className="p-2 rounded-md bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 text-foreground"
               >
                 {formatFriendlyValidationMessage(warn.message)}
               </li>

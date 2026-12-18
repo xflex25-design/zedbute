@@ -11,16 +11,16 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen items-center justify-center bg-white dark:bg-neutral-950 text-black dark:text-white px-4">
       <div className="text-center max-w-md animate-fade-in">
         <div className="flex justify-center mb-6">
-          <div className="h-20 w-20 rounded-2xl bg-gradient-primary flex items-center justify-center">
-            <Music2 className="h-10 w-10 text-primary-foreground" />
+          <div className="h-16 w-16 rounded-md bg-black dark:bg-white flex items-center justify-center">
+            <Music2 className="h-8 w-8 text-white dark:text-black" />
           </div>
         </div>
-        <h1 className="mb-3 text-6xl font-bold bg-gradient-primary bg-clip-text text-transparent">404</h1>
-        <p className="mb-6 text-lg text-muted-foreground">Oops! This page doesn't exist.</p>
-        <Button asChild variant="hero" size="lg">
+        <h1 className="mb-3 text-6xl font-bold tracking-tight">404</h1>
+        <p className="mb-6 text-lg text-neutral-500 dark:text-neutral-400">Oops! This page doesn't exist.</p>
+        <Button asChild variant="default" size="lg">
           <Link to="/">Return Home</Link>
         </Button>
       </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1279,8 +1279,8 @@ export default function UploadRelease() {
 
   if (!authChecked || isLoadingRelease) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-neutral-950 text-black dark:text-white">
+        <Loader2 className="h-8 w-8 animate-spin text-black dark:text-white" />
       </div>
     );
   }
@@ -1289,12 +1289,13 @@ export default function UploadRelease() {
     UPLOAD_WIZARD_STEPS.find((s) => s.id === currentStep) || UPLOAD_WIZARD_STEPS[0];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-
-      <main className="container mx-auto max-w-3xl px-4 pt-24 pb-16">
-        {submittedResult ? (
-          <Card className="hover:translate-y-0 hover:shadow-card">
+    <ArtistWorkspaceLayout
+      activeRoute="new-release"
+      breadcrumb={isEditMode ? "Music > Edit release" : "Music > New release"}
+      maxWidthClass="max-w-3xl"
+    >
+      {submittedResult ? (
+          <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
             <CardContent className="p-6 sm:p-8 space-y-6">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <div className="space-y-1">
@@ -1377,9 +1378,9 @@ export default function UploadRelease() {
         ) : (
           <div className="space-y-6">
             {/* Top Bar inspired by reference layout */}
-            <div className="flex items-center justify-between pb-3 border-b border-border">
+            <div className="flex items-center justify-between pb-3 border-b border-neutral-200 dark:border-neutral-800">
               <div className="space-y-0.5">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">
+                <h1 className="text-xl font-bold tracking-tight text-black dark:text-white">
                   {isEditMode ? `Edit release ${editingReleaseId ? `- ID:${editingReleaseId}` : ""}` : "New release"}
                 </h1>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">
@@ -1393,7 +1394,7 @@ export default function UploadRelease() {
                 variant="ghost"
                 size="icon"
                 onClick={() => navigate("/dashboard")}
-                className="h-9 w-9 text-neutral-500 hover:text-foreground rounded-full"
+                className="h-9 w-9 text-neutral-500 hover:text-black dark:hover:text-white rounded-md"
                 aria-label="Close"
               >
                 <X className="h-5 w-5" />
@@ -1401,15 +1402,15 @@ export default function UploadRelease() {
             </div>
 
             {!user && (
-              <div className="p-4 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+              <div className="p-4 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
                 <div>
-                  <p className="font-semibold text-foreground">Drafting as guest</p>
-                  <p className="text-muted-foreground text-xs">Your release details are saved locally in this browser. Sign in or register to sync to your account and submit.</p>
+                  <p className="font-semibold text-black dark:text-white">Drafting as guest</p>
+                  <p className="text-neutral-600 dark:text-neutral-400 text-xs">Your release details are saved locally in this browser. Sign in or register to sync to your account and submit.</p>
                 </div>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="shrink-0 border-black dark:border-white text-foreground"
+                  className="shrink-0 rounded-md border-black dark:border-white text-black dark:text-white"
                   onClick={() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
                 >
                   Sign In
@@ -1417,7 +1418,7 @@ export default function UploadRelease() {
               </div>
             )}
 
-            <Card className="hover:translate-y-0 border-neutral-200 dark:border-neutral-800 shadow-sm bg-card">
+            <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
               <CardContent className="p-6 sm:p-8 space-y-8">
                 <UploadWizardStepper
                   currentStep={currentStep}
@@ -2152,10 +2153,10 @@ export default function UploadRelease() {
                       <div
                         onClick={() => !coverUploading && coverInputRef.current?.click()}
                         className={cn(
-                          "rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all cursor-pointer",
+                          "rounded-md border-2 border-dashed p-8 sm:p-12 text-center transition-colors cursor-pointer",
                           coverPreview || form.coverArtFileUrl
-                            ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-900/30"
-                            : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900/50"
+                            ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900"
+                            : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900"
                         )}
                       >
                         {coverPreview || form.coverArtFileUrl ? (
@@ -2164,17 +2165,17 @@ export default function UploadRelease() {
                               src={coverPreview || form.coverArtFileUrl}
                               alt="Cover art preview"
                               onError={(e) => handleCoverImageError(e, localCoverBlobRef.current)}
-                              className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-md"
+                              className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-md border border-neutral-200 dark:border-neutral-800"
                             />
                             {form.coverArtMetadata && (
-                              <p className="text-xs font-mono text-neutral-500">
+                              <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
                                 {form.coverArtMetadata.width} × {form.coverArtMetadata.height} px • {(form.coverArtMetadata.fileSizeBytes / 1024 / 1024).toFixed(2)} MB
                               </p>
                             )}
                             {coverUploading && (
                               <div className="max-w-xs mx-auto space-y-1.5">
                                 <Progress value={coverUploadProgress} className="h-1.5" />
-                                <p className="text-xs text-neutral-500">Uploading {coverUploadProgress}%</p>
+                                <p className="text-xs text-neutral-500 dark:text-neutral-400">Uploading {coverUploadProgress}%</p>
                               </div>
                             )}
                             <Button
@@ -2183,22 +2184,22 @@ export default function UploadRelease() {
                               size="sm"
                               disabled={coverUploading}
                               onClick={() => coverInputRef.current?.click()}
-                              className="border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                              className="rounded-md border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
                             >
                               Replace artwork
                             </Button>
                           </div>
                         ) : (
                           <div className="space-y-4 py-4">
-                            <div className="mx-auto h-12 w-12 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-foreground">
+                            <div className="mx-auto h-12 w-12 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center">
                               <Upload className="h-6 w-6" strokeWidth={1.75} />
                             </div>
                             <div className="space-y-1">
-                              <p className="text-sm font-semibold text-foreground">
+                              <p className="text-sm font-semibold text-black dark:text-white">
                                 Select the image file
                               </p>
-                              <p className="text-xs text-neutral-400">or</p>
-                              <p className="text-xs font-medium text-neutral-500">
+                              <p className="text-xs text-neutral-500 dark:text-neutral-400">or</p>
+                              <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
                                 drag it here
                               </p>
                             </div>
@@ -2214,7 +2215,7 @@ export default function UploadRelease() {
                       </div>
 
                       {coverError ? (
-                        <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
+                        <div className="p-3 rounded-md border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
                           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                           <span>{coverError}</span>
                         </div>
@@ -2258,15 +2259,15 @@ export default function UploadRelease() {
                           return (
                             <div
                               key={tr.id}
-                              className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-card overflow-hidden shadow-sm"
+                              className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden"
                             >
-                              {/* Track Header matching Screenshot 5 */}
-                              <div className="p-4 flex items-center justify-between gap-3 border-b border-neutral-100 dark:border-neutral-800/60 bg-neutral-50/50 dark:bg-neutral-900/30">
+                              {/* Track Header */}
+                              <div className="p-4 flex items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <span className="text-neutral-400 font-mono text-base font-bold select-none">
                                     ≡
                                   </span>
-                                  <span className="font-semibold text-sm text-foreground truncate">
+                                  <span className="font-semibold text-sm text-black dark:text-white truncate">
                                     {idx + 1}. {trackTitle}
                                   </span>
                                 </div>
@@ -2276,7 +2277,7 @@ export default function UploadRelease() {
                                   variant="outline"
                                   size="sm"
                                   onClick={() => toggleTrackExpand(tr.id)}
-                                  className="h-8 text-xs font-medium rounded-lg border-neutral-300 dark:border-neutral-700"
+                                  className="h-8 text-xs font-medium rounded-md border-neutral-300 dark:border-neutral-700"
                                 >
                                   <Plus className="h-3.5 w-3.5 mr-1" />
                                   {isExpanded ? "Close data" : "Add data"}
@@ -2284,8 +2285,8 @@ export default function UploadRelease() {
                               </div>
 
                               <div className="p-4 space-y-4">
-                                {/* Audio player bar matching Screenshot 5 */}
-                                <div className="flex items-center gap-3 bg-neutral-100/70 dark:bg-neutral-800/60 rounded-full px-4 py-2">
+                                {/* Audio player bar */}
+                                <div className="flex items-center gap-3 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md px-3 py-2">
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -2295,10 +2296,10 @@ export default function UploadRelease() {
                                     }}
                                     disabled={!hasAudio}
                                     className={cn(
-                                      "h-8 w-8 rounded-full flex items-center justify-center shrink-0 transition-transform active:scale-95",
+                                      "h-8 w-8 rounded-md flex items-center justify-center shrink-0 transition-colors",
                                       hasAudio
-                                        ? "bg-black text-white dark:bg-white dark:text-black hover:opacity-90 cursor-pointer shadow-sm"
-                                        : "bg-neutral-300 dark:bg-neutral-700 text-neutral-500 cursor-not-allowed"
+                                        ? "bg-black text-white dark:bg-white dark:text-black hover:opacity-90 cursor-pointer"
+                                        : "bg-neutral-300 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed"
                                     )}
                                     aria-label={isCurrentPlaying ? "Pause audio" : "Play audio preview"}
                                   >
@@ -2313,9 +2314,9 @@ export default function UploadRelease() {
                                     {isCurrentPlaying ? playbackCurrentTime : "00:00"}
                                   </span>
 
-                                  <div className="flex-1 relative h-2 bg-neutral-300/60 dark:bg-neutral-700 rounded-full overflow-hidden">
+                                  <div className="flex-1 relative h-2 bg-neutral-200 dark:bg-neutral-800 rounded-md overflow-hidden">
                                     <div
-                                      className="h-full bg-black dark:bg-white transition-all duration-150 rounded-full"
+                                      className="h-full bg-black dark:bg-white transition-all duration-150 rounded-md"
                                       style={{ width: `${isCurrentPlaying ? playbackProgress : hasAudio ? 100 : 0}%` }}
                                     />
                                   </div>
@@ -2381,7 +2382,7 @@ export default function UploadRelease() {
                                   </div>
                                 )}
 
-                                {/* Dashed audio dropzone matching bottom of Screenshot 5 */}
+                                {/* Dashed audio dropzone */}
                                 <label className="block cursor-pointer">
                                   <input
                                     type="file"
@@ -2390,12 +2391,12 @@ export default function UploadRelease() {
                                     className="hidden"
                                     disabled={tr.uploading}
                                   />
-                                  <div className="rounded-xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white p-5 text-center transition-colors bg-transparent hover:bg-neutral-50 dark:hover:bg-neutral-900/30">
-                                    <Music className="mx-auto h-6 w-6 text-neutral-400 mb-2" />
-                                    <p className="text-xs font-semibold text-foreground">
+                                  <div className="rounded-md border-2 border-dashed border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white p-5 text-center transition-colors bg-transparent hover:bg-neutral-50 dark:hover:bg-neutral-900">
+                                    <Music className="mx-auto h-6 w-6 text-neutral-500 dark:text-neutral-400 mb-2" />
+                                    <p className="text-xs font-semibold text-black dark:text-white">
                                       {tr.audioFileUrl ? "Replace audio file" : "Select audio file or drag it here"}
                                     </p>
-                                    <p className="text-[11px] text-neutral-400 mt-1">
+                                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
                                       WAV, FLAC, or high-quality MP3 (44.1 kHz, 16-bit or 24-bit)
                                     </p>
                                   </div>
@@ -2451,17 +2452,17 @@ export default function UploadRelease() {
                             <button
                               type="button"
                               onClick={() => setForm({ ...form, distributionMode: "manual_k70" })}
-                              className="p-4 rounded-lg border text-left space-y-1.5 transition-colors border-primary bg-primary/5"
+                              className="p-4 rounded-md border text-left space-y-1.5 transition-colors border-black dark:border-white bg-neutral-50 dark:bg-neutral-900"
                             >
                               <div className="flex items-center justify-between">
-                                <span className="font-medium text-sm">
+                                <span className="font-medium text-sm text-black dark:text-white">
                                   {FREE_UPLOAD_MODE ? "Zedbute Standard (Free)" : `Zedbute Standard (K${manualPriceZmw})`}
                                 </span>
-                                <span className="text-xs text-muted-foreground">
+                                <span className="text-xs text-neutral-500 dark:text-neutral-400">
                                   {FREE_UPLOAD_MODE ? "Free Submission" : "Mobile Money"}
                                 </span>
                               </div>
-                              <p className="text-xs text-muted-foreground">
+                              <p className="text-xs text-neutral-600 dark:text-neutral-400">
                                 {FREE_UPLOAD_MODE
                                   ? "Upload and submit your Single, EP, or Album for free right now."
                                   : `Pay in Kwacha via MTN MoMo or Airtel Money (K${manualPriceZmw} single / EP / Album).`}
@@ -2712,7 +2713,7 @@ export default function UploadRelease() {
                         type="button"
                         onClick={() => hydrateFromDraftRecord(d)}
                         className={`underline-offset-4 hover:underline ${
-                          localDraftId === d.id ? "text-primary font-medium" : "text-foreground"
+                          localDraftId === d.id ? "text-black dark:text-white font-semibold" : "text-black dark:text-white"
                         }`}
                       >
                         {d.title || "Untitled Draft"}
@@ -2726,7 +2727,7 @@ export default function UploadRelease() {
                             setUnfinishedDrafts((prev) => prev.filter((item) => item.id !== d.id));
                             if (localDraftId === d.id) setLocalDraftId(undefined);
                           }}
-                          className="text-muted-foreground hover:text-destructive"
+                          className="text-neutral-500 hover:text-destructive"
                         >
                           <Trash2 className="h-3 w-3" />
                         </button>
@@ -2737,7 +2738,7 @@ export default function UploadRelease() {
                 <button
                   type="button"
                   onClick={() => saveDraftNow(false)}
-                  className="text-primary hover:underline font-medium"
+                  className="text-black dark:text-white hover:underline font-medium"
                 >
                   {autoSaveStatus === "saving" ? "Saving..." : "Save progress"}
                 </button>
@@ -2745,7 +2746,6 @@ export default function UploadRelease() {
             )}
           </div>
         )}
-      </main>
-    </div>
+    </ArtistWorkspaceLayout>
   );
 }

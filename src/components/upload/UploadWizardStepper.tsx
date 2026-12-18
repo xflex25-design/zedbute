@@ -33,7 +33,7 @@ export function UploadWizardStepper({
   onStepSelect,
 }: UploadWizardStepperProps) {
   return (
-    <div className="py-4 border-b border-border mb-6">
+    <div className="py-4 border-b border-neutral-200 dark:border-neutral-800 mb-6">
       <div className="flex items-center justify-between max-w-xl mx-auto px-2">
         {UPLOAD_WIZARD_STEPS.map((step, index) => {
           const isCurrent = step.id === currentStep;
@@ -53,12 +53,12 @@ export function UploadWizardStepper({
                   aria-label={`Step ${step.id}: ${step.label}`}
                   aria-current={isCurrent ? "step" : undefined}
                   className={cn(
-                    "h-8 w-8 sm:h-9 sm:w-9 rounded-full text-xs font-semibold flex items-center justify-center transition-all duration-200 focus:outline-none",
+                    "h-8 w-8 sm:h-9 sm:w-9 rounded-md text-xs font-semibold flex items-center justify-center transition-colors focus:outline-none border",
                     hasStepErrors
-                      ? "bg-black text-white dark:bg-white dark:text-black ring-2 ring-black"
+                      ? "bg-red-600 text-white border-red-600"
                       : isCurrent || isDone
-                        ? "bg-black text-white dark:bg-white dark:text-black shadow-md"
-                        : "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400 hover:bg-neutral-300 dark:hover:bg-neutral-700"
+                        ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
+                        : "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-400 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800"
                   )}
                 >
                   {hasStepErrors ? "!" : isDone ? <Check className="h-4 w-4" strokeWidth={2.5} /> : step.id}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import {
   Card,
   CardContent,
@@ -77,7 +77,7 @@ function ImageUploadBox({
 }) {
   return (
     <label className="flex flex-col items-center gap-1 cursor-pointer">
-      <div className="w-28 h-28 rounded-lg border-2 border-dashed border-border bg-muted/40 flex items-center justify-center text-muted-foreground hover:border-primary transition-colors overflow-hidden">
+      <div className="w-28 h-28 rounded-md border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 flex items-center justify-center text-neutral-500 hover:border-black dark:hover:border-white transition-colors overflow-hidden">
         {fileName ? (
           <span className="text-xs px-2 text-center break-all">{fileName}</span>
         ) : (
@@ -278,91 +278,88 @@ const BoomplayClaim = () => {
 
   if (stage === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
+    <ArtistWorkspaceLayout activeRoute="boomplay-claim" breadcrumb="Profile > Claim Boomplay" maxWidthClass="max-w-xl">
+      <div>
+        <div className="mb-6">
+          <h1 className="text-3xl font-bold tracking-tight mb-2 flex items-center gap-2">
+            <Music2 className="h-7 w-7" />
+            Claim Your Boomplay Artist Profile
+          </h1>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            We never log into Boomplay for you and never ask for your Boomplay
+            password. Fill in your details, pay the small fee, and we'll email
+            you the exact steps to claim it yourself.
+          </p>
+        </div>
 
-      <div className="container mx-auto px-4 pt-24 pb-12">
-        <div className="max-w-xl mx-auto">
-          <div className="mb-6 text-center">
-            <h1 className="text-3xl font-bold mb-2 flex items-center justify-center gap-2">
-              <Music2 className="h-7 w-7 text-foreground" />
-              Claim Your Boomplay Artist Profile
-            </h1>
-            <p className="text-muted-foreground">
-              We never log into Boomplay for you and never ask for your Boomplay
-              password. Fill in your details, pay the small fee, and we'll email
-              you the exact steps to claim it yourself.
-            </p>
-          </div>
+        {/* ELIGIBILITY GATE */}
+        {stage === "eligibility" && (
+          <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+            <CardHeader>
+              <CardTitle>Do you already have a song live on Boomplay?</CardTitle>
+              <CardDescription>
+                You can only claim a Boomplay artist profile once your music is
+                distributed and live on Boomplay.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button
+                className="w-full"
+                size="lg"
+                onClick={() => chooseEligibility("yes")}
+              >
+                Yes, I have a song on Boomplay
+              </Button>
+              <Button
+                className="w-full"
+                size="lg"
+                variant="outline"
+                onClick={() => chooseEligibility("no")}
+              >
+                No, not yet
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
-          {/* ELIGIBILITY GATE */}
-          {stage === "eligibility" && (
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle>Do you already have a song live on Boomplay?</CardTitle>
-                <CardDescription>
-                  You can only claim a Boomplay artist profile once your music is
-                  distributed and live on Boomplay.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button
-                  className="w-full"
-                  size="lg"
-                  onClick={() => chooseEligibility("yes")}
-                >
-                  Yes, I have a song on Boomplay
+        {/* NOT ELIGIBLE */}
+        {stage === "no-song" && (
+          <Card className="rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5" />
+                You need a song live on Boomplay first
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-neutral-500 dark:text-neutral-400">
+                You need a song live on Boomplay before you can claim your
+                profile. Please distribute your music first (e.g., via
+                DistroKid, TuneCore, CD Baby, or Boomplay's distribution
+                service), then come back.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <Button variant="outline" onClick={() => navigate("/dashboard")}>
+                  Back to Dashboard
                 </Button>
-                <Button
-                  className="w-full"
-                  size="lg"
-                  variant="outline"
-                  onClick={() => chooseEligibility("no")}
-                >
-                  No, not yet
+                <Button onClick={() => setStage("eligibility")}>
+                  Re-check eligibility
                 </Button>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-          {/* NOT ELIGIBLE */}
-          {stage === "no-song" && (
-            <Card className="shadow-card border-foreground/40">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-foreground">
-                  <AlertTriangle className="h-5 w-5" />
-                  You need a song live on Boomplay first
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  You need a song live on Boomplay before you can claim your
-                  profile. Please distribute your music first (e.g., via
-                  DistroKid, TuneCore, CD Baby, or Boomplay's distribution
-                  service), then come back.
-                </p>
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button variant="outline" onClick={() => navigate("/dashboard")}>
-                    Back to Dashboard
-                  </Button>
-                  <Button onClick={() => setStage("eligibility")}>
-                    Re-check eligibility
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* MANUAL FORM */}
-          {stage === "form" && (
-            <Card className="shadow-card">
+        {/* MANUAL FORM */}
+        {stage === "form" && (
+          <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
               <CardHeader>
                 <div className="flex flex-col items-center gap-2 mb-2">
                   <Avatar className="h-20 w-20">
@@ -593,103 +590,102 @@ const BoomplayClaim = () => {
             </Card>
           )}
 
-          {/* PAY (resume / pending payment) */}
-          {stage === "pay" && existing && (
-            <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CreditCard className="h-5 w-5" />
-                  Complete your claim payment
-                </CardTitle>
-                <CardDescription>
-                  Your details are saved. Pay the K{CLAIM_FEE} fee to receive your
-                  Boomplay claim instructions by email.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-5">
-                 <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 text-center">
-                   <p className="text-3xl font-bold">K{CLAIM_FEE} <span className="text-base text-muted-foreground">(${(CLAIM_FEE / 25).toFixed(2)} USD)</span></p>
-                     <p className="text-xs text-muted-foreground mt-1">
-                     Secure checkout via Pesapal (Mobile Money)
-                   </p>
-                 </div>
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button variant="outline" onClick={() => navigate("/dashboard")}>
-                    Back
-                  </Button>
-                  <Button
-                    className="flex-1"
-                    size="lg"
-                    onClick={() => goToPayment(existing.id)}
-                  >
-                    Pay K{CLAIM_FEE}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* DONE / STATUS */}
-          {stage === "done" && (
-            <Card className="shadow-card border-foreground/40">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-foreground">
-                  <CheckCircle2 className="h-5 w-5" />
-                  Claim request received
-                </CardTitle>
-                <CardDescription>
-                  Here's where your Boomplay claim stands.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-wrap gap-2">
-                  <Badge className="bg-foreground text-background border-foreground">
-                    Payment: {existing?.payment_status ?? "paid"}
-                  </Badge>
-                  <Badge variant="secondary" className="border-border">
-                    Status: {existing?.claim_status ?? "New"}
-                  </Badge>
-                </div>
-
-                {existing?.claim_status === "Instructions Sent" && (
-                  <div className="rounded-lg bg-muted/50 border border-border p-3 text-sm text-foreground flex items-start gap-2">
-                    <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" />
-                    <span>
-                      We've emailed you the steps to claim your profile on
-                      Boomplay's own site. Complete the verification directly
-                      with Boomplay.
-                    </span>
-                  </div>
-                )}
-
-                {existing?.boomplay_link && (
-                  <a
-                    href={existing.boomplay_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
-                  >
-                    {existing.boomplay_link}
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-
-                {existing?.admin_notes && (
-                  <div className="rounded-lg bg-muted/50 border border-border p-3 text-sm">
-                    <p className="font-medium mb-1">Note from our team:</p>
-                    <p className="text-muted-foreground">{existing.admin_notes}</p>
-                  </div>
-                )}
-
+        {/* PAY (resume / pending payment) */}
+        {stage === "pay" && existing && (
+          <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Complete your claim payment
+              </CardTitle>
+              <CardDescription>
+                Your details are saved. Pay the K{CLAIM_FEE} fee to receive your
+                Boomplay claim instructions by email.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md p-4 text-center">
+                <p className="text-3xl font-bold">K{CLAIM_FEE} <span className="text-base text-neutral-500 dark:text-neutral-400">(${(CLAIM_FEE / 25).toFixed(2)} USD)</span></p>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                  Secure checkout via Pesapal (Mobile Money)
+                </p>
+              </div>
+              <div className="flex flex-col sm:flex-row gap-3">
                 <Button variant="outline" onClick={() => navigate("/dashboard")}>
-                  Back to Dashboard
+                  Back
                 </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+                <Button
+                  className="flex-1"
+                  size="lg"
+                  onClick={() => goToPayment(existing.id)}
+                >
+                  Pay K{CLAIM_FEE}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* DONE / STATUS */}
+        {stage === "done" && (
+          <Card className="rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5" />
+                Claim request received
+              </CardTitle>
+              <CardDescription>
+                Here's where your Boomplay claim stands.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <Badge className="bg-black text-white dark:bg-white dark:text-black rounded-md">
+                  Payment: {existing?.payment_status ?? "paid"}
+                </Badge>
+                <Badge variant="secondary" className="border-neutral-200 dark:border-neutral-800 rounded-md">
+                  Status: {existing?.claim_status ?? "New"}
+                </Badge>
+              </div>
+
+              {existing?.claim_status === "Instructions Sent" && (
+                <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3 text-sm flex items-start gap-2">
+                  <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" />
+                  <span>
+                    We've emailed you the steps to claim your profile on
+                    Boomplay's own site. Complete the verification directly
+                    with Boomplay.
+                  </span>
+                </div>
+              )}
+
+              {existing?.boomplay_link && (
+                <a
+                  href={existing.boomplay_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-sm text-black dark:text-white underline underline-offset-4"
+                >
+                  {existing.boomplay_link}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+
+              {existing?.admin_notes && (
+                <div className="rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3 text-sm">
+                  <p className="font-medium mb-1">Note from our team:</p>
+                  <p className="text-neutral-500 dark:text-neutral-400">{existing.admin_notes}</p>
+                </div>
+              )}
+
+              <Button variant="outline" onClick={() => navigate("/dashboard")}>
+                Back to Dashboard
+              </Button>
+            </CardContent>
+          </Card>
+        )}
       </div>
-    </div>
+    </ArtistWorkspaceLayout>
   );
 };
 

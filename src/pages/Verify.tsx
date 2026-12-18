@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { neon } from "@/integrations/neon/client";
-import { Navbar } from "@/components/Navbar";
+import { ArtistWorkspaceLayout } from "@/components/ArtistWorkspaceLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -149,98 +149,95 @@ const Verify = () => {
 
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen bg-white dark:bg-neutral-950 text-black dark:text-white flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-hero">
-      <Navbar />
-      <div className="container mx-auto px-4 pt-24 pb-12">
-        <div className="max-w-2xl mx-auto">
-          <div className="mb-8 text-center">
-            <h1 className="text-4xl font-bold mb-2">Artist Verification Center</h1>
-              <p className="text-muted-foreground">
-              Choose your platform and pay securely via Pesapal (Mobile Money) to start the verification process.
-            </p>
-          </div>
-
-          <Card className="shadow-card">
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <CardTitle className="flex items-center gap-2 text-foreground">
-                  <Youtube className="h-5 w-5" /> YouTube Official Artist Channel
-                </CardTitle>
-                 <Badge className="bg-foreground text-background hover:bg-foreground/90">Processing Fee: K260 Kwacha (~$10.40 USD)</Badge>
-              </div>
-              <CardDescription>Apply for a YouTube Official Artist Channel (OAC).</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {verifiedPlatforms.has("youtube") && (
-                <div className="flex items-center gap-2 rounded-lg bg-muted border border-border p-3 text-foreground text-sm">
-                  <CheckCircle2 className="h-4 w-4" /> Submitted — in review
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label>YouTube Channel Name *</Label>
-                <Input value={youtubeForm.artistName}
-                  onChange={(e) => setYoutubeForm({ ...youtubeForm, artistName: e.target.value })}
-                  placeholder="Your channel / artist name" />
-              </div>
-              <div className="space-y-2">
-                <Label>YouTube Channel URL *</Label>
-                <Input value={youtubeForm.youtubeUrl}
-                  onChange={(e) => setYoutubeForm({ ...youtubeForm, youtubeUrl: e.target.value })}
-                  placeholder="https://youtube.com/@yourchannel" />
-              </div>
-              <div className="space-y-2">
-                <Label>Topic Channel URL *</Label>
-                <Input value={youtubeForm.topicChannelUrl}
-                  onChange={(e) => setYoutubeForm({ ...youtubeForm, topicChannelUrl: e.target.value })}
-                  placeholder="https://youtube.com/channel/UC...-Topic" />
-              </div>
-              <div className="space-y-2">
-                <Label>Current Distributor *</Label>
-                <Select
-                  value={youtubeForm.distributorName}
-                  onValueChange={(v) => setYoutubeForm({ ...youtubeForm, distributorName: v })}
-                >
-                  <SelectTrigger className="bg-background">
-                    <SelectValue placeholder="Select your distributor" />
-                  </SelectTrigger>
-                  <SelectContent className="bg-background z-50">
-                    {DISTRIBUTORS.map((d) => (
-                      <SelectItem key={d} value={d}>{d}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Mobile Money / Payment Phone *</Label>
-                <Input type="tel" value={youtubeForm.phone}
-                  onChange={(e) => setYoutubeForm({ ...youtubeForm, phone: e.target.value })}
-                  placeholder="e.g. 0971234567"
-                  className="h-10"
-                />
-              </div>
-              <Button
-                className={`w-full font-bold py-3 sm:py-4 text-sm sm:text-base ${PLATFORM_CONFIG.youtube.accent}`}
-                disabled={loadingPlatform !== null || verifiedPlatforms.has("youtube")}
-                onClick={goToPayment}
-              >
-                {loadingPlatform === "youtube" ? (
-                  <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Processing</>
-                ) : (
-                  <>Pay K{PLATFORM_CONFIG.youtube.amount} (${(PLATFORM_CONFIG.youtube.amount / 25).toFixed(2)} USD) — Pesapal or Card</>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
+    <ArtistWorkspaceLayout activeRoute="verification" breadcrumb="Profile > Artist Verification" maxWidthClass="max-w-2xl">
+      <div>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold tracking-tight mb-2">Artist Verification Center</h1>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            Choose your platform and pay securely via Pesapal (Mobile Money) to start the verification process.
+          </p>
         </div>
+
+        <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <CardTitle className="flex items-center gap-2">
+                <Youtube className="h-5 w-5" /> YouTube Official Artist Channel
+              </CardTitle>
+              <Badge className="bg-black text-white dark:bg-white dark:text-black rounded-md">Processing Fee: K260 Kwacha (~$10.40 USD)</Badge>
+            </div>
+            <CardDescription>Apply for a YouTube Official Artist Channel (OAC).</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {verifiedPlatforms.has("youtube") && (
+              <div className="flex items-center gap-2 rounded-md bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3 text-sm">
+                <CheckCircle2 className="h-4 w-4" /> Submitted — in review
+              </div>
+            )}
+            <div className="space-y-2">
+              <Label>YouTube Channel Name *</Label>
+              <Input value={youtubeForm.artistName}
+                onChange={(e) => setYoutubeForm({ ...youtubeForm, artistName: e.target.value })}
+                placeholder="Your channel / artist name" />
+            </div>
+            <div className="space-y-2">
+              <Label>YouTube Channel URL *</Label>
+              <Input value={youtubeForm.youtubeUrl}
+                onChange={(e) => setYoutubeForm({ ...youtubeForm, youtubeUrl: e.target.value })}
+                placeholder="https://youtube.com/@yourchannel" />
+            </div>
+            <div className="space-y-2">
+              <Label>Topic Channel URL *</Label>
+              <Input value={youtubeForm.topicChannelUrl}
+                onChange={(e) => setYoutubeForm({ ...youtubeForm, topicChannelUrl: e.target.value })}
+                placeholder="https://youtube.com/channel/UC...-Topic" />
+            </div>
+            <div className="space-y-2">
+              <Label>Current Distributor *</Label>
+              <Select
+                value={youtubeForm.distributorName}
+                onValueChange={(v) => setYoutubeForm({ ...youtubeForm, distributorName: v })}
+              >
+                <SelectTrigger className="bg-white dark:bg-neutral-950">
+                  <SelectValue placeholder="Select your distributor" />
+                </SelectTrigger>
+                <SelectContent className="bg-white dark:bg-neutral-950 z-50">
+                  {DISTRIBUTORS.map((d) => (
+                    <SelectItem key={d} value={d}>{d}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Mobile Money / Payment Phone *</Label>
+              <Input type="tel" value={youtubeForm.phone}
+                onChange={(e) => setYoutubeForm({ ...youtubeForm, phone: e.target.value })}
+                placeholder="e.g. 0971234567"
+                className="h-10"
+              />
+            </div>
+            <Button
+              className="w-full font-semibold py-3 text-sm sm:text-base rounded-md"
+              disabled={loadingPlatform !== null || verifiedPlatforms.has("youtube")}
+              onClick={goToPayment}
+            >
+              {loadingPlatform === "youtube" ? (
+                <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Processing</>
+              ) : (
+                <>Pay K{PLATFORM_CONFIG.youtube.amount} (${(PLATFORM_CONFIG.youtube.amount / 25).toFixed(2)} USD) — Pesapal or Card</>
+              )}
+            </Button>
+          </CardContent>
+        </Card>
       </div>
-    </div>
+    </ArtistWorkspaceLayout>
   );
 };
 
