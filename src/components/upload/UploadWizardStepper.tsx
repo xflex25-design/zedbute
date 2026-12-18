@@ -33,8 +33,8 @@ export function UploadWizardStepper({
   onStepSelect,
 }: UploadWizardStepperProps) {
   return (
-    <div className="py-4 border-b border-neutral-200 dark:border-neutral-800 mb-6">
-      <div className="flex items-center justify-between max-w-xl mx-auto px-2">
+    <div className="py-3 border-b border-neutral-200 dark:border-neutral-800">
+      <div className="flex items-start justify-between max-w-xl mx-auto px-1">
         {UPLOAD_WIZARD_STEPS.map((step, index) => {
           const isCurrent = step.id === currentStep;
           const errorCount = stepErrors?.[step.id] || 0;
@@ -43,9 +43,9 @@ export function UploadWizardStepper({
           const isLast = index === UPLOAD_WIZARD_STEPS.length - 1;
 
           return (
-            <div key={step.id} className={cn("flex items-center flex-1", isLast && "flex-none")}>
+            <div key={step.id} className={cn("flex items-start flex-1", isLast && "flex-none")}>
               <div
-                className="flex flex-col items-center group cursor-pointer"
+                className="flex flex-col items-center group cursor-pointer shrink-0"
                 onClick={() => onStepSelect(step.id)}
               >
                 <button
@@ -53,32 +53,38 @@ export function UploadWizardStepper({
                   aria-label={`Step ${step.id}: ${step.label}`}
                   aria-current={isCurrent ? "step" : undefined}
                   className={cn(
-                    "h-8 w-8 sm:h-9 sm:w-9 rounded-md text-xs font-semibold flex items-center justify-center transition-colors focus:outline-none border",
+                    "h-7 w-7 rounded-full text-xs font-semibold flex items-center justify-center transition-colors focus:outline-none border",
                     hasStepErrors
                       ? "bg-red-600 text-white border-red-600"
                       : isCurrent || isDone
                         ? "bg-black text-white border-black dark:bg-white dark:text-black dark:border-white"
-                        : "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-400 dark:border-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-800"
+                        : "bg-neutral-200 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700"
                   )}
                 >
-                  {hasStepErrors ? "!" : isDone ? <Check className="h-4 w-4" strokeWidth={2.5} /> : step.id}
+                  {hasStepErrors ? "!" : isDone ? <Check className="h-3.5 w-3.5" strokeWidth={2.5} /> : step.id}
                 </button>
-                <span className={cn(
-                  "mt-1.5 text-[11px] sm:text-xs font-medium tracking-tight",
-                  isCurrent ? "text-black dark:text-white font-semibold" : "text-neutral-500 dark:text-neutral-400"
-                )}>
+                <span
+                  className={cn(
+                    "mt-1.5 text-[11px] sm:text-xs tracking-tight text-center",
+                    isCurrent || isDone
+                      ? "text-black dark:text-white font-medium"
+                      : "text-neutral-500 dark:text-neutral-400 font-normal"
+                  )}
+                >
                   {step.label}
                 </span>
               </div>
 
               {!isLast && (
-                <div className="flex-1 h-[2px] mx-1 sm:mx-3 bg-neutral-200 dark:bg-neutral-800 relative -top-3">
-                  <div
-                    className={cn(
-                      "h-full transition-all duration-300 bg-black dark:bg-white",
-                      step.id < currentStep ? "w-full" : "w-0"
-                    )}
-                  />
+                <div className="flex-1 h-7 flex items-center mx-1.5 sm:mx-3">
+                  <div className="w-full h-px bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+                    <div
+                      className={cn(
+                        "h-full transition-all duration-300 bg-black dark:bg-white",
+                        step.id < currentStep ? "w-full" : "w-0"
+                      )}
+                    />
+                  </div>
                 </div>
               )}
             </div>

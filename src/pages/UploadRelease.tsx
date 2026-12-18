@@ -1292,7 +1292,7 @@ export default function UploadRelease() {
     <ArtistWorkspaceLayout
       activeRoute="new-release"
       breadcrumb={isEditMode ? "Music > Edit release" : "Music > New release"}
-      maxWidthClass="max-w-3xl"
+      maxWidthClass="max-w-2xl"
     >
       {submittedResult ? (
           <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
@@ -1376,329 +1376,353 @@ export default function UploadRelease() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-6">
-            {/* Top Bar inspired by reference layout */}
-            <div className="flex items-center justify-between pb-3 border-b border-neutral-200 dark:border-neutral-800">
-              <div className="space-y-0.5">
-                <h1 className="text-xl font-bold tracking-tight text-black dark:text-white">
-                  {isEditMode ? `Edit release ${editingReleaseId ? `- ID:${editingReleaseId}` : ""}` : "New release"}
-                </h1>
-                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="max-w-xl mx-auto">
+            {/* Top Bar + Stepper matching reference screenshots */}
+            <div className="pb-2">
+              <div className="flex items-center justify-between py-2">
+                <h1 className="text-base font-normal tracking-tight text-black dark:text-white">
                   {isEditMode
-                    ? "Update your release information and review validation."
-                    : "Complete the details below to distribute your music worldwide."}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => navigate("/dashboard")}
-                className="h-9 w-9 text-neutral-500 hover:text-black dark:hover:text-white rounded-md"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </Button>
-            </div>
-
-            {!user && (
-              <div className="p-4 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
-                <div>
-                  <p className="font-semibold text-black dark:text-white">Drafting as guest</p>
-                  <p className="text-neutral-600 dark:text-neutral-400 text-xs">Your release details are saved locally in this browser. Sign in or register to sync to your account and submit.</p>
-                </div>
+                    ? `Edit release ${editingReleaseId ? `- ID:${editingReleaseId}` : ""}`
+                    : `New release${onceDraftId ? ` - ID:${onceDraftId}` : ""}`}
+                </h1>
                 <Button
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0 rounded-md border-black dark:border-white text-black dark:text-white"
-                  onClick={() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => navigate("/dashboard")}
+                  className="h-9 w-9 text-neutral-500 hover:text-black dark:hover:text-white rounded-md"
+                  aria-label="Close"
                 >
-                  Sign In
+                  <X className="h-5 w-5" />
                 </Button>
               </div>
-            )}
 
-            <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
-              <CardContent className="p-6 sm:p-8 space-y-8">
-                <UploadWizardStepper
-                  currentStep={currentStep}
-                  completedSteps={completedSteps}
-                  stepErrors={fieldValidation.stepErrors}
-                  stepAttempted={stepAttempted}
-                  onStepSelect={setCurrentStep}
-                />
+              <UploadWizardStepper
+                currentStep={currentStep}
+                completedSteps={completedSteps}
+                stepErrors={fieldValidation.stepErrors}
+                stepAttempted={stepAttempted}
+                onStepSelect={setCurrentStep}
+              />
+            </div>
 
-                <div className="space-y-1 pb-2">
-                  <h2 className="text-2xl font-bold tracking-tight text-foreground">
-                    {activeStepMeta.title}
-                  </h2>
-                  <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                    {activeStepMeta.subtitle}
-                  </p>
-                </div>
-
-                {/* =========================================================
-                    STEP 1: ARTIST DETAILS
-                   ========================================================= */}
-                {currentStep === 1 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="primaryArtistName">Primary Artist Name *</Label>
-                      <Input
-                        id="primaryArtistName"
-                        value={form.primaryArtistName}
-                        onChange={(e) => setForm({ ...form, primaryArtistName: e.target.value })}
-                        onBlur={() => markTouched("primaryArtistName")}
-                        placeholder="Artist or band name"
-                        maxLength={120}
-                        aria-invalid={getFieldIssue("primaryArtistName", 1)?.severity === "error"}
-                        className={fieldInputClass("primaryArtistName", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Write your performing artist or band name exactly as you want it displayed.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("primaryArtistName", 1)} />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="featuredArtistsText">Featured Artists</Label>
-                      <Input
-                        id="featuredArtistsText"
-                        value={form.featuredArtistsText}
-                        onChange={(e) => setForm({ ...form, featuredArtistsText: e.target.value })}
-                        onBlur={() => markTouched("featuredArtistsText")}
-                        placeholder="Yo Maps, Chef 187"
-                        aria-invalid={getFieldIssue("featuredArtistsText", 1)?.severity === "error"}
-                        className={fieldInputClass("featuredArtistsText", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Separate multiple featured guest artists with commas.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("featuredArtistsText", 1)} />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="songwriter">Songwriter Full Name *</Label>
-                      <Input
-                        id="songwriter"
-                        value={form.defaultSongwriterName}
-                        onChange={(e) => setForm({ ...form, defaultSongwriterName: e.target.value })}
-                        onBlur={() => markTouched("defaultSongwriterName")}
-                        placeholder="Chanda Mwamba"
-                        aria-invalid={getFieldIssue("defaultSongwriterName", 1)?.severity === "error"}
-                        className={fieldInputClass("defaultSongwriterName", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Full legal name of the lyricist or songwriter for copyright registration.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("defaultSongwriterName", 1)} />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="composer">Composer Full Name *</Label>
-                      <Input
-                        id="composer"
-                        value={form.composerName}
-                        onChange={(e) => setForm({ ...form, composerName: e.target.value })}
-                        onBlur={() => markTouched("composerName")}
-                        placeholder="Full legal name"
-                        aria-invalid={getFieldIssue("composerName", 1)?.severity === "error"}
-                        className={fieldInputClass("composerName", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Full legal name of the music composer or melody creator.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("composerName", 1)} />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="producer">Producer *</Label>
-                      <Input
-                        id="producer"
-                        value={form.producerName}
-                        onChange={(e) => setForm({ ...form, producerName: e.target.value })}
-                        onBlur={() => markTouched("producerName")}
-                        placeholder="Producer name"
-                        aria-invalid={getFieldIssue("producerName", 1)?.severity === "error"}
-                        className={fieldInputClass("producerName", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Name of the music producer or beatmaker credited on this release.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("producer", 1) || getFieldIssue("producerName", 1)} />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="labelName">Record Label</Label>
-                      <Input
-                        id="labelName"
-                        value={form.labelName}
-                        onChange={(e) => setForm({ ...form, labelName: e.target.value })}
-                        onBlur={() => markTouched("labelName")}
-                        placeholder="Label or independent"
-                        aria-invalid={getFieldIssue("labelName", 1)?.severity === "error"}
-                        className={fieldInputClass("labelName", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Enter your record label if you have one; otherwise enter your artist name.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("labelName", 1)} />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="spotifyUrl">Spotify Artist URL</Label>
-                      <Input
-                        id="spotifyUrl"
-                        value={form.spotifyArtistUrl}
-                        onChange={(e) => setForm({ ...form, spotifyArtistUrl: e.target.value })}
-                        onBlur={() => markTouched("spotifyArtistUrl")}
-                        placeholder="https://open.spotify.com/artist/..."
-                        aria-invalid={getFieldIssue("spotifyArtistUrl", 1)?.severity === "error"}
-                        className={fieldInputClass("spotifyArtistUrl", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Link your verified Spotify profile to ensure tracks are mapped correctly.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("spotifyArtistUrl", 1)} />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="appleUrl">Apple Music Artist URL</Label>
-                      <Input
-                        id="appleUrl"
-                        value={form.appleMusicArtistUrl}
-                        onChange={(e) => setForm({ ...form, appleMusicArtistUrl: e.target.value })}
-                        onBlur={() => markTouched("appleMusicArtistUrl")}
-                        placeholder="https://music.apple.com/artist/..."
-                        aria-invalid={getFieldIssue("appleMusicArtistUrl", 1)?.severity === "error"}
-                        className={fieldInputClass("appleMusicArtistUrl", 1, "")}
-                      />
-                      <p className="text-xs text-neutral-500">
-                        Link your Apple Music artist profile to avoid creating a duplicate profile.
-                      </p>
-                      <FieldValidationMessage issue={getFieldIssue("appleMusicArtistUrl", 1)} />
-                    </div>
+            <div className="pt-6 space-y-6">
+              {!user && (
+                <div className="p-4 rounded-md border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm">
+                  <div>
+                    <p className="font-semibold text-black dark:text-white">Drafting as guest</p>
+                    <p className="text-neutral-600 dark:text-neutral-400 text-xs">
+                      Your release details are saved locally in this browser. Sign in or register to sync to your account and submit.
+                    </p>
                   </div>
-                )}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0 rounded-md border-black dark:border-white text-black dark:text-white"
+                    onClick={() => navigate(`/auth?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`)}
+                  >
+                    Sign In
+                  </Button>
+                </div>
+              )}
 
-                {/* =========================================================
-                    STEP 2: RELEASE INFORMATION, TRACKLIST & COPYRIGHT
-                   ========================================================= */}
-                {currentStep === 2 && (
-                  <div className="space-y-8">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="releaseTitle">Release Title *</Label>
+              <div className="space-y-1">
+                <h2 className="text-2xl sm:text-3xl font-normal tracking-tight text-foreground">
+                  {activeStepMeta.title}
+                </h2>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">
+                  {activeStepMeta.subtitle}
+                </p>
+              </div>
+
+              {/* =========================================================
+                  STEP 1: ARTIST DETAILS
+                 ========================================================= */}
+              {currentStep === 1 && (
+                <div className="space-y-5">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="primaryArtistName" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Primary Artist Name *
+                    </Label>
+                    <Input
+                      id="primaryArtistName"
+                      value={form.primaryArtistName}
+                      onChange={(e) => setForm({ ...form, primaryArtistName: e.target.value })}
+                      onBlur={() => markTouched("primaryArtistName")}
+                      placeholder="Artist or band name"
+                      maxLength={120}
+                      aria-invalid={getFieldIssue("primaryArtistName", 1)?.severity === "error"}
+                      className={fieldInputClass("primaryArtistName", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Write your performing artist or band name exactly as you want it displayed.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("primaryArtistName", 1)} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="featuredArtistsText" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Featured Artists
+                    </Label>
+                    <Input
+                      id="featuredArtistsText"
+                      value={form.featuredArtistsText}
+                      onChange={(e) => setForm({ ...form, featuredArtistsText: e.target.value })}
+                      onBlur={() => markTouched("featuredArtistsText")}
+                      placeholder="Yo Maps, Chef 187"
+                      aria-invalid={getFieldIssue("featuredArtistsText", 1)?.severity === "error"}
+                      className={fieldInputClass("featuredArtistsText", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Separate multiple featured guest artists with commas.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("featuredArtistsText", 1)} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="songwriter" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Songwriter Full Name *
+                    </Label>
+                    <Input
+                      id="songwriter"
+                      value={form.defaultSongwriterName}
+                      onChange={(e) => setForm({ ...form, defaultSongwriterName: e.target.value })}
+                      onBlur={() => markTouched("defaultSongwriterName")}
+                      placeholder="Chanda Mwamba"
+                      aria-invalid={getFieldIssue("defaultSongwriterName", 1)?.severity === "error"}
+                      className={fieldInputClass("defaultSongwriterName", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Full legal name of the lyricist or songwriter for copyright registration.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("defaultSongwriterName", 1)} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="composer" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Composer Full Name *
+                    </Label>
+                    <Input
+                      id="composer"
+                      value={form.composerName}
+                      onChange={(e) => setForm({ ...form, composerName: e.target.value })}
+                      onBlur={() => markTouched("composerName")}
+                      placeholder="Full legal name"
+                      aria-invalid={getFieldIssue("composerName", 1)?.severity === "error"}
+                      className={fieldInputClass("composerName", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Full legal name of the music composer or melody creator.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("composerName", 1)} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="producer" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Producer *
+                    </Label>
+                    <Input
+                      id="producer"
+                      value={form.producerName}
+                      onChange={(e) => setForm({ ...form, producerName: e.target.value })}
+                      onBlur={() => markTouched("producerName")}
+                      placeholder="Producer name"
+                      aria-invalid={getFieldIssue("producerName", 1)?.severity === "error"}
+                      className={fieldInputClass("producerName", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Name of the music producer or beatmaker credited on this release.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("producer", 1) || getFieldIssue("producerName", 1)} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="labelName" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Record Label
+                    </Label>
+                    <Input
+                      id="labelName"
+                      value={form.labelName}
+                      onChange={(e) => setForm({ ...form, labelName: e.target.value })}
+                      onBlur={() => markTouched("labelName")}
+                      placeholder="Label or independent"
+                      aria-invalid={getFieldIssue("labelName", 1)?.severity === "error"}
+                      className={fieldInputClass("labelName", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Enter your record label if you have one; otherwise enter your artist name.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("labelName", 1)} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="spotifyUrl" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Spotify Artist URL
+                    </Label>
+                    <Input
+                      id="spotifyUrl"
+                      value={form.spotifyArtistUrl}
+                      onChange={(e) => setForm({ ...form, spotifyArtistUrl: e.target.value })}
+                      onBlur={() => markTouched("spotifyArtistUrl")}
+                      placeholder="https://open.spotify.com/artist/..."
+                      aria-invalid={getFieldIssue("spotifyArtistUrl", 1)?.severity === "error"}
+                      className={fieldInputClass("spotifyArtistUrl", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Link your verified Spotify profile to ensure tracks are mapped correctly.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("spotifyArtistUrl", 1)} />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="appleUrl" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Apple Music Artist URL
+                    </Label>
+                    <Input
+                      id="appleUrl"
+                      value={form.appleMusicArtistUrl}
+                      onChange={(e) => setForm({ ...form, appleMusicArtistUrl: e.target.value })}
+                      onBlur={() => markTouched("appleMusicArtistUrl")}
+                      placeholder="https://music.apple.com/artist/..."
+                      aria-invalid={getFieldIssue("appleMusicArtistUrl", 1)?.severity === "error"}
+                      className={fieldInputClass("appleMusicArtistUrl", 1, "h-11 rounded-md")}
+                    />
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Link your Apple Music artist profile to avoid creating a duplicate profile.
+                    </p>
+                    <FieldValidationMessage issue={getFieldIssue("appleMusicArtistUrl", 1)} />
+                  </div>
+                </div>
+              )}
+
+              {/* =========================================================
+                  STEP 2: RELEASE INFORMATION, TRACKLIST & COPYRIGHT
+                 ========================================================= */}
+              {currentStep === 2 && (
+                <div className="space-y-8">
+                  <div className="space-y-5">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="releaseTitle" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        Release Title *
+                      </Label>
+                      <Input
+                        id="releaseTitle"
+                        value={form.title}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setForm((prev) => ({ ...prev, title: val }));
+                          if (form.releaseType === "single") {
+                            setTracks((prev) => prev.map((t, i) => (i === 0 ? { ...t, title: val } : t)));
+                          }
+                        }}
+                        onBlur={() => markTouched("title")}
+                        placeholder="Release title"
+                        aria-invalid={getFieldIssue("title", 2)?.severity === "error"}
+                        className={fieldInputClass("title", 2, "h-11 rounded-md")}
+                      />
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Write the name of this release exactly as you want it to appear on music platforms.
+                      </p>
+                      <FieldValidationMessage issue={getFieldIssue("title", 2)} />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="languageCode" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        Language of the title *
+                      </Label>
+                      <Select
+                        value={form.languageCode}
+                        onValueChange={(v) => {
+                          setForm({ ...form, languageCode: v });
+                          markTouched("languageCode");
+                        }}
+                      >
+                        <SelectTrigger id="languageCode" className={fieldInputClass("languageCode", 2, "h-11 rounded-md")}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ONCE_LANGUAGE_OPTIONS.map((lang) => (
+                            <SelectItem key={lang.code} value={lang.code}>
+                              {lang.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Select the language the release title is written in.
+                      </p>
+                      <FieldValidationMessage issue={getFieldIssue("languageCode", 2)} />
+                    </div>
+
+                    {/* Is this a version of another release? matching Screenshot 1 */}
+                    <div className="space-y-3 pt-1">
+                      <p className="text-sm font-medium text-foreground">Is this a version of another release?</p>
+                      <div className="space-y-3">
+                        <label className="flex items-start gap-3 text-sm cursor-pointer">
+                          <input
+                            type="radio"
+                            name="isReleaseVersion"
+                            checked={!isVersionOfRelease && !form.titleVersion}
+                            onChange={() => {
+                              setIsVersionOfRelease(false);
+                              setForm((prev) => ({ ...prev, titleVersion: "" }));
+                            }}
+                            className="mt-0.5 w-4 h-4 text-black focus:ring-black accent-black shrink-0"
+                          />
+                          <span className="leading-snug">No – This is the original version</span>
+                        </label>
+                        <label className="flex items-start gap-3 text-sm cursor-pointer">
+                          <input
+                            type="radio"
+                            name="isReleaseVersion"
+                            checked={isVersionOfRelease || Boolean(form.titleVersion)}
+                            onChange={() => setIsVersionOfRelease(true)}
+                            className="mt-0.5 w-4 h-4 text-black focus:ring-black accent-black shrink-0"
+                          />
+                          <span className="leading-snug">Yes – This is a version of the original (e.g., Remastered, Live, Remix, etc.)</span>
+                        </label>
+                      </div>
+
+                      <div className="space-y-1.5 pt-2">
+                        <Label htmlFor="titleVersion" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                          Title Version
+                        </Label>
                         <Input
-                          id="releaseTitle"
-                          value={form.title}
+                          id="titleVersion"
+                          value={form.titleVersion}
                           onChange={(e) => {
                             const val = e.target.value;
-                            setForm((prev) => ({ ...prev, title: val }));
-                            if (form.releaseType === "single") {
-                              setTracks((prev) => prev.map((t, i) => (i === 0 ? { ...t, title: val } : t)));
-                            }
+                            setForm({ ...form, titleVersion: val });
+                            if (val.trim().length > 0) setIsVersionOfRelease(true);
                           }}
-                          onBlur={() => markTouched("title")}
-                          placeholder="Exact title of your release"
-                          aria-invalid={getFieldIssue("title", 2)?.severity === "error"}
-                          className={fieldInputClass("title", 2, "")}
+                          onBlur={() => markTouched("titleVersion")}
+                          placeholder="Remix, Acoustic, Live"
+                          aria-invalid={getFieldIssue("titleVersion", 2)?.severity === "error"}
+                          className={fieldInputClass("titleVersion", 2, "h-11 rounded-md")}
                         />
-                        <p className="text-xs text-neutral-500">
-                          Write the name of this release exactly as you want it to appear on music platforms.
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          Specify if this release is an alternate mix, acoustic, live, or remastered version.
                         </p>
-                        <FieldValidationMessage issue={getFieldIssue("title", 2)} />
+                        <FieldValidationMessage issue={getFieldIssue("titleVersion", 2)} />
                       </div>
+                    </div>
 
-                      <div className="space-y-1.5">
-                        <Label htmlFor="languageCode">Language of the title *</Label>
-                        <Select
-                          value={form.languageCode}
-                          onValueChange={(v) => {
-                            setForm({ ...form, languageCode: v });
-                            markTouched("languageCode");
-                          }}
-                        >
-                          <SelectTrigger id="languageCode" className={fieldInputClass("languageCode", 2, "")}>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ONCE_LANGUAGE_OPTIONS.map((lang) => (
-                              <SelectItem key={lang.code} value={lang.code}>
-                                {lang.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-neutral-500">
-                          Select the language the release title is written in.
-                        </p>
-                        <FieldValidationMessage issue={getFieldIssue("languageCode", 2)} />
-                      </div>
-
-                      {/* Is this a version of another release? matching Screenshot 1 */}
-                      <div className="space-y-3 sm:col-span-2 pt-2">
-                        <p className="text-sm font-semibold text-foreground">Is this a version of another release?</p>
-                        <div className="space-y-2">
-                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-                            <input
-                              type="radio"
-                              name="isReleaseVersion"
-                              checked={!isVersionOfRelease && !form.titleVersion}
-                              onChange={() => {
-                                setIsVersionOfRelease(false);
-                                setForm((prev) => ({ ...prev, titleVersion: "" }));
-                              }}
-                              className="w-4 h-4 text-black focus:ring-black accent-black"
-                            />
-                            <span>No – This is the original version</span>
-                          </label>
-                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-                            <input
-                              type="radio"
-                              name="isReleaseVersion"
-                              checked={isVersionOfRelease || Boolean(form.titleVersion)}
-                              onChange={() => setIsVersionOfRelease(true)}
-                              className="w-4 h-4 text-black focus:ring-black accent-black"
-                            />
-                            <span>Yes – This is a version of the original (e.g., Remastered, Live, Remix, etc.)</span>
-                          </label>
-                        </div>
-
-                        <div className="space-y-1.5 pt-1">
-                          <Label htmlFor="titleVersion">Title Version</Label>
-                          <Input
-                            id="titleVersion"
-                            value={form.titleVersion}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setForm({ ...form, titleVersion: val });
-                              if (val.trim().length > 0) setIsVersionOfRelease(true);
-                            }}
-                            onBlur={() => markTouched("titleVersion")}
-                            placeholder="Remix, Acoustic, Live"
-                            aria-invalid={getFieldIssue("titleVersion", 2)?.severity === "error"}
-                            className={fieldInputClass("titleVersion", 2, "")}
-                          />
-                          <p className="text-xs text-neutral-500">
-                            Specify if this release is an alternate mix, acoustic, live, or remastered version.
-                          </p>
-                          <FieldValidationMessage issue={getFieldIssue("titleVersion", 2)} />
-                        </div>
-                      </div>
-
-                      {/* Release type selector matching Screenshot 5 */}
-                      <div className="space-y-1.5 sm:col-span-2 pt-2">
-                        <Label className="text-sm font-semibold">Release type *</Label>
-                        <p className="text-xs text-neutral-500">
-                          We have identified your release as Single. You can modify the release type, but some platforms may mark it according to their rules.
-                        </p>
+                    {/* Release type selector matching Screenshot 5 */}
+                    <div className="space-y-2 pt-2">
+                      <h3 className="text-xl font-semibold tracking-tight text-foreground">Release type</h3>
+                      <p className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                        We have identified your release as {form.releaseType === "ep" ? "EP" : form.releaseType === "album" ? "Album" : "Single"}. You can modify the release type, but some platforms may mark it according to their rules.
+                      </p>
+                      <div className="space-y-1.5 pt-1">
+                        <Label className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                          Release type *
+                        </Label>
                         <Select
                           value={form.releaseType}
                           disabled={isEditMode}
                           onValueChange={(v) => handleReleaseTypeChange(v as "single" | "ep" | "album")}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="h-11 rounded-md">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1708,563 +1732,577 @@ export default function UploadRelease() {
                           </SelectContent>
                         </Select>
                       </div>
-
-                      <div className="space-y-1.5">
-                        <Label>Primary Genre *</Label>
-                        <Select
-                          value={form.genre}
-                          onValueChange={(v) => {
-                            setForm({ ...form, genre: v });
-                            markTouched("genre");
-                          }}
-                        >
-                          <SelectTrigger className={fieldInputClass("genre", 2, "")}>
-                            <SelectValue placeholder="Choose genre" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {ONCE_GENRE_OPTIONS.map((g) => (
-                              <SelectItem key={g} value={g}>{g}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-neutral-500">Select the main musical genre.</p>
-                        <FieldValidationMessage issue={getFieldIssue("genre", 2)} />
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label>Secondary Genre</Label>
-                        <Select
-                          value={form.subGenre || "__none__"}
-                          onValueChange={(v) => setForm({ ...form, subGenre: v === "__none__" ? "" : v })}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Optional sub-genre" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="__none__">None</SelectItem>
-                            {ONCE_SUBGENRE_OPTIONS.map((sg) => (
-                              <SelectItem key={sg} value={sg}>{sg}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-neutral-500">Optional sub-genre or styling.</p>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="releaseDate">Target Release Date *</Label>
-                        <Input
-                          id="releaseDate"
-                          type="date"
-                          value={form.releaseDate}
-                          onChange={(e) => setForm({ ...form, releaseDate: e.target.value })}
-                          onBlur={() => markTouched("releaseDate")}
-                          aria-invalid={getFieldIssue("releaseDate", 2)?.severity === "error"}
-                          className={fieldInputClass("releaseDate", 2, "")}
-                        />
-                        <p className="text-xs text-neutral-500">
-                          Recommended at least 14 days ahead for Spotify/Apple editorial consideration.
-                        </p>
-                        <FieldValidationMessage issue={getFieldIssue("releaseDate", 2)} />
-                      </div>
-
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <Label htmlFor="releaseDesc">Release Description</Label>
-                        <Textarea
-                          id="releaseDesc"
-                          value={form.description}
-                          onChange={(e) => setForm({ ...form, description: e.target.value })}
-                          onBlur={() => markTouched("description")}
-                          placeholder="Optional background notes for reviewers or playlist curators"
-                          rows={3}
-                          aria-invalid={getFieldIssue("description", 2)?.severity === "error"}
-                          className={fieldInputClass("description", 2, "")}
-                        />
-                        <p className="text-xs text-neutral-500">
-                          Optional background notes for playlist curators and reviewers.
-                        </p>
-                        <FieldValidationMessage issue={getFieldIssue("description", 2)} />
-                      </div>
                     </div>
 
-                    <Separator />
-
-                    {/* Tracklist Section */}
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold">Tracklist ({tracks.length})</h3>
-                        {form.releaseType !== "single" && !isEditMode && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setTracks((prev) => [...prev, createEmptyTrack(prev.length + 1)])}
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Add track
-                          </Button>
-                        )}
-                      </div>
-                      <FieldValidationMessage issue={getFieldIssue("tracklist", 2)} />
-
-                      <div className="space-y-6">
-                        {tracks.map((tr, idx) => {
-                          const titleKey = `tracks.${idx}.title`;
-                          const isrcKey = `tracks.${idx}.isrc`;
-                          return (
-                            <div
-                              key={tr.id}
-                              className={idx > 0 ? "pt-6 border-t border-border space-y-4" : "space-y-4"}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium text-muted-foreground">
-                                  Track {idx + 1}
-                                </span>
-                                {form.releaseType !== "single" && tracks.length > 1 && !isEditMode && (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="ghost"
-                                    className="h-7 text-xs text-muted-foreground hover:text-destructive"
-                                    onClick={() => setTracks((prev) => prev.filter((_, i) => i !== idx))}
-                                  >
-                                    Remove
-                                  </Button>
-                                )}
-                              </div>
-
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-2">
-                                  <Label>Track Title *</Label>
-                                  <Input
-                                    value={form.releaseType === "single" && idx === 0 ? form.title : tr.title}
-                                    disabled={form.releaseType === "single" && idx === 0}
-                                    onChange={(e) =>
-                                      setTracks((prev) =>
-                                        prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
-                                      )
-                                    }
-                                    onBlur={() => markTouched(titleKey)}
-                                    placeholder="Track title"
-                                    aria-invalid={getFieldIssue(titleKey, 2)?.severity === "error"}
-                                    className={fieldInputClass(titleKey, 2, "")}
-                                  />
-                                  <FieldValidationMessage issue={getFieldIssue(titleKey, 2)} />
-                                </div>
-
-                                <div className="space-y-2">
-                                  <Label>Recording Origin *</Label>
-                                  <Select
-                                    value={tr.trackType}
-                                    onValueChange={(v) =>
-                                      setTracks((prev) =>
-                                        prev.map((item, i) =>
-                                          i === idx ? { ...item, trackType: v as "original" | "cover" | "public_domain" } : item
-                                        )
-                                      )
-                                    }
-                                  >
-                                    <SelectTrigger>
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value="original">Original Recording</SelectItem>
-                                      <SelectItem value="cover">Cover Song</SelectItem>
-                                      <SelectItem value="public_domain">Public Domain</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-
-                                <div className="space-y-2">
-                                  <Label>Explicit Content *</Label>
-                                  <div className="grid grid-cols-2 gap-2">
-                                    <Button
-                                      type="button"
-                                      variant={!tr.explicitFlag ? "default" : "outline"}
-                                      onClick={() =>
-                                        setTracks((prev) =>
-                                          prev.map((item, i) => (i === idx ? { ...item, explicitFlag: false } : item))
-                                        )
-                                      }
-                                    >
-                                      Clean
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant={tr.explicitFlag ? "destructive" : "outline"}
-                                      onClick={() =>
-                                        setTracks((prev) =>
-                                          prev.map((item, i) => (i === idx ? { ...item, explicitFlag: true } : item))
-                                        )
-                                      }
-                                    >
-                                      Explicit
-                                    </Button>
-                                  </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                  <Label>ISRC (optional)</Label>
-                                  <Input
-                                    value={tr.isrc}
-                                    onChange={(e) =>
-                                      setTracks((prev) =>
-                                        prev.map((item, i) => (i === idx ? { ...item, isrc: e.target.value } : item))
-                                      )
-                                    }
-                                    onBlur={() => markTouched(isrcKey)}
-                                    placeholder="Auto-assigned if blank"
-                                    aria-invalid={getFieldIssue(isrcKey, 2)?.severity === "error"}
-                                    className={fieldInputClass(isrcKey, 2, "font-mono")}
-                                  />
-                                  <FieldValidationMessage issue={getFieldIssue(isrcKey, 2)} />
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        Primary Genre *
+                      </Label>
+                      <Select
+                        value={form.genre}
+                        onValueChange={(v) => {
+                          setForm({ ...form, genre: v });
+                          markTouched("genre");
+                        }}
+                      >
+                        <SelectTrigger className={fieldInputClass("genre", 2, "h-11 rounded-md")}>
+                          <SelectValue placeholder="Choose genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ONCE_GENRE_OPTIONS.map((g) => (
+                            <SelectItem key={g} value={g}>{g}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">Select the main musical genre.</p>
+                      <FieldValidationMessage issue={getFieldIssue("genre", 2)} />
                     </div>
 
-                    <Separator />
-
-                    <Separator />
-
-                    {/* Label and licenses Section matching Screenshot 3 */}
-                    <div className="space-y-4">
-                      <div className="space-y-1">
-                        <h3 className="text-base font-bold tracking-tight text-foreground">Label and licenses</h3>
-                        <p className="text-xs text-neutral-500">
-                          Configure rights ownership for composition (©) and sound recording (℗).
-                        </p>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="step2Label">Label</Label>
-                        <Input
-                          id="step2Label"
-                          value={form.labelName}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setForm((prev) => ({
-                              ...prev,
-                              labelName: val,
-                              clineOwner: autoSyncCopyright ? val || prev.primaryArtistName : prev.clineOwner,
-                              plineOwner: autoSyncCopyright ? val || prev.primaryArtistName : prev.plineOwner,
-                            }));
-                          }}
-                          placeholder="Enter your record label if you have one; otherwise you can enter your own name"
-                          className="h-10"
-                        />
-                        <p className="text-xs text-neutral-500">
-                          Enter your record label if you have one; otherwise you can enter your own name.
-                        </p>
-                      </div>
-
-                      <label className="flex items-start gap-2.5 text-sm cursor-pointer pt-1">
-                        <input
-                          type="checkbox"
-                          checked={autoSyncCopyright}
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setAutoSyncCopyright(checked);
-                            if (checked) {
-                              const owner = form.labelName.trim() || form.primaryArtistName.trim();
-                              if (owner) {
-                                setForm((prev) => ({
-                                  ...prev,
-                                  clineOwner: owner,
-                                  plineOwner: owner,
-                                }));
-                              }
-                            }
-                          }}
-                          className="mt-0.5 w-4 h-4 rounded text-black focus:ring-black accent-black"
-                        />
-                        <span className="font-medium text-foreground">
-                          Set as the copyright (©) and phonographic (℗) rights holder.
-                        </span>
-                      </label>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 pt-1">
-                        <div className="sm:col-span-3 space-y-1.5">
-                          <Label htmlFor="clineOwner">© Copyright holder *</Label>
-                          <Input
-                            id="clineOwner"
-                            value={form.clineOwner}
-                            onChange={(e) => setForm({ ...form, clineOwner: e.target.value })}
-                            onBlur={() => markTouched("clineOwner")}
-                            placeholder="Indicate copyright owner"
-                            aria-invalid={getFieldIssue("clineOwner", 2)?.severity === "error"}
-                            className={fieldInputClass("clineOwner", 2, "")}
-                          />
-                          <p className="text-xs text-neutral-500">
-                            Indicate the person or entity that owns the copyright to the musical work, such as the composition (lyrics and melody).
-                          </p>
-                          <FieldValidationMessage issue={getFieldIssue("clineOwner", 2)} />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="clineYear">C-Line Year *</Label>
-                          <Input
-                            id="clineYear"
-                            value={form.clineYear}
-                            onChange={(e) => setForm({ ...form, clineYear: e.target.value })}
-                            onBlur={() => markTouched("clineYear")}
-                            placeholder="2026"
-                            maxLength={4}
-                            aria-invalid={getFieldIssue("clineYear", 2)?.severity === "error"}
-                            className={fieldInputClass("clineYear", 2, "")}
-                          />
-                          <FieldValidationMessage issue={getFieldIssue("clineYear", 2)} />
-                        </div>
-
-                        <div className="sm:col-span-3 space-y-1.5">
-                          <Label htmlFor="plineOwner">℗ Phonographic rights holder *</Label>
-                          <Input
-                            id="plineOwner"
-                            value={form.plineOwner}
-                            onChange={(e) => setForm({ ...form, plineOwner: e.target.value })}
-                            onBlur={() => markTouched("plineOwner")}
-                            placeholder="Indicate sound recording master owner"
-                            aria-invalid={getFieldIssue("plineOwner", 2)?.severity === "error"}
-                            className={fieldInputClass("plineOwner", 2, "")}
-                          />
-                          <p className="text-xs text-neutral-500">
-                            Indicate the person or entity that owns the rights to the sound recording (master).
-                          </p>
-                          <FieldValidationMessage issue={getFieldIssue("plineOwner", 2)} />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label htmlFor="plineYear">P-Line Year *</Label>
-                          <Input
-                            id="plineYear"
-                            value={form.plineYear}
-                            onChange={(e) => setForm({ ...form, plineYear: e.target.value })}
-                            onBlur={() => markTouched("plineYear")}
-                            placeholder="2026"
-                            maxLength={4}
-                            aria-invalid={getFieldIssue("plineYear", 2)?.severity === "error"}
-                            className={fieldInputClass("plineYear", 2, "")}
-                          />
-                          <FieldValidationMessage issue={getFieldIssue("plineYear", 2)} />
-                        </div>
-                      </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        Secondary Genre
+                      </Label>
+                      <Select
+                        value={form.subGenre || "__none__"}
+                        onValueChange={(v) => setForm({ ...form, subGenre: v === "__none__" ? "" : v })}
+                      >
+                        <SelectTrigger className="h-11 rounded-md">
+                          <SelectValue placeholder="Optional sub-genre" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">None</SelectItem>
+                          {ONCE_SUBGENRE_OPTIONS.map((sg) => (
+                            <SelectItem key={sg} value={sg}>{sg}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">Optional sub-genre or styling.</p>
                     </div>
 
-                    <Separator />
-
-                    {/* Previous information matching Screenshot 3 & 4 */}
-                    <div className="space-y-3">
-                      <h3 className="text-base font-bold tracking-tight text-foreground">Previous information</h3>
-                      <div className="space-y-2">
-                        <p className="text-sm font-medium">Has this release been previously distributed?</p>
-                        <div className="space-y-2">
-                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-                            <input
-                              type="radio"
-                              name="previouslyDistributed"
-                              checked={!form.hasOriginalReleaseDate}
-                              onChange={() => {
-                                setForm((prev) => ({
-                                  ...prev,
-                                  hasOriginalReleaseDate: false,
-                                  originalReleaseDate: "",
-                                }));
-                              }}
-                              className="w-4 h-4 text-black focus:ring-black accent-black"
-                            />
-                            <span>No</span>
-                          </label>
-                          <label className="flex items-center gap-2.5 text-sm cursor-pointer">
-                            <input
-                              type="radio"
-                              name="previouslyDistributed"
-                              checked={form.hasOriginalReleaseDate}
-                              onChange={() => {
-                                setForm((prev) => ({ ...prev, hasOriginalReleaseDate: true }));
-                                markTouched("originalReleaseDate");
-                              }}
-                              className="w-4 h-4 text-black focus:ring-black accent-black"
-                            />
-                            <span>Yes</span>
-                          </label>
-                        </div>
-                      </div>
-
-                      {form.hasOriginalReleaseDate && (
-                        <div className="space-y-1.5 pt-2">
-                          <Label htmlFor="originalReleaseDate">Original Release Date *</Label>
-                          <Input
-                            id="originalReleaseDate"
-                            type="date"
-                            value={form.originalReleaseDate}
-                            max={new Date().toISOString().slice(0, 10)}
-                            onChange={(e) => setForm({ ...form, originalReleaseDate: e.target.value })}
-                            onBlur={() => markTouched("originalReleaseDate")}
-                            aria-invalid={getFieldIssue("originalReleaseDate", 2)?.severity === "error"}
-                            className={fieldInputClass("originalReleaseDate", 2, "")}
-                          />
-                          <p className="text-xs text-neutral-500">
-                            Indicate the date this release was originally made public.
-                          </p>
-                          <FieldValidationMessage issue={getFieldIssue("originalReleaseDate", 2)} />
-                        </div>
-                      )}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="releaseDate" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        Target Release Date *
+                      </Label>
+                      <Input
+                        id="releaseDate"
+                        type="date"
+                        value={form.releaseDate}
+                        onChange={(e) => setForm({ ...form, releaseDate: e.target.value })}
+                        onBlur={() => markTouched("releaseDate")}
+                        aria-invalid={getFieldIssue("releaseDate", 2)?.severity === "error"}
+                        className={fieldInputClass("releaseDate", 2, "h-11 rounded-md")}
+                      />
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Recommended at least 14 days ahead for Spotify/Apple editorial consideration.
+                      </p>
+                      <FieldValidationMessage issue={getFieldIssue("releaseDate", 2)} />
                     </div>
 
-                    <Separator />
-
-                    {/* Identifiers Section matching Screenshot 4 */}
-                    <div className="space-y-3">
-                      <h3 className="text-base font-bold tracking-tight text-foreground">Identifiers</h3>
-                      <label className="flex items-start gap-2.5 text-sm cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={autoAssignCatalog}
-                          onChange={(e) => setAutoAssignCatalog(e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded text-black focus:ring-black accent-black"
-                        />
-                        <div>
-                          <span className="font-medium text-foreground">
-                            Automatically assign the catalog reference code and ISRC
-                          </span>
-                          <p className="text-xs text-neutral-500 mt-0.5">
-                            Standard global identifiers (ISRC and UPC) will be generated automatically for free if not supplied.
-                          </p>
-                        </div>
-                      </label>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="releaseDesc" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        Release Description
+                      </Label>
+                      <Textarea
+                        id="releaseDesc"
+                        value={form.description}
+                        onChange={(e) => setForm({ ...form, description: e.target.value })}
+                        onBlur={() => markTouched("description")}
+                        placeholder="Optional background notes for reviewers or playlist curators"
+                        rows={3}
+                        aria-invalid={getFieldIssue("description", 2)?.severity === "error"}
+                        className={fieldInputClass("description", 2, "rounded-md")}
+                      />
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Optional background notes for playlist curators and reviewers.
+                      </p>
+                      <FieldValidationMessage issue={getFieldIssue("description", 2)} />
                     </div>
                   </div>
-                )}
 
-                {/* =========================================================
-                    STEP 3: AUDIO & COVER ART UPLOADS
-                   ========================================================= */}
-                {currentStep === 3 && (
-                  <div className="space-y-8">
-                    {/* Cover Art matching Screenshot 2 */}
+                  {/* Tracklist Section */}
+                  <div className="space-y-4 pt-2">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-xl font-semibold tracking-tight text-foreground">
+                        Tracklist ({tracks.length})
+                      </h3>
+                      {form.releaseType !== "single" && !isEditMode && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setTracks((prev) => [...prev, createEmptyTrack(prev.length + 1)])}
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Add track
+                        </Button>
+                      )}
+                    </div>
+                    <FieldValidationMessage issue={getFieldIssue("tracklist", 2)} />
+
                     <div className="space-y-4">
-                      <div className="space-y-1">
-                        <h3 className="text-xl font-bold tracking-tight text-foreground">Cover art</h3>
-                        <p className="text-xs text-neutral-500">
-                          Upload high-resolution square artwork for your release.
-                        </p>
-                      </div>
+                      {tracks.map((tr, idx) => {
+                        const titleKey = `tracks.${idx}.title`;
+                        const isrcKey = `tracks.${idx}.isrc`;
+                        const displayTitle =
+                          form.releaseType === "single" && idx === 0
+                            ? form.title || "Single Track"
+                            : tr.title || `Track ${idx + 1}`;
+                        return (
+                          <div
+                            key={tr.id}
+                            className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden"
+                          >
+                            <div className="px-4 py-3 flex items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="text-neutral-400 font-mono text-base font-bold select-none">≡</span>
+                                <span className="text-sm font-semibold text-foreground truncate">
+                                  {idx + 1}. {displayTitle}
+                                </span>
+                              </div>
+                            </div>
 
-                      <div
-                        onClick={() => !coverUploading && coverInputRef.current?.click()}
-                        className={cn(
-                          "rounded-md border-2 border-dashed p-8 sm:p-12 text-center transition-colors cursor-pointer",
-                          coverPreview || form.coverArtFileUrl
-                            ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900"
-                            : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900"
-                        )}
-                      >
-                        {coverPreview || form.coverArtFileUrl ? (
-                          <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
-                            <img
-                              src={coverPreview || form.coverArtFileUrl}
-                              alt="Cover art preview"
-                              onError={(e) => handleCoverImageError(e, localCoverBlobRef.current)}
-                              className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-md border border-neutral-200 dark:border-neutral-800"
-                            />
-                            {form.coverArtMetadata && (
-                              <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
-                                {form.coverArtMetadata.width} × {form.coverArtMetadata.height} px • {(form.coverArtMetadata.fileSizeBytes / 1024 / 1024).toFixed(2)} MB
-                              </p>
-                            )}
-                            {coverUploading && (
-                              <div className="max-w-xs mx-auto space-y-1.5">
-                                <Progress value={coverUploadProgress} className="h-1.5" />
-                                <p className="text-xs text-neutral-500 dark:text-neutral-400">Uploading {coverUploadProgress}%</p>
+                            <div className="p-4 space-y-4">
+                              <div className="space-y-1.5">
+                                <Label className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                                  Track Title *
+                                </Label>
+                                <Input
+                                  value={form.releaseType === "single" && idx === 0 ? form.title : tr.title}
+                                  disabled={form.releaseType === "single" && idx === 0}
+                                  onChange={(e) =>
+                                    setTracks((prev) =>
+                                      prev.map((item, i) => (i === idx ? { ...item, title: e.target.value } : item))
+                                    )
+                                  }
+                                  onBlur={() => markTouched(titleKey)}
+                                  placeholder="Track title"
+                                  aria-invalid={getFieldIssue(titleKey, 2)?.severity === "error"}
+                                  className={fieldInputClass(titleKey, 2, "h-11 rounded-md")}
+                                />
+                                <FieldValidationMessage issue={getFieldIssue(titleKey, 2)} />
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <Label className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                                  Recording Origin *
+                                </Label>
+                                <Select
+                                  value={tr.trackType}
+                                  onValueChange={(v) =>
+                                    setTracks((prev) =>
+                                      prev.map((item, i) =>
+                                        i === idx ? { ...item, trackType: v as "original" | "cover" | "public_domain" } : item
+                                      )
+                                    )
+                                  }
+                                >
+                                  <SelectTrigger className="h-11 rounded-md">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="original">Original Recording</SelectItem>
+                                    <SelectItem value="cover">Cover Song</SelectItem>
+                                    <SelectItem value="public_domain">Public Domain</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <Label className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                                  Explicit Content *
+                                </Label>
+                                <div className="grid grid-cols-2 gap-2">
+                                  <Button
+                                    type="button"
+                                    variant={!tr.explicitFlag ? "default" : "outline"}
+                                    onClick={() =>
+                                      setTracks((prev) =>
+                                        prev.map((item, i) => (i === idx ? { ...item, explicitFlag: false } : item))
+                                      )
+                                    }
+                                  >
+                                    Clean
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant={tr.explicitFlag ? "destructive" : "outline"}
+                                    onClick={() =>
+                                      setTracks((prev) =>
+                                        prev.map((item, i) => (i === idx ? { ...item, explicitFlag: true } : item))
+                                      )
+                                    }
+                                  >
+                                    Explicit
+                                  </Button>
+                                </div>
+                              </div>
+
+                              <div className="space-y-1.5">
+                                <Label className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                                  ISRC (optional)
+                                </Label>
+                                <Input
+                                  value={tr.isrc}
+                                  onChange={(e) =>
+                                    setTracks((prev) =>
+                                      prev.map((item, i) => (i === idx ? { ...item, isrc: e.target.value } : item))
+                                    )
+                                  }
+                                  onBlur={() => markTouched(isrcKey)}
+                                  placeholder="Auto-assigned if blank"
+                                  aria-invalid={getFieldIssue(isrcKey, 2)?.severity === "error"}
+                                  className={fieldInputClass(isrcKey, 2, "h-11 rounded-md font-mono")}
+                                />
+                                <FieldValidationMessage issue={getFieldIssue(isrcKey, 2)} />
+                              </div>
+                            </div>
+
+                            {form.releaseType !== "single" && tracks.length > 1 && !isEditMode && (
+                              <div className="px-4 py-2.5 border-t border-neutral-200 dark:border-neutral-800 flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => setTracks((prev) => prev.filter((_, i) => i !== idx))}
+                                  className="text-xs text-neutral-500 hover:text-destructive flex items-center gap-1.5 transition-colors"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Remove track
+                                </button>
                               </div>
                             )}
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={coverUploading}
-                              onClick={() => coverInputRef.current?.click()}
-                              className="rounded-md border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                            >
-                              Replace artwork
-                            </Button>
                           </div>
-                        ) : (
-                          <div className="space-y-4 py-4">
-                            <div className="mx-auto h-12 w-12 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center">
-                              <Upload className="h-6 w-6" strokeWidth={1.75} />
-                            </div>
-                            <div className="space-y-1">
-                              <p className="text-sm font-semibold text-black dark:text-white">
-                                Select the image file
-                              </p>
-                              <p className="text-xs text-neutral-500 dark:text-neutral-400">or</p>
-                              <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
-                                drag it here
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                        <input
-                          ref={coverInputRef}
-                          type="file"
-                          accept={CLIENT_COVER_SPECS.acceptAttr}
-                          onChange={handleCoverFileSelect}
-                          className="hidden"
-                        />
-                      </div>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                      {coverError ? (
-                        <div className="p-3 rounded-md border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
-                          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-                          <span>{coverError}</span>
-                        </div>
-                      ) : (
-                        <FieldValidationMessage issue={getFieldIssue("coverArtFileUrl", 3)} />
-                      )}
+                  {/* Label and licenses Section matching Screenshots 3 & 4 */}
+                  <div className="space-y-5 pt-2">
+                    <h3 className="text-xl font-semibold tracking-tight text-foreground">Label and licenses</h3>
 
-                      {/* Image file requirements matching Screenshot 2 */}
-                      <div className="pt-2 text-xs space-y-1.5 text-neutral-600 dark:text-neutral-400">
-                        <p className="font-semibold text-sm text-foreground">Image file requirements</p>
-                        <p>Format: JPEG, TIFF or PNG</p>
-                        <p>Aspect ratio: Square (1:1)</p>
-                        <p>Minimum resolution: 3000x3000 px</p>
-                        <p>Maximum resolution: 5000x5000 px</p>
-                        <p>Color space: RGB, 24-bit</p>
-                        <p>Max file size: 36 MB</p>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="step2Label" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        Label
+                      </Label>
+                      <Input
+                        id="step2Label"
+                        value={form.labelName}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setForm((prev) => ({
+                            ...prev,
+                            labelName: val,
+                            clineOwner: autoSyncCopyright ? val || prev.primaryArtistName : prev.clineOwner,
+                            plineOwner: autoSyncCopyright ? val || prev.primaryArtistName : prev.plineOwner,
+                          }));
+                        }}
+                        placeholder="Label"
+                        className="h-11 rounded-md"
+                      />
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Enter your record label if you have one; otherwise you can enter your own name.
+                      </p>
+                    </div>
+
+                    <label className="flex items-start gap-3 text-sm cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={autoSyncCopyright}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setAutoSyncCopyright(checked);
+                          if (checked) {
+                            const owner = form.labelName.trim() || form.primaryArtistName.trim();
+                            if (owner) {
+                              setForm((prev) => ({
+                                ...prev,
+                                clineOwner: owner,
+                                plineOwner: owner,
+                              }));
+                            }
+                          }
+                        }}
+                        className="mt-0.5 w-4 h-4 rounded text-black focus:ring-black accent-black shrink-0"
+                      />
+                      <span className="text-sm text-foreground leading-snug">
+                        Set as the copyright (©) and phonographic (℗) rights holder.
+                      </span>
+                    </label>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="clineOwner" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        © Copyright holder *
+                      </Label>
+                      <Input
+                        id="clineOwner"
+                        value={form.clineOwner}
+                        onChange={(e) => setForm({ ...form, clineOwner: e.target.value })}
+                        onBlur={() => markTouched("clineOwner")}
+                        placeholder="© Copyright holder"
+                        aria-invalid={getFieldIssue("clineOwner", 2)?.severity === "error"}
+                        className={fieldInputClass("clineOwner", 2, "h-11 rounded-md")}
+                      />
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Indicate the person or entity that owns the copyright to the musical work, such as the composition (lyrics and melody).
+                      </p>
+                      <FieldValidationMessage issue={getFieldIssue("clineOwner", 2)} />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="clineYear" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        C-Line Year *
+                      </Label>
+                      <Input
+                        id="clineYear"
+                        value={form.clineYear}
+                        onChange={(e) => setForm({ ...form, clineYear: e.target.value })}
+                        onBlur={() => markTouched("clineYear")}
+                        placeholder="2026"
+                        maxLength={4}
+                        aria-invalid={getFieldIssue("clineYear", 2)?.severity === "error"}
+                        className={fieldInputClass("clineYear", 2, "h-11 rounded-md")}
+                      />
+                      <FieldValidationMessage issue={getFieldIssue("clineYear", 2)} />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="plineOwner" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        ℗ Phonographic rights holder *
+                      </Label>
+                      <Input
+                        id="plineOwner"
+                        value={form.plineOwner}
+                        onChange={(e) => setForm({ ...form, plineOwner: e.target.value })}
+                        onBlur={() => markTouched("plineOwner")}
+                        placeholder="℗ Phonographic rights holder"
+                        aria-invalid={getFieldIssue("plineOwner", 2)?.severity === "error"}
+                        className={fieldInputClass("plineOwner", 2, "h-11 rounded-md")}
+                      />
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Indicate the person or entity that owns the rights to the sound recording (master).
+                      </p>
+                      <FieldValidationMessage issue={getFieldIssue("plineOwner", 2)} />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="plineYear" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                        P-Line Year *
+                      </Label>
+                      <Input
+                        id="plineYear"
+                        value={form.plineYear}
+                        onChange={(e) => setForm({ ...form, plineYear: e.target.value })}
+                        onBlur={() => markTouched("plineYear")}
+                        placeholder="2026"
+                        maxLength={4}
+                        aria-invalid={getFieldIssue("plineYear", 2)?.severity === "error"}
+                        className={fieldInputClass("plineYear", 2, "h-11 rounded-md")}
+                      />
+                      <FieldValidationMessage issue={getFieldIssue("plineYear", 2)} />
+                    </div>
+                  </div>
+
+                  {/* Previous information matching Screenshots 3 & 4 */}
+                  <div className="space-y-4 pt-2">
+                    <h3 className="text-xl font-semibold tracking-tight text-foreground">Previous information</h3>
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium text-foreground">Has this release been previously distributed?</p>
+                      <div className="space-y-3">
+                        <label className="flex items-center gap-3 text-sm cursor-pointer">
+                          <input
+                            type="radio"
+                            name="previouslyDistributed"
+                            checked={!form.hasOriginalReleaseDate}
+                            onChange={() => {
+                              setForm((prev) => ({
+                                ...prev,
+                                hasOriginalReleaseDate: false,
+                                originalReleaseDate: "",
+                              }));
+                            }}
+                            className="w-4 h-4 text-black focus:ring-black accent-black shrink-0"
+                          />
+                          <span>No</span>
+                        </label>
+                        <label className="flex items-center gap-3 text-sm cursor-pointer">
+                          <input
+                            type="radio"
+                            name="previouslyDistributed"
+                            checked={form.hasOriginalReleaseDate}
+                            onChange={() => {
+                              setForm((prev) => ({ ...prev, hasOriginalReleaseDate: true }));
+                              markTouched("originalReleaseDate");
+                            }}
+                            className="w-4 h-4 text-black focus:ring-black accent-black shrink-0"
+                          />
+                          <span>Yes</span>
+                        </label>
                       </div>
                     </div>
 
-                    <Separator />
+                    {form.hasOriginalReleaseDate && (
+                      <div className="space-y-1.5 pt-1">
+                        <Label htmlFor="originalReleaseDate" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                          Original Release Date *
+                        </Label>
+                        <Input
+                          id="originalReleaseDate"
+                          type="date"
+                          value={form.originalReleaseDate}
+                          max={new Date().toISOString().slice(0, 10)}
+                          onChange={(e) => setForm({ ...form, originalReleaseDate: e.target.value })}
+                          onBlur={() => markTouched("originalReleaseDate")}
+                          aria-invalid={getFieldIssue("originalReleaseDate", 2)?.severity === "error"}
+                          className={fieldInputClass("originalReleaseDate", 2, "h-11 rounded-md")}
+                        />
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          Indicate the date this release was originally made public.
+                        </p>
+                        <FieldValidationMessage issue={getFieldIssue("originalReleaseDate", 2)} />
+                      </div>
+                    )}
+                  </div>
 
-                    {/* Master Audio Files matching Screenshot 5 */}
-                    <div className="space-y-6">
-                      <div className="space-y-1">
-                        <h3 className="text-xl font-bold tracking-tight text-foreground">Audio files</h3>
-                        <p className="text-xs text-neutral-500">
-                          Upload uncompressed master audio for every track on this release.
+                  {/* Identifiers Section matching Screenshot 4 */}
+                  <div className="space-y-3 pt-2">
+                    <h3 className="text-xl font-semibold tracking-tight text-foreground">Identifiers</h3>
+                    <label className="flex items-start gap-3 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={autoAssignCatalog}
+                        onChange={(e) => setAutoAssignCatalog(e.target.checked)}
+                        className="mt-0.5 w-4 h-4 rounded text-black focus:ring-black accent-black shrink-0"
+                      />
+                      <div>
+                        <span className="text-sm text-foreground leading-snug">
+                          Automatically assign the catalog reference code and ISRC
+                        </span>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                          Standard global identifiers (ISRC and UPC) will be generated automatically for free if not supplied.
                         </p>
                       </div>
+                    </label>
+                  </div>
+                </div>
+              )}
 
-                      <div className="space-y-4">
-                        {tracks.map((tr, idx) => {
-                          const isExpanded = expandedTrackIds[tr.id] ?? true;
-                          const trackTitle = form.releaseType === "single" && idx === 0 ? form.title || "Single Track" : tr.title || `Track ${idx + 1}`;
-                          const hasAudio = Boolean(tr.audioFileUrl);
-                          const isCurrentPlaying = playingTrackId === tr.id;
-                          const durationFormatted = tr.audioMetadata?.durationSeconds
-                            ? formatDurationMmSs(tr.audioMetadata.durationSeconds)
-                            : "03:52";
+              {/* =========================================================
+                  STEP 3: AUDIO & COVER ART UPLOADS
+                 ========================================================= */}
+              {currentStep === 3 && (
+                <div className="space-y-8">
+                  {/* Cover Art matching Screenshot 2 */}
+                  <div className="space-y-4">
+                    <h3 className="text-xl font-semibold tracking-tight text-foreground">Cover art</h3>
 
-                          return (
-                            <div
-                              key={tr.id}
-                              className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden"
-                            >
-                              {/* Track Header */}
-                              <div className="p-4 flex items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
+                    <div
+                      onClick={() => !coverUploading && coverInputRef.current?.click()}
+                      className={cn(
+                        "rounded-md border border-dashed min-h-[280px] sm:min-h-[320px] flex flex-col items-center justify-center p-8 text-center transition-colors cursor-pointer",
+                        coverPreview || form.coverArtFileUrl
+                          ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/50"
+                          : "border-neutral-400 dark:border-neutral-600 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900/40"
+                      )}
+                    >
+                      {coverPreview || form.coverArtFileUrl ? (
+                        <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
+                          <img
+                            src={coverPreview || form.coverArtFileUrl}
+                            alt="Cover art preview"
+                            onError={(e) => handleCoverImageError(e, localCoverBlobRef.current)}
+                            className="mx-auto w-48 h-48 sm:w-56 sm:h-56 object-cover rounded-md border border-neutral-200 dark:border-neutral-800"
+                          />
+                          {form.coverArtMetadata && (
+                            <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
+                              {form.coverArtMetadata.width} × {form.coverArtMetadata.height} px • {(form.coverArtMetadata.fileSizeBytes / 1024 / 1024).toFixed(2)} MB
+                            </p>
+                          )}
+                          {coverUploading && (
+                            <div className="max-w-xs mx-auto space-y-1.5">
+                              <Progress value={coverUploadProgress} className="h-1.5" />
+                              <p className="text-xs text-neutral-500 dark:text-neutral-400">Uploading {coverUploadProgress}%</p>
+                            </div>
+                          )}
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={coverUploading}
+                            onClick={() => coverInputRef.current?.click()}
+                            className="rounded-md border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                          >
+                            Replace artwork
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          <Upload className="mx-auto h-7 w-7 text-neutral-500 dark:text-neutral-400" strokeWidth={1.75} />
+                          <div className="space-y-1">
+                            <p className="text-sm font-semibold text-black dark:text-white">
+                              Select the image file
+                            </p>
+                            <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">or</p>
+                            <p className="text-sm font-semibold text-black dark:text-white">
+                              drag it here
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                      <input
+                        ref={coverInputRef}
+                        type="file"
+                        accept={CLIENT_COVER_SPECS.acceptAttr}
+                        onChange={handleCoverFileSelect}
+                        className="hidden"
+                      />
+                    </div>
+
+                    {coverError ? (
+                      <div className="p-3 rounded-md border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
+                        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                        <span>{coverError}</span>
+                      </div>
+                    ) : (
+                      <FieldValidationMessage issue={getFieldIssue("coverArtFileUrl", 3)} />
+                    )}
+
+                    {/* Image file requirements matching Screenshot 2 */}
+                    <div className="pt-1 text-xs space-y-1.5 text-neutral-500 dark:text-neutral-400">
+                      <p className="font-semibold text-sm text-foreground">Image file requirements</p>
+                      <p>Format: JPEG, TIFF or PNG</p>
+                      <p>Aspect ratio: Square (1:1)</p>
+                      <p>Minimum resolution: 3000x3000 px</p>
+                      <p>Maximum resolution: 5000x5000 px</p>
+                      <p>Color space: RGB, 24-bit</p>
+                      <p>Max file size: 36 MB</p>
+                    </div>
+                  </div>
+
+                  {/* Master Audio Files matching Screenshot 5 */}
+                  <div className="space-y-4 pt-2">
+                    <div className="space-y-1">
+                      <h3 className="text-xl font-semibold tracking-tight text-foreground">Audio files</h3>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                        Upload uncompressed master audio for every track on this release.
+                      </p>
+                    </div>
+
+                    <div className="space-y-5">
+                      {tracks.map((tr, idx) => {
+                        const isExpanded = expandedTrackIds[tr.id] ?? true;
+                        const trackTitle = form.releaseType === "single" && idx === 0 ? form.title || "Single Track" : tr.title || `Track ${idx + 1}`;
+                        const hasAudio = Boolean(tr.audioFileUrl);
+                        const isCurrentPlaying = playingTrackId === tr.id;
+                        const durationFormatted = tr.audioMetadata?.durationSeconds
+                          ? formatDurationMmSs(tr.audioMetadata.durationSeconds)
+                          : "03:52";
+
+                        return (
+                          <div key={tr.id} className="space-y-3">
+                            <div className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 overflow-hidden">
+                              {/* Track Header matching Screenshot 5 */}
+                              <div className="px-4 py-3.5 flex items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <span className="text-neutral-400 font-mono text-base font-bold select-none">
+                                  <span className="text-neutral-500 font-mono text-base font-bold select-none">
                                     ≡
                                   </span>
                                   <span className="font-semibold text-sm text-black dark:text-white truncate">
@@ -2277,77 +2315,92 @@ export default function UploadRelease() {
                                   variant="outline"
                                   size="sm"
                                   onClick={() => toggleTrackExpand(tr.id)}
-                                  className="h-8 text-xs font-medium rounded-md border-neutral-300 dark:border-neutral-700"
+                                  className="h-8 px-3 text-xs font-medium rounded-md border-neutral-300 dark:border-neutral-700"
                                 >
                                   <Plus className="h-3.5 w-3.5 mr-1" />
                                   {isExpanded ? "Close data" : "Add data"}
                                 </Button>
                               </div>
 
-                              <div className="p-4 space-y-4">
-                                {/* Audio player bar */}
-                                <div className="flex items-center gap-3 bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-md px-3 py-2">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (tr.audioFileUrl) {
-                                        toggleAudioPlayback(tr.id, tr.audioFileUrl);
-                                      }
-                                    }}
-                                    disabled={!hasAudio}
-                                    className={cn(
-                                      "h-8 w-8 rounded-md flex items-center justify-center shrink-0 transition-colors",
-                                      hasAudio
-                                        ? "bg-black text-white dark:bg-white dark:text-black hover:opacity-90 cursor-pointer"
-                                        : "bg-neutral-300 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed"
-                                    )}
-                                    aria-label={isCurrentPlaying ? "Pause audio" : "Play audio preview"}
-                                  >
-                                    {isCurrentPlaying ? (
-                                      <Pause className="h-4 w-4 fill-current" />
-                                    ) : (
-                                      <Play className="h-4 w-4 fill-current ml-0.5" />
-                                    )}
-                                  </button>
+                              {/* Audio player strip matching Screenshot 5 */}
+                              <div className="px-4 pb-4 flex items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (tr.audioFileUrl) {
+                                      toggleAudioPlayback(tr.id, tr.audioFileUrl);
+                                    }
+                                  }}
+                                  disabled={!hasAudio}
+                                  className={cn(
+                                    "h-9 w-9 rounded-full flex items-center justify-center shrink-0 transition-colors",
+                                    hasAudio
+                                      ? "bg-black text-white dark:bg-white dark:text-black hover:opacity-90 cursor-pointer"
+                                      : "bg-neutral-300 dark:bg-neutral-800 text-neutral-500 cursor-not-allowed"
+                                  )}
+                                  aria-label={isCurrentPlaying ? "Pause audio" : "Play audio preview"}
+                                >
+                                  {isCurrentPlaying ? (
+                                    <Pause className="h-4 w-4 fill-current" />
+                                  ) : (
+                                    <Play className="h-4 w-4 fill-current ml-0.5" />
+                                  )}
+                                </button>
 
-                                  <span className="text-xs font-mono text-neutral-500 w-10 text-right">
-                                    {isCurrentPlaying ? playbackCurrentTime : "00:00"}
-                                  </span>
+                                <span className="text-xs font-mono text-neutral-500 w-10 text-right tabular-nums">
+                                  {isCurrentPlaying ? playbackCurrentTime : "00:00"}
+                                </span>
 
-                                  <div className="flex-1 relative h-2 bg-neutral-200 dark:bg-neutral-800 rounded-md overflow-hidden">
-                                    <div
-                                      className="h-full bg-black dark:bg-white transition-all duration-150 rounded-md"
-                                      style={{ width: `${isCurrentPlaying ? playbackProgress : hasAudio ? 100 : 0}%` }}
-                                    />
-                                  </div>
-
-                                  <span className="text-xs font-mono text-neutral-500 w-10">
-                                    {hasAudio ? durationFormatted : "--:--"}
-                                  </span>
+                                <div className="flex-1 relative h-2 bg-neutral-200 dark:bg-neutral-800 rounded-full overflow-hidden">
+                                  <div
+                                    className="h-full bg-black dark:bg-white transition-all duration-150 rounded-full"
+                                    style={{ width: `${isCurrentPlaying ? playbackProgress : hasAudio ? 100 : 0}%` }}
+                                  />
                                 </div>
 
-                                {/* Collapsible Track Data Section */}
-                                {isExpanded && (
-                                  <div className="space-y-3 pt-2">
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-xs font-semibold tracking-tight text-neutral-600 dark:text-neutral-400">
-                                        Track data
-                                      </span>
-                                      {hasAudio && (
-                                        <span className="text-xs text-neutral-500">
-                                          {[
-                                            tr.audioMetadata?.format,
-                                            tr.audioMetadata?.sampleRateHz ? `${(tr.audioMetadata.sampleRateHz / 1000).toFixed(1)} kHz` : null,
-                                            tr.audioMetadata?.bitDepth ? `${tr.audioMetadata.bitDepth}-bit` : null,
-                                          ].filter(Boolean).join(" • ")}
-                                        </span>
-                                      )}
-                                    </div>
+                                <span className="text-xs font-mono text-neutral-500 w-10 tabular-nums">
+                                  {hasAudio ? durationFormatted : "--:--"}
+                                </span>
+                              </div>
 
-                                    {!hasAudio && (
-                                      <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/40 text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-2">
+                              {/* Collapsible Track Data Section matching Screenshot 5 */}
+                              <div className="border-t border-neutral-200 dark:border-neutral-800 px-4 py-3 space-y-3">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleTrackExpand(tr.id)}
+                                  className="w-full flex items-center justify-between text-left"
+                                >
+                                  <span className="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                                    Track data
+                                  </span>
+                                  {isExpanded ? (
+                                    <ChevronUp className="h-4 w-4 text-neutral-500" />
+                                  ) : (
+                                    <ChevronDown className="h-4 w-4 text-neutral-500" />
+                                  )}
+                                </button>
+
+                                {isExpanded && (
+                                  <div className="space-y-2.5">
+                                    {hasAudio ? (
+                                      <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                                        {tr.audioFileName || "Audio ready"}
+                                        {[
+                                          tr.audioMetadata?.format,
+                                          tr.audioMetadata?.sampleRateHz ? `${(tr.audioMetadata.sampleRateHz / 1000).toFixed(1)} kHz` : null,
+                                          tr.audioMetadata?.bitDepth ? `${tr.audioMetadata.bitDepth}-bit` : null,
+                                        ].filter(Boolean).length > 0
+                                          ? ` • ${[
+                                              tr.audioMetadata?.format,
+                                              tr.audioMetadata?.sampleRateHz ? `${(tr.audioMetadata.sampleRateHz / 1000).toFixed(1)} kHz` : null,
+                                              tr.audioMetadata?.bitDepth ? `${tr.audioMetadata.bitDepth}-bit` : null,
+                                            ].filter(Boolean).join(" • ")}`
+                                          : ""}
+                                      </p>
+                                    ) : (
+                                      <div className="text-xs text-neutral-600 dark:text-neutral-400 flex items-center gap-2 py-1">
                                         <AlertCircle className="h-4 w-4 text-neutral-500 shrink-0" />
-                                        <span>Required master audio file is missing. Upload your file below.</span>
+                                        <span>Required data is missing.</span>
                                       </div>
                                     )}
 
@@ -2359,391 +2412,394 @@ export default function UploadRelease() {
                                     )}
 
                                     {tr.uploadError && (
-                                      <div className="p-2.5 rounded-lg border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
+                                      <div className="p-2.5 rounded-md border border-destructive/30 bg-destructive/10 text-xs text-destructive flex items-start gap-2">
                                         <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                                         <span>{tr.uploadError}</span>
                                       </div>
                                     )}
 
                                     <FieldValidationMessage issue={getFieldIssue(`tracks.${idx}.audioFileUrl`, 3)} />
-
-                                    {form.releaseType !== "single" && tracks.length > 1 && !isEditMode && (
-                                      <div className="flex justify-end pt-1">
-                                        <button
-                                          type="button"
-                                          onClick={() => setTracks((prev) => prev.filter((_, i) => i !== idx))}
-                                          className="text-xs text-neutral-400 hover:text-destructive flex items-center gap-1 transition-colors"
-                                        >
-                                          <Trash2 className="h-3.5 w-3.5" />
-                                          Remove track
-                                        </button>
-                                      </div>
-                                    )}
                                   </div>
                                 )}
-
-                                {/* Dashed audio dropzone */}
-                                <label className="block cursor-pointer">
-                                  <input
-                                    type="file"
-                                    accept={CLIENT_AUDIO_SPECS.acceptAttr}
-                                    onChange={(e) => handleTrackAudioSelect(idx, e)}
-                                    className="hidden"
-                                    disabled={tr.uploading}
-                                  />
-                                  <div className="rounded-md border-2 border-dashed border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white p-5 text-center transition-colors bg-transparent hover:bg-neutral-50 dark:hover:bg-neutral-900">
-                                    <Music className="mx-auto h-6 w-6 text-neutral-500 dark:text-neutral-400 mb-2" />
-                                    <p className="text-xs font-semibold text-black dark:text-white">
-                                      {tr.audioFileUrl ? "Replace audio file" : "Select audio file or drag it here"}
-                                    </p>
-                                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-                                      WAV, FLAC, or high-quality MP3 (44.1 kHz, 16-bit or 24-bit)
-                                    </p>
-                                  </div>
-                                </label>
                               </div>
+
+                              {/* Bottom Remove track footer matching Screenshot 5 */}
+                              {form.releaseType !== "single" && tracks.length > 1 && !isEditMode && (
+                                <div className="border-t border-neutral-200 dark:border-neutral-800 px-4 py-3 flex justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => setTracks((prev) => prev.filter((_, i) => i !== idx))}
+                                    className="text-xs font-medium text-neutral-600 dark:text-neutral-400 hover:text-destructive flex items-center gap-1.5 transition-colors"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Remove track
+                                  </button>
+                                </div>
+                              )}
                             </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-                )}
 
-                {/* =========================================================
-                    STEP 4: DISTRIBUTION STORES & WORKFLOW
-                   ========================================================= */}
-                {currentStep === 4 && (
-                  <div className="space-y-6">
-                    <div>
-                      <StoreSelector
-                        selectedStoreIds={form.distributionStoreIds}
-                        onChange={(ids) => {
-                          setForm({ ...form, distributionStoreIds: ids });
-                          markTouched("distributionStoreIds");
-                        }}
-                        languageCode={form.languageCode}
-                      />
-                      <FieldValidationMessage issue={getFieldIssue("distributionStoreIds", 4)} />
-                    </div>
-
-                    <Separator />
-
-                    <div className="space-y-2">
-                      <Label htmlFor="step4ReleaseDate">Confirm Go-Live Release Date *</Label>
-                      <Input
-                        id="step4ReleaseDate"
-                        type="date"
-                        value={form.releaseDate}
-                        onChange={(e) => setForm({ ...form, releaseDate: e.target.value })}
-                        onBlur={() => markTouched("step4ReleaseDate")}
-                        aria-invalid={getFieldIssue("step4ReleaseDate", 4)?.severity === "error"}
-                        className={fieldInputClass("step4ReleaseDate", 4, "")}
-                      />
-                      <FieldValidationMessage issue={getFieldIssue("step4ReleaseDate", 4)} />
-                    </div>
-
-                    {!isEditMode && (
-                      <>
-                        <Separator />
-                        <div className="space-y-3">
-                          <Label className="text-sm font-semibold">Distribution Workflow *</Label>
-                          <div className="grid grid-cols-1 gap-4">
-                            <button
-                              type="button"
-                              onClick={() => setForm({ ...form, distributionMode: "manual_k70" })}
-                              className="p-4 rounded-md border text-left space-y-1.5 transition-colors border-black dark:border-white bg-neutral-50 dark:bg-neutral-900"
-                            >
-                              <div className="flex items-center justify-between">
-                                <span className="font-medium text-sm text-black dark:text-white">
-                                  {FREE_UPLOAD_MODE ? "Zedbute Standard (Free)" : `Zedbute Standard (K${manualPriceZmw})`}
-                                </span>
-                                <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                                  {FREE_UPLOAD_MODE ? "Free Submission" : "Mobile Money"}
-                                </span>
+                            {/* Dashed audio dropzone matching Screenshot 5 */}
+                            <label className="block cursor-pointer">
+                              <input
+                                type="file"
+                                accept={CLIENT_AUDIO_SPECS.acceptAttr}
+                                onChange={(e) => handleTrackAudioSelect(idx, e)}
+                                className="hidden"
+                                disabled={tr.uploading}
+                              />
+                              <div className="rounded-md border border-dashed border-neutral-400 dark:border-neutral-600 hover:border-black dark:hover:border-white py-5 px-4 text-center transition-colors bg-transparent hover:bg-neutral-50 dark:hover:bg-neutral-900/40">
+                                <Music className="mx-auto h-5 w-5 text-neutral-600 dark:text-neutral-400 mb-1.5" />
+                                <p className="text-xs font-semibold text-black dark:text-white">
+                                  {tr.audioFileUrl ? "Replace audio file" : "Select audio file or drag it here"}
+                                </p>
+                                <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
+                                  WAV, FLAC, or high-quality MP3 (44.1 kHz, 16-bit or 24-bit)
+                                </p>
                               </div>
-                              <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                                {FREE_UPLOAD_MODE
-                                  ? "Upload and submit your Single, EP, or Album for free right now."
-                                  : `Pay in Kwacha via MTN MoMo or Airtel Money (K${manualPriceZmw} single / EP / Album).`}
-                              </p>
-                            </button>
+                            </label>
                           </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* =========================================================
-                    STEP 5: VALIDATE, QUOTE & SUBMIT
-                   ========================================================= */}
-                {currentStep === 5 && (
-                  <div className="space-y-6">
-                    <div className="flex items-center gap-4 pb-5 border-b border-border">
-                      {coverPreview || form.coverArtFileUrl ? (
-                        <img
-                          src={coverPreview || form.coverArtFileUrl}
-                          alt="Cover"
-                          onError={(e) => handleCoverImageError(e, localCoverBlobRef.current)}
-                          className="w-16 h-16 rounded-lg object-cover border border-border shrink-0"
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center shrink-0 text-xs text-muted-foreground">
-                          Art
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1 space-y-0.5 text-xs">
-                        <p className="font-semibold text-base truncate">{form.title || "Untitled Release"}</p>
-                        <p className="text-muted-foreground truncate">
-                          {form.primaryArtistName || "No artist"} / {form.releaseType.toUpperCase()} / {form.genre}
-                        </p>
-                        <p className="text-muted-foreground">
-                          {tracks.length} track(s), {form.distributionStoreIds.length} stores, release {form.releaseDate}
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="shrink-0"
-                        onClick={runValidationAndQuote}
-                        disabled={validatingReport}
-                      >
-                        <RefreshCw className={`h-3.5 w-3.5 ${validatingReport ? "animate-spin" : ""}`} />
-                        Re-check
-                      </Button>
+                        );
+                      })}
                     </div>
+                  </div>
+                </div>
+              )}
 
-                    <MetadataValidationBanner
-                      report={validationReport}
-                      loading={validatingReport}
-                      onJumpToField={(field) => {
-                        const targetStep = fieldToStep(field);
-                        setStepAttempted((prev) => ({ ...prev, [targetStep]: true }));
-                        setCurrentStep(targetStep);
+              {/* =========================================================
+                  STEP 4: DISTRIBUTION STORES & WORKFLOW
+                 ========================================================= */}
+              {currentStep === 4 && (
+                <div className="space-y-6">
+                  <div>
+                    <StoreSelector
+                      selectedStoreIds={form.distributionStoreIds}
+                      onChange={(ids) => {
+                        setForm({ ...form, distributionStoreIds: ids });
+                        markTouched("distributionStoreIds");
                       }}
+                      languageCode={form.languageCode}
                     />
+                    <FieldValidationMessage issue={getFieldIssue("distributionStoreIds", 4)} />
+                  </div>
 
-                    {!isEditMode && form.distributionMode === "once_api" ? (
-                      <div className="p-4 rounded-lg border border-border bg-muted/20 space-y-2.5 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-sm">Release Credit Quote</span>
-                          {quoteLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+                  <Separator />
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="step4ReleaseDate" className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                      Confirm Go-Live Release Date *
+                    </Label>
+                    <Input
+                      id="step4ReleaseDate"
+                      type="date"
+                      value={form.releaseDate}
+                      onChange={(e) => setForm({ ...form, releaseDate: e.target.value })}
+                      onBlur={() => markTouched("step4ReleaseDate")}
+                      aria-invalid={getFieldIssue("step4ReleaseDate", 4)?.severity === "error"}
+                      className={fieldInputClass("step4ReleaseDate", 4, "h-11 rounded-md")}
+                    />
+                    <FieldValidationMessage issue={getFieldIssue("step4ReleaseDate", 4)} />
+                  </div>
+
+                  {!isEditMode && (
+                    <>
+                      <Separator />
+                      <div className="space-y-3">
+                        <Label className="text-sm font-semibold">Distribution Workflow *</Label>
+                        <div className="grid grid-cols-1 gap-4">
+                          <button
+                            type="button"
+                            onClick={() => setForm({ ...form, distributionMode: "manual_k70" })}
+                            className="p-4 rounded-md border text-left space-y-1.5 transition-colors border-black dark:border-white bg-neutral-50 dark:bg-neutral-900"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-medium text-sm text-black dark:text-white">
+                                {FREE_UPLOAD_MODE ? "Zedbute Standard (Free)" : `Zedbute Standard (K${manualPriceZmw})`}
+                              </span>
+                              <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                                {FREE_UPLOAD_MODE ? "Free Submission" : "Mobile Money"}
+                              </span>
+                            </div>
+                            <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                              {FREE_UPLOAD_MODE
+                                ? "Upload and submit your Single, EP, or Album for free right now."
+                                : `Pay in Kwacha via MTN MoMo or Airtel Money (K${manualPriceZmw} single / EP / Album).`}
+                            </p>
+                          </button>
                         </div>
-
-                        {quoteData ? (
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
-                            <div>
-                              <p className="text-muted-foreground">Release Cost</p>
-                              <p className="font-semibold text-sm">
-                                {quoteData.cost?.totalCredits ?? tracks.length} Credit(s) ($
-                                {quoteData.cost?.totalUsd ?? tracks.length})
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-muted-foreground">Available Balance</p>
-                              <p className="font-semibold text-sm">
-                                {quoteData.accountCredits ??
-                                  (quoteData.balance as any)?.available ??
-                                  quoteData.balance?.currentCredits ??
-                                  0}{" "}
-                                Credits
-                              </p>
-                            </div>
-                            <div className="col-span-2 sm:col-span-1">
-                              <p className="text-muted-foreground">Status</p>
-                              <p
-                                className={`font-semibold text-sm ${
-                                  quoteData.balance?.covered ? "text-foreground" : "text-destructive"
-                                }`}
-                              >
-                                {quoteData.balance?.covered ? "Covered" : "Insufficient Credits"}
-                              </p>
-                            </div>
-                          </div>
-                        ) : (
-                          <p className="text-muted-foreground">
-                            {quoteNotice ||
-                              "Standard credit rate applies for automated global store delivery."}
-                          </p>
-                        )}
                       </div>
-                    ) : !isEditMode ? (
-                      FREE_UPLOAD_MODE ? (
-                        <div className="p-4 rounded-lg border border-border bg-muted/20 text-xs space-y-1">
-                          <p className="font-semibold text-foreground">
-                            Free Release Upload
-                          </p>
-                          <p className="text-muted-foreground">
-                            No payment required right now. Submitting saves your release for review and distribution within 2 weeks.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="p-4 rounded-lg border border-border bg-muted/20 text-xs space-y-1">
-                          <p className="font-semibold text-foreground">
-                            Zedbute Standard Distribution Fee: K
-                            {form.releaseType === "ep" ? 200 : form.releaseType === "album" ? 500 : manualPriceZmw}
-                          </p>
-                          <p className="text-muted-foreground">
-                            After confirming, your release will be saved and you will complete payment via MTN MoMo or Airtel Money.
-                          </p>
-                        </div>
-                      )
-                    ) : null}
+                    </>
+                  )}
+                </div>
+              )}
 
-                    <div className="space-y-3 pt-1">
-                      <div>
-                        <div className="flex items-start space-x-3 rounded-lg border border-border p-4">
-                          <Checkbox
-                            id="rightsConfirmed"
-                            checked={form.rightsConfirmed}
-                            onCheckedChange={(checked) => {
-                              setForm({ ...form, rightsConfirmed: Boolean(checked) });
-                              markTouched("rightsConfirmed");
-                            }}
-                          />
-                          <div className="space-y-1">
-                            <Label htmlFor="rightsConfirmed" className="cursor-pointer font-medium text-sm">
-                              I own or control all rights to distribute this release *
-                            </Label>
-                            <p className="text-xs text-muted-foreground">
-                              I confirm all samples, covers, and audio stems are cleared and all contributor credits are accurate.
+              {/* =========================================================
+                  STEP 5: VALIDATE, QUOTE & SUBMIT
+                 ========================================================= */}
+              {currentStep === 5 && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-4 pb-5 border-b border-border">
+                    {coverPreview || form.coverArtFileUrl ? (
+                      <img
+                        src={coverPreview || form.coverArtFileUrl}
+                        alt="Cover"
+                        onError={(e) => handleCoverImageError(e, localCoverBlobRef.current)}
+                        className="w-16 h-16 rounded-md object-cover border border-border shrink-0"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-md bg-muted flex items-center justify-center shrink-0 text-xs text-muted-foreground">
+                        Art
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-0.5 text-xs">
+                      <p className="font-semibold text-base truncate">{form.title || "Untitled Release"}</p>
+                      <p className="text-muted-foreground truncate">
+                        {form.primaryArtistName || "No artist"} / {form.releaseType.toUpperCase()} / {form.genre}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {tracks.length} track(s), {form.distributionStoreIds.length} stores, release {form.releaseDate}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="shrink-0"
+                      onClick={runValidationAndQuote}
+                      disabled={validatingReport}
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${validatingReport ? "animate-spin" : ""}`} />
+                      Re-check
+                    </Button>
+                  </div>
+
+                  <MetadataValidationBanner
+                    report={validationReport}
+                    loading={validatingReport}
+                    onJumpToField={(field) => {
+                      const targetStep = fieldToStep(field);
+                      setStepAttempted((prev) => ({ ...prev, [targetStep]: true }));
+                      setCurrentStep(targetStep);
+                    }}
+                  />
+
+                  {!isEditMode && form.distributionMode === "once_api" ? (
+                    <div className="p-4 rounded-md border border-border bg-muted/20 space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-sm">Release Credit Quote</span>
+                        {quoteLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" />}
+                      </div>
+
+                      {quoteData ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                          <div>
+                            <p className="text-muted-foreground">Release Cost</p>
+                            <p className="font-semibold text-sm">
+                              {quoteData.cost?.totalCredits ?? tracks.length} Credit(s) ($
+                              {quoteData.cost?.totalUsd ?? tracks.length})
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Available Balance</p>
+                            <p className="font-semibold text-sm">
+                              {quoteData.accountCredits ??
+                                (quoteData.balance as any)?.available ??
+                                quoteData.balance?.currentCredits ??
+                                0}{" "}
+                              Credits
+                            </p>
+                          </div>
+                          <div className="col-span-2 sm:col-span-1">
+                            <p className="text-muted-foreground">Status</p>
+                            <p
+                              className={`font-semibold text-sm ${
+                                quoteData.balance?.covered ? "text-foreground" : "text-destructive"
+                              }`}
+                            >
+                              {quoteData.balance?.covered ? "Covered" : "Insufficient Credits"}
                             </p>
                           </div>
                         </div>
-                        <FieldValidationMessage issue={getFieldIssue("rightsConfirmed", 5)} />
-                      </div>
-
-                      {!isEditMode && (
-                        <div>
-                          <div className="flex items-start space-x-3 rounded-lg border border-border p-4">
-                            <Checkbox
-                              id="submissionConfirmed"
-                              checked={form.submissionConfirmed}
-                              onCheckedChange={(checked) => {
-                                setForm({ ...form, submissionConfirmed: Boolean(checked) });
-                                markTouched("submissionConfirmed");
-                              }}
-                            />
-                            <div className="space-y-1">
-                              <Label htmlFor="submissionConfirmed" className="cursor-pointer font-medium text-sm">
-                                Confirm release metadata and submit for distribution *
-                              </Label>
-                              <p className="text-xs text-muted-foreground">
-                                {FREE_UPLOAD_MODE
-                                  ? "Submitting saves your release for review and distribution."
-                                  : form.distributionMode === "once_api"
-                                  ? "Submitting dispatches this release for automated global store delivery."
-                                  : "Submitting saves this release and proceeds to Zedbute Mobile Money checkout."}
-                              </p>
-                            </div>
-                          </div>
-                          <FieldValidationMessage issue={getFieldIssue("submissionConfirmed", 5)} />
-                        </div>
+                      ) : (
+                        <p className="text-muted-foreground">
+                          {quoteNotice ||
+                            "Standard credit rate applies for automated global store delivery."}
+                        </p>
                       )}
                     </div>
+                  ) : !isEditMode ? (
+                    FREE_UPLOAD_MODE ? (
+                      <div className="p-4 rounded-md border border-border bg-muted/20 text-xs space-y-1">
+                        <p className="font-semibold text-foreground">
+                          Free Release Upload
+                        </p>
+                        <p className="text-muted-foreground">
+                          No payment required right now. Submitting saves your release for review and distribution within 2 weeks.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="p-4 rounded-md border border-border bg-muted/20 text-xs space-y-1">
+                        <p className="font-semibold text-foreground">
+                          Zedbute Standard Distribution Fee: K
+                          {form.releaseType === "ep" ? 200 : form.releaseType === "album" ? 500 : manualPriceZmw}
+                        </p>
+                        <p className="text-muted-foreground">
+                          After confirming, your release will be saved and you will complete payment via MTN MoMo or Airtel Money.
+                        </p>
+                      </div>
+                    )
+                  ) : null}
+
+                  <div className="space-y-3 pt-1">
+                    <div>
+                      <div className="flex items-start space-x-3 rounded-md border border-border p-4">
+                        <Checkbox
+                          id="rightsConfirmed"
+                          checked={form.rightsConfirmed}
+                          onCheckedChange={(checked) => {
+                            setForm({ ...form, rightsConfirmed: Boolean(checked) });
+                            markTouched("rightsConfirmed");
+                          }}
+                        />
+                        <div className="space-y-1">
+                          <Label htmlFor="rightsConfirmed" className="cursor-pointer font-medium text-sm">
+                            I own or control all rights to distribute this release *
+                          </Label>
+                          <p className="text-xs text-muted-foreground">
+                            I confirm all samples, covers, and audio stems are cleared and all contributor credits are accurate.
+                          </p>
+                        </div>
+                      </div>
+                      <FieldValidationMessage issue={getFieldIssue("rightsConfirmed", 5)} />
+                    </div>
+
+                    {!isEditMode && (
+                      <div>
+                        <div className="flex items-start space-x-3 rounded-md border border-border p-4">
+                          <Checkbox
+                            id="submissionConfirmed"
+                            checked={form.submissionConfirmed}
+                            onCheckedChange={(checked) => {
+                              setForm({ ...form, submissionConfirmed: Boolean(checked) });
+                              markTouched("submissionConfirmed");
+                            }}
+                          />
+                          <div className="space-y-1">
+                            <Label htmlFor="submissionConfirmed" className="cursor-pointer font-medium text-sm">
+                              Confirm release metadata and submit for distribution *
+                            </Label>
+                            <p className="text-xs text-muted-foreground">
+                              {FREE_UPLOAD_MODE
+                                ? "Submitting saves your release for review and distribution."
+                                : form.distributionMode === "once_api"
+                                ? "Submitting dispatches this release for automated global store delivery."
+                                : "Submitting saves this release and proceeds to Zedbute Mobile Money checkout."}
+                            </p>
+                          </div>
+                        </div>
+                        <FieldValidationMessage issue={getFieldIssue("submissionConfirmed", 5)} />
+                      </div>
+                    )}
                   </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Bottom Step Navigation */}
-            <div className="flex items-center justify-between gap-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  if (currentStep === 1) navigate("/dashboard");
-                  else {
-                    setCurrentStep((s) => Math.max(1, s - 1));
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }
-                }}
-              >
-                {currentStep === 1 ? "Cancel" : "Previous step"}
-              </Button>
-
-              {currentStep < 5 ? (
-                <Button
-                  type="button"
-                  onClick={handleNextStep}
-                  className="bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-6 font-semibold"
-                >
-                  Continue
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={handleFinalSubmit}
-                  disabled={
-                    submitting ||
-                    validatingReport ||
-                    (validationReport !== null && !validationReport.valid) ||
-                    !form.rightsConfirmed ||
-                    (!isEditMode && !form.submissionConfirmed)
-                  }
-                  className="bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-6 font-semibold"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                      {isEditMode ? "Saving..." : "Submitting..."}
-                    </>
-                  ) : isEditMode ? (
-                    "Save changes"
-                  ) : FREE_UPLOAD_MODE ? (
-                    "Submit Release (Free)"
-                  ) : form.distributionMode === "once_api" ? (
-                    "Submit release"
-                  ) : (
-                    `Continue to K${form.releaseType === "ep" ? 200 : form.releaseType === "album" ? 500 : manualPriceZmw} payment`
-                  )}
-                </Button>
+                </div>
               )}
-            </div>
 
-            {!isEditMode && unfinishedDrafts.length > 0 && (
-              <div className="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span>Saved drafts:</span>
-                  {unfinishedDrafts.slice(0, 3).map((d) => (
-                    <span key={d.id} className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => hydrateFromDraftRecord(d)}
-                        className={`underline-offset-4 hover:underline ${
-                          localDraftId === d.id ? "text-black dark:text-white font-semibold" : "text-black dark:text-white"
-                        }`}
-                      >
-                        {d.title || "Untitled Draft"}
-                      </button>
-                      {["draft", "pending_submission"].includes(d.status) && (
+              {/* Bottom Step Navigation matching reference Continue footer */}
+              <div className="pt-5 mt-8 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (currentStep === 1) navigate("/dashboard");
+                    else {
+                      setCurrentStep((s) => Math.max(1, s - 1));
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                  }}
+                >
+                  {currentStep === 1 ? "Cancel" : "Previous step"}
+                </Button>
+
+                {currentStep < 5 ? (
+                  <Button
+                    type="button"
+                    onClick={handleNextStep}
+                    className="bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-6 h-10 rounded-md font-medium"
+                  >
+                    Continue
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    onClick={handleFinalSubmit}
+                    disabled={
+                      submitting ||
+                      validatingReport ||
+                      (validationReport !== null && !validationReport.valid) ||
+                      !form.rightsConfirmed ||
+                      (!isEditMode && !form.submissionConfirmed)
+                    }
+                    className="bg-black text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-6 h-10 rounded-md font-medium"
+                  >
+                    {submitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        {isEditMode ? "Saving..." : "Submitting..."}
+                      </>
+                    ) : isEditMode ? (
+                      "Save changes"
+                    ) : FREE_UPLOAD_MODE ? (
+                      "Submit Release (Free)"
+                    ) : form.distributionMode === "once_api" ? (
+                      "Submit release"
+                    ) : (
+                      `Continue to K${form.releaseType === "ep" ? 200 : form.releaseType === "album" ? 500 : manualPriceZmw} payment`
+                    )}
+                  </Button>
+                )}
+              </div>
+
+              {!isEditMode && unfinishedDrafts.length > 0 && (
+                <div className="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>Saved drafts:</span>
+                    {unfinishedDrafts.slice(0, 3).map((d) => (
+                      <span key={d.id} className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
-                          aria-label={`Delete draft ${d.title || "Untitled"}`}
-                          onClick={async () => {
-                            await onceApi.deleteDraft(d.id).catch(() => {});
-                            setUnfinishedDrafts((prev) => prev.filter((item) => item.id !== d.id));
-                            if (localDraftId === d.id) setLocalDraftId(undefined);
-                          }}
-                          className="text-neutral-500 hover:text-destructive"
+                          onClick={() => hydrateFromDraftRecord(d)}
+                          className={`underline-offset-4 hover:underline ${
+                            localDraftId === d.id ? "text-black dark:text-white font-semibold" : "text-black dark:text-white"
+                          }`}
                         >
-                          <Trash2 className="h-3 w-3" />
+                          {d.title || "Untitled Draft"}
                         </button>
-                      )}
-                    </span>
-                  ))}
+                        {["draft", "pending_submission"].includes(d.status) && (
+                          <button
+                            type="button"
+                            aria-label={`Delete draft ${d.title || "Untitled"}`}
+                            onClick={async () => {
+                              await onceApi.deleteDraft(d.id).catch(() => {});
+                              setUnfinishedDrafts((prev) => prev.filter((item) => item.id !== d.id));
+                              if (localDraftId === d.id) setLocalDraftId(undefined);
+                            }}
+                            className="text-neutral-500 hover:text-destructive"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => saveDraftNow(false)}
+                    className="text-black dark:text-white hover:underline font-medium"
+                  >
+                    {autoSaveStatus === "saving" ? "Saving..." : "Save progress"}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => saveDraftNow(false)}
-                  className="text-black dark:text-white hover:underline font-medium"
-                >
-                  {autoSaveStatus === "saving" ? "Saving..." : "Save progress"}
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         )}
     </ArtistWorkspaceLayout>

@@ -558,10 +558,10 @@ const UploadAlbum = () => {
   const uploadedTracksCount = tracks.filter(t => t.file).length;
 
   return (
-    <ArtistWorkspaceLayout activeRoute="new-release" breadcrumb="Music > Upload Album" maxWidthClass="max-w-3xl">
-      <div className="space-y-8">
+    <ArtistWorkspaceLayout activeRoute="new-release" breadcrumb="Music > Upload Album" maxWidthClass="max-w-2xl">
+      <div className="max-w-xl mx-auto space-y-8">
           <div className="space-y-1.5 pb-4 border-b border-neutral-200 dark:border-neutral-800">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-black dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-normal tracking-tight text-black dark:text-white">
               Upload Album
             </h1>
             <p className="text-sm text-neutral-600 dark:text-neutral-400 max-w-xl">
@@ -592,9 +592,8 @@ const UploadAlbum = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <Card className="rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
-              <CardContent className="p-6 sm:p-8 space-y-8">
+          <form onSubmit={handleSubmit} className="space-y-8">
+            <div className="space-y-8">
                 <FormProgress
                   steps={[
                     { label: "Title", completed: formData.title.trim().length > 0 },
@@ -612,13 +611,13 @@ const UploadAlbum = () => {
                 {/* Section 1: Artist & Release Details */}
                 <div className="space-y-5">
                   <div className="space-y-1">
-                    <h2 className="text-lg font-semibold tracking-tight">Album details</h2>
+                    <h2 className="text-xl font-semibold tracking-tight">Album details</h2>
                     <p className="text-sm text-muted-foreground">
                       Enter your artist credits, genre, and target release date.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div className="space-y-5">
                     <div className="space-y-2">
                       <Label htmlFor="artistName">Artist Name *</Label>
                       <Input
@@ -862,10 +861,10 @@ const UploadAlbum = () => {
                     ref={coverScrollRef}
                     onClick={() => !loading && coverArtRef.current?.click()}
                     className={cn(
-                      "rounded-md border-2 border-dashed p-8 sm:p-12 text-center transition-colors cursor-pointer",
+                      "rounded-md border border-dashed min-h-[260px] flex flex-col items-center justify-center p-8 text-center transition-colors cursor-pointer",
                       imagePreview
-                        ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900"
-                        : "border-neutral-300 dark:border-neutral-700 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                        ? "border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900/50"
+                        : "border-neutral-400 dark:border-neutral-600 hover:border-black dark:hover:border-white hover:bg-neutral-50 dark:hover:bg-neutral-900/40"
                     )}
                   >
                     {imagePreview ? (
@@ -891,21 +890,19 @@ const UploadAlbum = () => {
                         </Button>
                       </div>
                     ) : (
-                      <div className="space-y-4 py-4">
+                      <div className="space-y-3">
                         {showReattachPrompt && previousFileName && (
                           <p className="text-xs text-black dark:text-white font-medium">
                             Please re-attach: {previousFileName}
                           </p>
                         )}
-                        <div className="mx-auto h-12 w-12 rounded-md bg-black text-white dark:bg-white dark:text-black flex items-center justify-center">
-                          <Upload className="h-6 w-6" strokeWidth={1.75} />
-                        </div>
+                        <Upload className="mx-auto h-7 w-7 text-neutral-500 dark:text-neutral-400" strokeWidth={1.75} />
                         <div className="space-y-1">
                           <p className="text-sm font-semibold text-black dark:text-white">
                             Select the image file
                           </p>
-                          <p className="text-xs text-neutral-500 dark:text-neutral-400">or</p>
-                          <p className="text-xs font-medium text-neutral-600 dark:text-neutral-400">
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">or</p>
+                          <p className="text-sm font-semibold text-black dark:text-white">
                             drag it here
                           </p>
                         </div>
@@ -978,10 +975,9 @@ const UploadAlbum = () => {
                     </div>
                   )}
                 </div>
-              </CardContent>
-            </Card>
+            </div>
 
-            <div className="flex items-center justify-between gap-4">
+            <div className="pt-5 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-4">
               <Button type="button" variant="outline" onClick={() => navigate("/dashboard")}>
                 Cancel
               </Button>

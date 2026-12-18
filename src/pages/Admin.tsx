@@ -138,13 +138,13 @@ function statusBadgeClasses(status: string | null | undefined): string {
   const cat = normalizeTabCategory(status);
   switch (cat) {
     case "delivered":
-      return "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white";
+      return "bg-white/95 dark:bg-neutral-950/90 text-red-600 dark:text-red-400 border-neutral-200 dark:border-neutral-800";
     case "in_review":
-      return "bg-neutral-100 dark:bg-neutral-900 text-black dark:text-white border-neutral-300 dark:border-neutral-700";
+      return "bg-white/95 dark:bg-neutral-950/90 text-blue-600 dark:text-blue-400 border-neutral-200 dark:border-neutral-800";
     case "rejected":
-      return "bg-destructive text-destructive-foreground border-destructive";
+      return "bg-white/95 dark:bg-neutral-950/90 text-red-600 dark:text-red-400 border-neutral-200 dark:border-neutral-800";
     default:
-      return "bg-neutral-100 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800";
+      return "bg-white/95 dark:bg-neutral-950/90 text-neutral-900 dark:text-neutral-100 border-neutral-200 dark:border-neutral-800";
   }
 }
 
@@ -656,6 +656,11 @@ const Admin = () => {
                     className="relative aspect-square w-full bg-neutral-100 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 overflow-hidden block text-left group"
                     aria-label={`Inspect ${r.title}`}
                   >
+                    <span
+                      className={`absolute top-2.5 right-2.5 z-10 inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-semibold backdrop-blur-sm shadow-sm ${statusBadgeClasses(r.status)}`}
+                    >
+                      {statusBadgeLabel(r.status)}
+                    </span>
                     {r.cover_art_url ? (
                       <img
                         src={r.cover_art_url}
@@ -699,9 +704,6 @@ const Admin = () => {
                           className="capitalize text-[11px] rounded-md border-neutral-200 dark:border-neutral-800"
                         >
                           {r.release_type || "Single"}
-                        </Badge>
-                        <Badge className={`border text-[11px] rounded-md ${statusBadgeClasses(r.status)}`}>
-                          {statusBadgeLabel(r.status)}
                         </Badge>
                         {r.completion_email_sent_at && (
                           <span className="text-[11px] text-neutral-500 dark:text-neutral-400 inline-flex items-center gap-1">
