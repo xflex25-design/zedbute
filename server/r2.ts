@@ -16,6 +16,8 @@ const IMAGE_MIME_EXT: Record<string, string> = {
   "image/jpg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
+  "image/tiff": "tiff",
+  "image/tif": "tiff",
 };
 
 const AUDIO_MIME_EXT: Record<string, string> = {
@@ -31,6 +33,9 @@ const AUDIO_MIME_EXT: Record<string, string> = {
   "audio/x-m4a": "m4a",
   "audio/aac": "aac",
   "audio/ogg": "ogg",
+  "audio/aiff": "aiff",
+  "audio/x-aiff": "aiff",
+  "video/mp4": "mp4",
 };
 
 const SCREENSHOT_MIME_EXT: Record<string, string> = {
@@ -43,14 +48,14 @@ const FOLDER_RULES: Record<
   { maxBytes: number; allowedMimes: Record<string, string>; label: string }
 > = {
   "cover-art": {
-    maxBytes: 25 * 1024 * 1024, // 25 MB
+    maxBytes: 50 * 1024 * 1024, // 50 MB
     allowedMimes: IMAGE_MIME_EXT,
-    label: "Cover artwork (JPG, PNG, or WebP up to 25 MB)",
+    label: "Cover artwork (JPG, PNG, TIFF, or WebP up to 50 MB)",
   },
   "audio-files": {
     maxBytes: 250 * 1024 * 1024, // 250 MB
     allowedMimes: AUDIO_MIME_EXT,
-    label: "Audio track (WAV, FLAC, MP3, M4A, AAC, or OGG up to 250 MB)",
+    label: "Audio track (WAV, FLAC, MP3, M4A, AAC, OGG, or AIFF up to 250 MB)",
   },
   "verification-screenshots": {
     maxBytes: 15 * 1024 * 1024, // 15 MB
@@ -58,6 +63,40 @@ const FOLDER_RULES: Record<
     label: "Verification screenshot or PDF (up to 15 MB)",
   },
 };
+
+export function validateR2UploadInput(params: {
+  folder: string;
+  contentType: string;
+  fileSizeBytes: number;
+}):
+  | { ok: true; folder: AllowedR2Folder; normalizedMime: string; rules: { maxBytes: number; allowedMimes: Record<string, string>; label: string } }
+  | { ok: false; status: number; error: string } {
+  if (!ALLOWED_R2_FOLDERS.includes(params.folder as AllowedR2Folder)) {
+    return { ok: false, status: 400, error: "Unsupported upload folder" };
+  }
+
+  const folder = params.folder as AllowedR2Folder;
+  const rules = FOLDER_RULES[folder];
+  const normalizedMime = params.contentType.split(";")[0].trim().toLowerCase();
+  if (!normalizedMime || !rules.allowedMimes[normalizedMime]) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Unsupported file type (${normalizedMime || "unknown"}). Allowed: ${rules.label}`,
+    };
+  }
+
+  const size = Number(params.fileSizeBytes);
+  if (!Number.isFinite(size) || size <= 0 || size > rules.maxBytes) {
+    return {
+      ok: false,
+      status: 400,
+      error: `File size must be between 1 byte and ${Math.round(rules.maxBytes / (1024 * 1024))} MB`,
+    };
+  }
+
+  return { ok: true, folder, normalizedMime, rules };
+}
 
 export interface R2Config {
   accountId: string;
@@ -123,6 +162,21 @@ export function getR2Config(env?: RuntimeEnv): { ok: true; config: R2Config } | 
 
   if (accountId && !/^[a-zA-Z0-9_-]{8,64}$/.test(accountId)) {
     return { ok: false, error: "Invalid R2_ACCOUNT_ID format" };
+  }
+
+  if (accessKeyId.length === 64) {
+    if (secretAccessKey.length === 32) {
+      return {
+        ok: false,
+        error:
+          "R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY appear to be swapped in your secrets: R2_ACCESS_KEY_ID has 64 characters (should be the 32-character Access Key ID) and R2_SECRET_ACCESS_KEY has 32 characters (should be the 64-character Secret Access Key).",
+      };
+    }
+    return {
+      ok: false,
+      error:
+        "R2_ACCESS_KEY_ID has length 64, should be 32. Paste your 32-character Cloudflare R2 Access Key ID into R2_ACCESS_KEY_ID (the 64-character value belongs in R2_SECRET_ACCESS_KEY).",
+    };
   }
 
   let endpoint = derivedEndpoint;
@@ -214,30 +268,15 @@ export async function createR2PresignedUpload(
     }
   | { ok: false; status: number; error: string }
 > {
-  if (!ALLOWED_R2_FOLDERS.includes(params.folder as AllowedR2Folder)) {
-    return { ok: false, status: 400, error: "Unsupported upload folder" };
+  const validated = validateR2UploadInput({
+    folder: params.folder,
+    contentType: params.contentType,
+    fileSizeBytes: params.fileSizeBytes,
+  });
+  if (!validated.ok) {
+    return validated;
   }
-
-  const folder = params.folder as AllowedR2Folder;
-  const rules = FOLDER_RULES[folder];
-
-  const normalizedMime = params.contentType.split(";")[0].trim().toLowerCase();
-  if (!normalizedMime || !rules.allowedMimes[normalizedMime]) {
-    return {
-      ok: false,
-      status: 400,
-      error: `Unsupported file type (${normalizedMime || "unknown"}). Allowed: ${rules.label}`,
-    };
-  }
-
-  const size = Number(params.fileSizeBytes);
-  if (!Number.isFinite(size) || size <= 0 || size > rules.maxBytes) {
-    return {
-      ok: false,
-      status: 400,
-      error: `File size must be between 1 byte and ${Math.round(rules.maxBytes / (1024 * 1024))} MB`,
-    };
-  }
+  const { folder, rules, normalizedMime } = validated;
 
   const cfgResult = getR2Config(env);
   if ("error" in cfgResult) {

@@ -58,6 +58,65 @@ export async function requestR2PresignedUpload(params: {
   };
 }
 
+async function uploadViaServerProxy(
+  params: {
+    folder: R2StorageFolder;
+    file: File;
+    contentType: string;
+  },
+  token: string,
+  onProgress?: (percent: number) => void,
+  timeoutMs = 180_000
+): Promise<{ objectKey: string; publicUrl: string }> {
+  const formData = new FormData();
+  formData.append("file", params.file);
+  formData.append("folder", params.folder);
+  formData.append("contentType", params.contentType);
+
+  return new Promise<{ objectKey: string; publicUrl: string }>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/storage/upload", true);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.timeout = timeoutMs;
+
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0 && onProgress) {
+        onProgress(Math.min(95, Math.round((ev.loaded / ev.total) * 95)));
+      }
+    };
+
+    xhr.onload = () => {
+      let payload: Partial<{ objectKey: string; publicUrl: string; error: string; message: string }> = {};
+      try {
+        payload = JSON.parse(xhr.responseText || "{}");
+      } catch {
+        payload = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && payload.objectKey && payload.publicUrl) {
+        onProgress?.(100);
+        resolve({
+          objectKey: payload.objectKey,
+          publicUrl: payload.publicUrl,
+        });
+      } else {
+        reject(
+          new Error(
+            payload.error ||
+              payload.message ||
+              `Cloudflare R2 server upload failed with HTTP ${xhr.status}`
+          )
+        );
+      }
+    };
+
+    xhr.onerror = () =>
+      reject(new Error("Network error while reaching the upload server"));
+    xhr.ontimeout = () =>
+      reject(new Error("Server upload to Cloudflare R2 timed out"));
+    xhr.send(formData);
+  });
+}
+
 export async function uploadFileToR2(
   params: {
     folder: R2StorageFolder;
@@ -67,6 +126,11 @@ export async function uploadFileToR2(
   onProgress?: (percent: number) => void,
   timeoutMs = 180_000
 ): Promise<{ objectKey: string; publicUrl: string }> {
+  const token = await getAuthToken();
+  if (!token) {
+    throw new Error("You must be signed in to upload files.");
+  }
+
   const contentType =
     params.contentType ||
     params.file.type ||
@@ -79,36 +143,70 @@ export async function uploadFileToR2(
     fileSizeBytes: params.file.size,
   });
 
-  await new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", presigned.uploadUrl, true);
-    xhr.setRequestHeader("Content-Type", contentType);
-    xhr.timeout = timeoutMs;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("PUT", presigned.uploadUrl, true);
+      xhr.setRequestHeader("Content-Type", contentType);
+      xhr.timeout = timeoutMs;
 
-    xhr.upload.onprogress = (ev) => {
-      if (ev.lengthComputable && ev.total > 0 && onProgress) {
-        onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
-      }
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && ev.total > 0 && onProgress) {
+          onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve();
+        } else {
+          const xmlMsgMatch = xhr.responseText?.match(/<Message>([^<]+)<\/Message>/i);
+          const detail = xmlMsgMatch?.[1]?.trim();
+          const err = new Error(detail || `Cloudflare R2 upload failed with HTTP ${xhr.status}`);
+          (err as Error & { fallbackEligible?: boolean }).fallbackEligible =
+            xhr.status === 0 || xhr.status === 403 || xhr.status >= 500;
+          reject(err);
+        }
+      };
+
+      xhr.onerror = () => {
+        const err = new Error("Network error while uploading to Cloudflare R2");
+        (err as Error & { fallbackEligible?: boolean }).fallbackEligible = true;
+        reject(err);
+      };
+      xhr.ontimeout = () => {
+        const err = new Error("Upload to Cloudflare R2 timed out");
+        (err as Error & { fallbackEligible?: boolean }).fallbackEligible = true;
+        reject(err);
+      };
+      xhr.send(params.file);
+    });
+
+    return {
+      objectKey: presigned.objectKey,
+      publicUrl: presigned.publicUrl,
     };
+  } catch (directErr) {
+    const fallbackEligible = Boolean(
+      (directErr as (Error & { fallbackEligible?: boolean }) | null)?.fallbackEligible
+    );
+    if (!fallbackEligible) {
+      throw directErr;
+    }
 
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress?.(100);
-        resolve();
-      } else {
-        reject(new Error(`Cloudflare R2 upload failed with HTTP ${xhr.status}`));
-      }
-    };
-
-    xhr.onerror = () => reject(new Error("Network error while uploading to Cloudflare R2"));
-    xhr.ontimeout = () => reject(new Error("Upload to Cloudflare R2 timed out"));
-    xhr.send(params.file);
-  });
-
-  return {
-    objectKey: presigned.objectKey,
-    publicUrl: presigned.publicUrl,
-  };
+    onProgress?.(0);
+    return uploadViaServerProxy(
+      {
+        folder: params.folder,
+        file: params.file,
+        contentType,
+      },
+      token,
+      onProgress,
+      timeoutMs
+    );
+  }
 }
 
 export async function callAuthenticatedApi<T = unknown>(

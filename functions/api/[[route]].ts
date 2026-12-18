@@ -18,6 +18,7 @@ import { processOnceWebhook } from "../../server/once/webhook";
 import { getAllowedOrigins, setActiveRuntimeEnv, type RuntimeEnv } from "../../server/runtimeEnv";
 import {
   handleAdminMediaDownload,
+  handleStorageDirectUpload,
   handleStorageFileRead,
   handleStoragePresign,
 } from "../../server/storageRoutes";
@@ -103,6 +104,43 @@ export async function onRequest(context: PagesFunctionContext): Promise<Response
       const parsed = await parseJsonBody(request);
       if (!parsed.ok) return jsonResponse(400, { error: "Invalid JSON payload" }, corsHeaders);
       const res = await handleStoragePresign({ authorizationHeader: authHeader, body: parsed.data }, env);
+      return jsonResponse(res.status, res.body, corsHeaders);
+    }
+
+    if (
+      request.method === "POST" &&
+      (pathname === "/api/storage/upload" || pathname === "/api/r2/upload")
+    ) {
+      let formData: FormData;
+      try {
+        formData = await request.formData();
+      } catch {
+        return jsonResponse(400, { error: "Invalid multipart form data" }, corsHeaders);
+      }
+      const fileEntry = formData.get("file");
+      if (!fileEntry || typeof fileEntry === "string" || typeof (fileEntry as Blob).arrayBuffer !== "function") {
+        return jsonResponse(400, { error: "No file uploaded" }, corsHeaders);
+      }
+      const fileBlob = fileEntry as File;
+      const folderEntry = formData.get("folder");
+      const contentTypeEntry = formData.get("contentType");
+      const folder = typeof folderEntry === "string" ? folderEntry.trim() : "";
+      const contentType =
+        (typeof contentTypeEntry === "string" && contentTypeEntry.trim()) ||
+        fileBlob.type ||
+        "application/octet-stream";
+      const fileName = typeof fileBlob.name === "string" && fileBlob.name ? fileBlob.name : "upload.bin";
+      const body = Buffer.from(await fileBlob.arrayBuffer());
+      const res = await handleStorageDirectUpload(
+        {
+          authorizationHeader: authHeader,
+          folder,
+          fileName,
+          contentType,
+          body,
+        },
+        env
+      );
       return jsonResponse(res.status, res.body, corsHeaders);
     }
 

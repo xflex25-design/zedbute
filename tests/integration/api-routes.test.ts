@@ -251,6 +251,34 @@ describe('Integration Tests: ONCE Metadata, Validation, Notifications, R2 Storag
     expect(body.publicUrl).toContain('https://media.zedbute.com/audio-files/');
   });
 
+  it('POST /api/storage/upload enforces auth and validates multipart file and folder payloads', async () => {
+    const formNoAuth = new FormData();
+    formNoAuth.append('file', new Blob(['fake-image'], { type: 'image/jpeg' }), 'cover.jpg');
+    formNoAuth.append('folder', 'cover-art');
+    const unauth = await fetch(`${baseUrl}/api/storage/upload`, {
+      method: 'POST',
+      body: formNoAuth,
+    });
+    expect(unauth.status).toBe(401);
+
+    const formBadFolder = new FormData();
+    formBadFolder.append('file', new Blob(['fake-image'], { type: 'image/jpeg' }), 'cover.jpg');
+    formBadFolder.append('folder', 'invalid-folder');
+    const badFolder = await fetch(`${baseUrl}/api/storage/upload`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-test-token' },
+      body: formBadFolder,
+    });
+    expect(badFolder.status).toBe(400);
+
+    const missingFile = await fetch(`${baseUrl}/api/storage/upload`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer valid-test-token' },
+      body: new FormData(),
+    });
+    expect(missingFile.status).toBe(400);
+  });
+
   it('POST /api/payments/verify-lenco requires auth and rejects invalid references; /api/admin/payouts/complete enforces admin role', async () => {
     const unauthPay = await fetch(`${baseUrl}/api/payments/verify-lenco`, {
       method: 'POST',

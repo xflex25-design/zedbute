@@ -85,9 +85,103 @@ async function startServer() {
   });
 
   // Health check endpoint
-  app.get("/api/health", async (_req, res) => {
+  app.get("/api/health", async (req, res) => {
     const { getEnvVar } = await import("./server/runtimeEnv");
     const { deriveNeonEndpoints, getNeonSql, resolveNeonUrl } = await import("./server/neon");
+    const { getR2Config, createR2S3Client } = await import("./server/r2");
+    const r2Cfg = getR2Config();
+    let r2Reachable: boolean | undefined;
+    let r2CheckError: string | undefined;
+
+    let r2Diagnostics: Record<string, unknown> | undefined;
+
+    if (req.query.checkR2 === "1" && r2Cfg.ok) {
+      const endpointHost = (() => {
+        try {
+          return new URL(r2Cfg.config.endpoint).hostname;
+        } catch {
+          return "";
+        }
+      })();
+      const publicHost = (() => {
+        try {
+          return new URL(r2Cfg.config.publicUrl).hostname;
+        } catch {
+          return "";
+        }
+      })();
+      const hostLabels = endpointHost.split(".");
+      r2Diagnostics = {
+        accountIdIs32Hex: /^[0-9a-f]{32}$/i.test(r2Cfg.config.accountId),
+        accountIdLength: r2Cfg.config.accountId.length,
+        accountIdEqualsAccessKey: r2Cfg.config.accountId === r2Cfg.config.accessKeyId,
+        accessKeyLength: r2Cfg.config.accessKeyId.length,
+        secretKeyLength: r2Cfg.config.secretAccessKey.length,
+        endpointLabelCount: hostLabels.length,
+        endpointIsStandardR2: /^[0-9a-f]{32}\.r2\.cloudflarestorage\.com$/i.test(endpointHost),
+        endpointHasEuJurisdiction: /\.eu\.r2\.cloudflarestorage\.com$/i.test(endpointHost),
+        publicUrlLooksLikeS3Api: /r2\.cloudflarestorage\.com$/i.test(publicHost),
+      };
+
+      try {
+        const tls = await import("node:tls");
+        const probeTls = (host: string, opts: { minVersion?: any; maxVersion?: any } = {}) =>
+          new Promise<{ ok: boolean; err?: string; validTo?: string }>((resolve) => {
+            const sock = tls.connect(
+              443,
+              host,
+              { servername: host, rejectUnauthorized: false, ...opts },
+              () => {
+                const cert = sock.getPeerCertificate();
+                sock.end();
+                resolve({ ok: true, validTo: cert?.valid_to });
+              }
+            );
+            sock.on("error", (e: any) => resolve({ ok: false, err: e?.code || e?.message }));
+            sock.setTimeout(3000, () => {
+              sock.destroy();
+              resolve({ ok: false, err: "timeout" });
+            });
+          });
+        r2Diagnostics.tlsStandardProbe = await probeTls(endpointHost);
+        r2Diagnostics.tls12Probe = await probeTls(endpointHost, { minVersion: "TLSv1.2", maxVersion: "TLSv1.2" });
+        r2Diagnostics.tlsEuProbe = await probeTls(`${r2Cfg.config.accountId}.eu.r2.cloudflarestorage.com`);
+      } catch {
+        // ignore
+      }
+
+      try {
+        const pubRes = await fetch(r2Cfg.config.publicUrl, { method: "HEAD" });
+        r2Diagnostics.publicUrlHeadStatus = pubRes.status;
+      } catch (pubErr: any) {
+        r2Diagnostics.publicUrlHeadError = pubErr?.message || String(pubErr);
+      }
+
+      try {
+        const { HeadBucketCommand, ListObjectsV2Command } = await import("@aws-sdk/client-s3");
+        const client = createR2S3Client(r2Cfg.config);
+        try {
+          await client.send(new HeadBucketCommand({ Bucket: r2Cfg.config.bucketName }));
+          r2Reachable = true;
+        } catch (headErr: any) {
+          r2Reachable = false;
+          try {
+            await client.send(new ListObjectsV2Command({ Bucket: r2Cfg.config.bucketName, MaxKeys: 1 }));
+            r2Reachable = true;
+          } catch (listErr: any) {
+            const activeErr = listErr || headErr;
+            const statusCode = activeErr?.$metadata?.httpStatusCode;
+            const prefix = activeErr?.name ? `${activeErr.name}: ` : "";
+            const msg = activeErr?.message || "Bucket check failed";
+            r2CheckError = statusCode ? `${prefix}${msg} (HTTP ${statusCode})` : `${prefix}${msg}`;
+          }
+        }
+      } catch (err: any) {
+        r2Reachable = false;
+        r2CheckError = err?.name ? `${err.name}: ${err?.message || "Bucket check failed"}` : String(err?.message || "Bucket check failed");
+      }
+    }
+
     res.json({
       status: "ok",
       service: "Zedbute Music Distribution Engine",
@@ -96,6 +190,11 @@ async function startServer() {
         adminLoginConfigured: Boolean(getEnvVar("ADMIN_EMAIL") && getEnvVar("ADMIN_PASSWORD")),
         databaseConfigured: Boolean(getNeonSql()),
         neonAuthConfigured: Boolean(deriveNeonEndpoints(resolveNeonUrl())),
+        r2Configured: r2Cfg.ok,
+        ...(r2Cfg.ok ? {} : { r2ConfigError: r2Cfg.error }),
+        ...(r2Reachable !== undefined ? { r2Reachable } : {}),
+        ...(r2CheckError ? { r2CheckError } : {}),
+        ...(r2Diagnostics ? { r2Diagnostics } : {}),
       },
     });
   });

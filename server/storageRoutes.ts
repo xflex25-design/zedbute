@@ -1,7 +1,20 @@
 import { Router, type Request, type Response } from "express";
+import multer from "multer";
 import { authenticateBearerToken } from "./neon";
-import { createR2PresignedUpload, readR2AdminMediaObject, readR2CoverArtObject } from "./r2";
+import {
+  createR2PresignedUpload,
+  getR2Config,
+  readR2AdminMediaObject,
+  readR2CoverArtObject,
+  uploadBufferToR2,
+  validateR2UploadInput,
+} from "./r2";
 import type { RuntimeEnv } from "./runtimeEnv";
+
+const uploadMultipartFile = multer({
+  limits: { fileSize: 250 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+});
 
 export interface HttpResponseResult {
   status: number;
@@ -62,6 +75,58 @@ export async function handleStoragePresign(
   };
 }
 
+export async function handleStorageDirectUpload(
+  params: {
+    authorizationHeader?: string | null;
+    folder: string;
+    fileName: string;
+    contentType: string;
+    body: Buffer | Uint8Array;
+  },
+  env?: RuntimeEnv
+): Promise<HttpResponseResult> {
+  const auth = await authenticateBearerToken(params.authorizationHeader, env);
+  if ("error" in auth) {
+    return { status: auth.status, body: { error: auth.error } };
+  }
+
+  const validated = validateR2UploadInput({
+    folder: params.folder,
+    contentType: params.contentType,
+    fileSizeBytes: params.body.byteLength,
+  });
+  if (!validated.ok) {
+    return { status: validated.status, body: { error: validated.error } };
+  }
+
+  const cfgResult = getR2Config(env);
+  if ("error" in cfgResult) {
+    return { status: 503, body: { error: cfgResult.error } };
+  }
+
+  try {
+    const uploaded = await uploadBufferToR2(
+      {
+        userId: auth.user.id,
+        folder: validated.folder,
+        fileName: params.fileName || `${validated.folder}-${Date.now()}`,
+        contentType: validated.normalizedMime,
+        body: params.body,
+      },
+      env
+    );
+    if (!uploaded) {
+      return { status: 503, body: { error: "Cloudflare R2 storage is not configured" } };
+    }
+    return { status: 200, body: uploaded };
+  } catch (err: any) {
+    return {
+      status: 502,
+      body: { error: err?.message || "Cloudflare R2 server upload failed" },
+    };
+  }
+}
+
 export async function handleStorageFileRead(
   objectKey: string,
   env?: RuntimeEnv
@@ -100,6 +165,36 @@ storageRouter.post("/presign", async (req: Request, res: Response) => {
     return res.status(500).json({ error: "Failed to prepare file upload" });
   }
 });
+
+storageRouter.post(
+  "/upload",
+  uploadMultipartFile.single("file"),
+  async (req: Request, res: Response) => {
+    try {
+      const file = req.file;
+      if (!file || !file.buffer) {
+        return res.status(400).json({ error: "No file uploaded" });
+      }
+      const folder = typeof req.body?.folder === "string" ? req.body.folder.trim() : "";
+      const contentType =
+        (typeof req.body?.contentType === "string" && req.body.contentType.trim()) ||
+        file.mimetype ||
+        "application/octet-stream";
+
+      const result = await handleStorageDirectUpload({
+        authorizationHeader: req.headers.authorization,
+        folder,
+        fileName: file.originalname || "upload.bin",
+        contentType,
+        body: file.buffer,
+      });
+      return res.status(result.status).json(result.body);
+    } catch (err: any) {
+      console.error("[R2 Server Upload] Error:", err?.message || err);
+      return res.status(500).json({ error: err?.message || "Failed to upload file to Cloudflare R2" });
+    }
+  }
+);
 
 storageRouter.get("/file", async (req: Request, res: Response) => {
   try {
