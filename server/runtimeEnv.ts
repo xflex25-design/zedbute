@@ -44,7 +44,7 @@ export function getAllowedOrigins(requestOrigin?: string, override?: RuntimeEnv)
   }
   if (
     requestOrigin &&
-    /^https:\/\/[a-z0-9.-]+\.(?:pages\.dev|run\.app|aistudio\.google\.com)$/i.test(requestOrigin)
+    /^https:\/\/[a-z0-9.-]+\.(?:pages\.dev|vercel\.app|run\.app|aistudio\.google\.com)$/i.test(requestOrigin)
   ) {
     origins.add(requestOrigin);
   }

@@ -57,6 +57,41 @@ async function fetchAuthJson<T>(url: string, options?: RequestInit): Promise<T> 
   });
 }
 
+async function readResponseBody(res: Response): Promise<{
+  data: any;
+  rawText: string;
+  isJson: boolean;
+}> {
+  const rawText = await res.text();
+  if (!rawText.trim()) {
+    return { data: null, rawText, isJson: false };
+  }
+  try {
+    return { data: JSON.parse(rawText), rawText, isJson: true };
+  } catch {
+    return { data: null, rawText, isJson: false };
+  }
+}
+
+function isHtmlPayload(text: string): boolean {
+  return /<(?:!doctype|html|head|body)\b/i.test(text);
+}
+
+function formatErrorMessage(res: Response, parsed: { data: any; rawText: string; isJson: boolean }, fallback?: string): string {
+  if (parsed.isJson && parsed.data && typeof parsed.data === "object") {
+    const msg = parsed.data.message || parsed.data.error;
+    if (msg) return sanitizeUiText(String(msg));
+  }
+  const trimmed = parsed.rawText.trim();
+  if (trimmed && !isHtmlPayload(trimmed)) {
+    return sanitizeUiText(trimmed.slice(0, 240));
+  }
+  if (isHtmlPayload(trimmed)) {
+    return fallback || `API endpoint unavailable (HTTP ${res.status}).`;
+  }
+  return fallback || res.statusText || `Request failed with status ${res.status}`;
+}
+
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     ...options,
@@ -66,15 +101,12 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     },
   });
 
+  const parsed = await readResponseBody(res);
+
   if (!res.ok) {
-    let errorData: any = {};
-    try {
-      errorData = await res.json();
-    } catch {
-      errorData = { message: await res.text() };
-    }
-    const rawMessage = errorData.message || errorData.error || `Request failed with status ${res.status}`;
-    const err = new Error(sanitizeUiText(String(rawMessage)));
+    const errorData = parsed.isJson && parsed.data && typeof parsed.data === "object" ? parsed.data : {};
+    const message = formatErrorMessage(res, parsed);
+    const err = new Error(message);
     (err as any).status = res.status;
     (err as any).code = errorData.code;
     (err as any).type = errorData.type;
@@ -83,7 +115,22 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     throw err;
   }
 
-  return res.json() as Promise<T>;
+  if (!parsed.rawText.trim()) {
+    return {} as T;
+  }
+
+  if (!parsed.isJson) {
+    const err = new Error(
+      isHtmlPayload(parsed.rawText)
+        ? `API endpoint returned HTML instead of JSON (HTTP ${res.status}). Ensure backend /api routes are deployed.`
+        : `Unexpected non-JSON response from server (HTTP ${res.status}).`
+    );
+    (err as any).status = res.status;
+    (err as any).code = "NON_JSON_RESPONSE";
+    throw err;
+  }
+
+  return parsed.data as T;
 }
 
 export interface UploadedAssetResult {
@@ -190,15 +237,18 @@ export const onceApi = {
       },
       body: formData,
     });
+    const parsed = await readResponseBody(res);
     if (!res.ok) {
-      const errData = await res.json().catch(() => ({ message: res.statusText }));
-      const rawMessage = errData.message || errData.error || "Upload failed";
-      const err = new Error(sanitizeUiText(String(rawMessage)));
+      const errData = parsed.isJson && parsed.data && typeof parsed.data === "object" ? parsed.data : {};
+      const err = new Error(formatErrorMessage(res, parsed, "Upload failed"));
       (err as any).status = res.status;
       (err as any).code = errData.code;
       throw err;
     }
-    return res.json() as Promise<{ fileUrl: string; fileName: string; type: string }>;
+    if (!parsed.isJson) {
+      throw new Error("Upload endpoint returned an unexpected non-JSON response.");
+    }
+    return parsed.data as { fileUrl: string; fileName: string; type: string };
   },
 
   async uploadAssetWithProgress(params: {
@@ -269,8 +319,8 @@ export const onceApi = {
           body: fd,
         });
         if (!chunkRes.ok) {
-          const errData = await chunkRes.json().catch(() => ({ message: "Chunk upload failed" }));
-          throw new Error(sanitizeUiText(String(errData.message || errData.error || `Chunk ${chunkIndex + 1} failed`)));
+          const parsedChunk = await readResponseBody(chunkRes);
+          throw new Error(formatErrorMessage(chunkRes, parsedChunk, `Chunk ${chunkIndex + 1} failed`));
         }
 
         const pct = Math.min(92, Math.round(((chunkIndex + 1) / totalChunks) * 85) + 8);
