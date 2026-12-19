@@ -215,6 +215,15 @@
       "role": "user",
       "createdAt": "2026-12-19T08:46:33.458Z",
       "updatedAt": "2026-12-19T08:46:33.458Z"
+    },
+    "artist-1797670319079-m1cggn5puid@example.com": {
+      "id": "88475282-e091-4419-8cc8-ff7e074c44a0",
+      "email": "artist-1797670319079-m1cggn5puid@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "85ed729d6ff304697b9d9b9e831c22b3:7f38503d42e2cbb6b2523a5703d9c2be6ae9b546c7cd8cb888fb66404a9bf85348df997c29487c4d173c6e51d65b279ede12cdf15524105b3dd8cb71f709c42a",
+      "role": "user",
+      "createdAt": "2026-12-19T08:51:59.140Z",
+      "updatedAt": "2026-12-19T08:51:59.140Z"
     }
   }
 }

@@ -66,7 +66,14 @@ describe("Vercel api/index handler", () => {
     const req = new EventEmitter() as IncomingMessage;
     req.method = "GET";
     req.url = "/api/index?__zedbute_path=health";
-    req.headers = { host: "www.zedbute.com", "x-forwarded-proto": "https" };
+    req.headers = {
+      ":method": "GET",
+      ":path": "/api/health",
+      host: "www.zedbute.com",
+      "x-forwarded-proto": "https",
+      "transfer-encoding": "chunked",
+      "content-length": "999",
+    };
 
     const headers = new Map<string, string | number | readonly string[]>();
     let responseBody = "";
