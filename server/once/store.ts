@@ -51,7 +51,7 @@ function createDefaultData(): OnceStoreData {
       id: "default",
       auto_distribute_default: false,
       require_admin_approval: true,
-      single_upload_price_zmw: 24,
+      single_upload_price_zmw: 50,
       updated_at: new Date().toISOString(),
     },
     exchangeRateCache: null,

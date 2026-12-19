@@ -129,7 +129,7 @@ interface WizardFormState {
 }
 
 const LOCAL_DRAFT_STORAGE_KEY = "zedbute_upload_wizard_draft_v2";
-const FREE_UPLOAD_MODE = true;
+const FREE_UPLOAD_MODE = false;
 
 function defaultTargetDate(): string {
   const d = new Date();
@@ -321,7 +321,7 @@ export default function UploadRelease() {
   };
 
   // Validation, Quote, Submission & Status tracking
-  const [manualPriceZmw, setManualPriceZmw] = useState(24);
+  const [manualPriceZmw, setManualPriceZmw] = useState(50);
   const [metadataRules, setMetadataRules] = useState<{
     markdown: string;
     source?: "live" | "cached_spec";
@@ -522,6 +522,7 @@ export default function UploadRelease() {
       setEditingReleaseId(releaseId);
       setIsLoadingRelease(true);
       (async () => {
+        let foundData: any = null;
         const { data, error } = await neon
           .from("music_releases")
           .select("*")
@@ -529,7 +530,23 @@ export default function UploadRelease() {
           .eq("user_id", user.id)
           .single();
 
-        if (error || !data) {
+        if (!error && data) {
+          foundData = data;
+        } else {
+          try {
+            const onceRecord = await onceApi.getRelease(releaseId).catch(() => null) || await onceApi.getDraft(releaseId).catch(() => null);
+            if (onceRecord) {
+              hydrateFromDraftRecord(onceRecord);
+              setIsLoadingRelease(false);
+              hasHydratedRef.current = true;
+              return;
+            }
+          } catch {
+            // ignore
+          }
+        }
+
+        if (!foundData) {
           toast({
             title: "Release not found",
             description: "We could not load this release for editing.",
@@ -539,35 +556,35 @@ export default function UploadRelease() {
           return;
         }
 
-        setExistingRelease(data);
-        const firstLang = Array.isArray(data.language) && data.language[0]
-          ? LANGUAGE_NAME_TO_CODE[String(data.language[0]).toLowerCase()] || "en"
+        setExistingRelease(foundData);
+        const firstLang = Array.isArray(foundData.language) && foundData.language[0]
+          ? LANGUAGE_NAME_TO_CODE[String(foundData.language[0]).toLowerCase()] || "en"
           : "en";
         const yr = String(new Date().getFullYear());
 
         setForm((prev) => ({
           ...prev,
-          title: data.title || "",
-          primaryArtistName: data.artist_name || "",
-          producerName: data.producer_name || "",
-          defaultSongwriterName: data.legal_name || "",
-          composerName: data.legal_name || "",
-          clineOwner: data.legal_name || data.artist_name || "",
-          plineOwner: data.legal_name || data.artist_name || "",
+          title: foundData.title || "",
+          primaryArtistName: foundData.artist_name || "",
+          producerName: foundData.producer_name || "",
+          defaultSongwriterName: foundData.legal_name || "",
+          composerName: foundData.legal_name || "",
+          clineOwner: foundData.legal_name || foundData.artist_name || "",
+          plineOwner: foundData.legal_name || foundData.artist_name || "",
           clineYear: yr,
           plineYear: yr,
-          releaseType: (data.release_type as "single" | "ep" | "album") || "single",
-          genre: data.genre || "Afrobeats",
+          releaseType: (foundData.release_type as "single" | "ep" | "album") || "single",
+          genre: foundData.genre || "Afrobeats",
           languageCode: firstLang,
-          releaseDate: data.release_date || prev.releaseDate,
-          coverArtFileUrl: data.cover_art_url || "",
-          coverArtFileName: data.cover_art_url ? "Existing Cover Art" : "",
-          rightsConfirmed: Boolean(data.rights_confirmed),
+          releaseDate: foundData.release_date || prev.releaseDate,
+          coverArtFileUrl: foundData.cover_art_url || "",
+          coverArtFileName: foundData.cover_art_url ? "Existing Cover Art" : "",
+          rightsConfirmed: Boolean(foundData.rights_confirmed),
           distributionMode: "manual_k70",
         }));
-        setCoverPreview(data.cover_art_url || null);
+        setCoverPreview(foundData.cover_art_url || null);
 
-        if (data.release_type && data.release_type !== "single") {
+        if (foundData.release_type && foundData.release_type !== "single") {
           const { data: trackRows } = await neon
             .from("release_tracks")
             .select("*")
@@ -581,7 +598,7 @@ export default function UploadRelease() {
                 title: tr.title || "",
                 audioFileUrl: tr.audio_url || "",
                 audioFileName: tr.audio_url ? "Uploaded Audio" : "",
-                songwriterName: data.legal_name || "",
+                songwriterName: foundData.legal_name || "",
                 uploadProgress: tr.audio_url ? 100 : 0,
               }))
             );
@@ -590,11 +607,11 @@ export default function UploadRelease() {
           setTracks([
             {
               ...createEmptyTrack(1),
-              title: data.title || "",
-              audioFileUrl: data.audio_url || "",
-              audioFileName: data.audio_url ? "Uploaded Audio" : "",
-              songwriterName: data.legal_name || "",
-              uploadProgress: data.audio_url ? 100 : 0,
+              title: foundData.title || "",
+              audioFileUrl: foundData.audio_url || "",
+              audioFileName: foundData.audio_url ? "Uploaded Audio" : "",
+              songwriterName: foundData.legal_name || "",
+              uploadProgress: foundData.audio_url ? 100 : 0,
             },
           ]);
         }

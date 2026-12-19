@@ -235,7 +235,7 @@ vi.mock('@/services/onceApi', () => ({
     markNotificationRead: (...args: any[]) => mockMarkRead(...args),
     markAllNotificationsRead: () => mockMarkAllRead(),
     createNotification: (...args: any[]) => mockCreateNotification(...args),
-    getAdminSettings: vi.fn(async () => ({ single_upload_price_zmw: 24 })),
+    getAdminSettings: vi.fn(async () => ({ single_upload_price_zmw: 50 })),
     getMetadataRules: vi.fn(async () => ({ markdown: '', audioRequirements: {}, coverArtRequirements: {} })),
     validateRelease: vi.fn(async () => ({ valid: false, submittable: false, errors: [{ field: 'release.title', code: 'required_field', message: 'Enter title', severity: 'error' }], warnings: [], missingFields: ['release.title'] })),
   },
@@ -518,17 +518,17 @@ describe('E2E System Tests: Every Page & Every Form Field', () => {
     });
   });
 
-  it('Payment Page: tests K24 single upload amount, Zambian mobile number validation, and sharp button styling', async () => {
+  it('Payment Page: tests K50 single upload amount, Zambian mobile number validation, and sharp button styling', async () => {
     const user = userEvent.setup();
     renderWithRouter(<Payment />, '/payment?type=release&releaseId=rel-2');
 
-    expect(await screen.findByText(/^K24\.00 ZMW$/i)).toBeInTheDocument();
+    expect(await screen.findByText(/^K50\.00 ZMW$/i)).toBeInTheDocument();
 
     const phoneInput = screen.getByLabelText(/phone number/i);
     await user.clear(phoneInput);
     await user.type(phoneInput, '12345'); // invalid phone
 
-    const payBtn = screen.getByRole('button', { name: /pay k24\.00 zmw/i });
+    const payBtn = screen.getByRole('button', { name: /pay k50\.00 zmw/i });
     await user.click(payBtn);
 
     await waitFor(() => {

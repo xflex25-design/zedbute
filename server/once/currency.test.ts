@@ -12,7 +12,7 @@ const mockState = vi.hoisted(() => ({
     id: "default",
     auto_distribute_default: false,
     require_admin_approval: true,
-    single_upload_price_zmw: 24,
+    single_upload_price_zmw: 50,
     updated_at: "2026-11-24T00:00:00.000Z",
   } as OnceEngineSettingsRecord,
 }));
@@ -108,7 +108,7 @@ describe("Freecurrencyapi ZedBute Currency & Financial Ledger", () => {
       id: "default",
       auto_distribute_default: false,
       require_admin_approval: true,
-      single_upload_price_zmw: 24,
+      single_upload_price_zmw: 50,
       updated_at: "2026-11-24T00:00:00.000Z",
     };
     process.env.FREECURRENCY_API_KEY = "test_fca_secret_key";

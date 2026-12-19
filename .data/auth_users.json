@@ -62,6 +62,132 @@
       "role": "user",
       "createdAt": "2026-12-18T16:03:49.566Z",
       "updatedAt": "2026-12-18T16:03:49.566Z"
+    },
+    "artist-1797610797608-jb5918bpdg@example.com": {
+      "id": "f962a6a9-2257-46fb-b1e0-a8d502c54244",
+      "email": "artist-1797610797608-jb5918bpdg@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "a3dc5df2548e558de6cba3e0b4d04a7f:03bdf7d27ee3b66baea155e86a68d910b388609ac530de1f69f30696237a9d083d92014a07fdd4f2739ecbce3503c33e77644631ec812a2609d9bc20e21419f9",
+      "role": "user",
+      "createdAt": "2026-12-18T16:19:57.695Z",
+      "updatedAt": "2026-12-18T16:19:57.695Z"
+    },
+    "artist-1797611023670-pkvrxea29vn@example.com": {
+      "id": "8dc6c618-b03a-443e-9e33-b8447b2e936d",
+      "email": "artist-1797611023670-pkvrxea29vn@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "d901a6a7a08f13cb4aaceddaf920e8ce:1824183b555a505241fe63cd24e6e07d02c9dc1b1b27447c2322061cdc7e2ee2c8ef8f66b61aa5091b7bf1e3c6530fe5e34cd9f793bc71efdfe716b06d6057e4",
+      "role": "user",
+      "createdAt": "2026-12-18T16:23:43.728Z",
+      "updatedAt": "2026-12-18T16:23:43.728Z"
+    },
+    "artist-1797611664564-4walylnjjw2@example.com": {
+      "id": "4bee61e3-68bb-4f6a-a0a4-ab5cf824258b",
+      "email": "artist-1797611664564-4walylnjjw2@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "445cae32bc20662a418553f9c33bff22:9de3ac739658947d9f31105eca69c40b6d4246e808e822717b4b5fcd2836d3a3b995cf53b3268b9ff8d7ec4c5dba9df63b928e2a093cc687e12f7daf729e06fe",
+      "role": "user",
+      "createdAt": "2026-12-18T16:34:24.635Z",
+      "updatedAt": "2026-12-18T16:34:24.635Z"
+    },
+    "artist-1797612000901-e6pqlhcxmq@example.com": {
+      "id": "145c60a8-527e-45da-9b2e-43613194e9ba",
+      "email": "artist-1797612000901-e6pqlhcxmq@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "cf6867cc6344db19878bd9405d2e0121:0019ce4b621bf33670ecccbf170bf3c9853f337a1756648ea737cc757146a7986ae38ae919886eb1b2000789a2943b846b3e14d2ebfca7b0b016fe037375f7cd",
+      "role": "user",
+      "createdAt": "2026-12-18T16:40:00.957Z",
+      "updatedAt": "2026-12-18T16:40:00.957Z"
+    },
+    "artist-1797612052472-z99n3csg0g8@example.com": {
+      "id": "3a29ff0a-2362-4427-9f1c-6b04131c261e",
+      "email": "artist-1797612052472-z99n3csg0g8@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "e5f3b5121f26af4c4bf8f7ae5566f0ee:912c8cf34130ccb69d06a8f078a760cc5adff3c55807e1631d6e594b6772b26ee96cf42cc847ffc2de2ccdc8b9cbfec878d392b981e2a9e8a990f5bceb4969db",
+      "role": "user",
+      "createdAt": "2026-12-18T16:40:52.527Z",
+      "updatedAt": "2026-12-18T16:40:52.527Z"
+    },
+    "artist-1797612726078-704qeu04kuh@example.com": {
+      "id": "804542dd-75a1-4c37-8cb5-326e57b1ed21",
+      "email": "artist-1797612726078-704qeu04kuh@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "f43f141104f164c8049d38a9aed55ade:7c0d0feef9d84de7d67610ae24a3762224066a765f37dd2f76616d7a058679379b4df9203c7aabb62a3aec3c9e79ae419b7020cfe582e50d34f1da64194a6519",
+      "role": "user",
+      "createdAt": "2026-12-18T16:52:06.142Z",
+      "updatedAt": "2026-12-18T16:52:06.142Z"
+    },
+    "artist-1797615163883-pljalnbl0zm@example.com": {
+      "id": "9dec85e6-f77a-4307-82e7-1d4f951c3a50",
+      "email": "artist-1797615163883-pljalnbl0zm@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "dfced5fa0905e315534efd17235064d1:6b8862846f3631522321ae23856f701fa4a717e5365bf79f0f192543e1ef5644bccb67db8ae0ab9421c94d6c1cf396fdefe382b5d67eb1dff4c812f6fb6db5b9",
+      "role": "user",
+      "createdAt": "2026-12-18T17:32:43.938Z",
+      "updatedAt": "2026-12-18T17:32:43.938Z"
+    },
+    "artist-1797621398786-mvwgnzny1x@example.com": {
+      "id": "fd34bc44-1fbd-415f-86d6-3489dfe383f3",
+      "email": "artist-1797621398786-mvwgnzny1x@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "8ed054e76bb5a171de5379b283be5c71:9d26bba1c4774c7a1e3f6353c9ed585f91c7fd666c795de301f68e23ded83436d680304dfe6a4d93f507ab4a80861b54f5366af7ff2c587a6a84f9cd40770494",
+      "role": "user",
+      "createdAt": "2026-12-18T19:16:38.839Z",
+      "updatedAt": "2026-12-18T19:16:38.839Z"
+    },
+    "artist-1797621885204-2vbcp1pp3p6@example.com": {
+      "id": "68aadb6c-6b64-479f-a637-5c99831d585d",
+      "email": "artist-1797621885204-2vbcp1pp3p6@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "95ae039d92b7f1e9e6cb2f379a3e5f70:85d8d917f6f8d50599f208c84bf1b50a1d65dac208936c31daf48311e35573297fba4b38025365e194abbbeb3c8831b9745d5b6b745e1beefcd42d478c1fb821",
+      "role": "user",
+      "createdAt": "2026-12-18T19:24:45.266Z",
+      "updatedAt": "2026-12-18T19:24:45.266Z"
+    },
+    "artist-1797658421089-wmglf4g79y@example.com": {
+      "id": "0ddf4840-c40a-4349-a8dc-426445a4584b",
+      "email": "artist-1797658421089-wmglf4g79y@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "91137318ce16e96ee20d93c463913832:76c0d9d470b46c4a725a640512927a1db7a0da8511c3555a4ec7f9906b768e50bcbb5698045a2aa2cc0d57739e24df699626bedd1a965e2bf37026ca91a46ee8",
+      "role": "user",
+      "createdAt": "2026-12-19T05:33:41.156Z",
+      "updatedAt": "2026-12-19T05:33:41.156Z"
+    },
+    "artist-1797660207152-iq9amfkl8u@example.com": {
+      "id": "3c94b621-48a1-4a95-8d0c-70be30a60d73",
+      "email": "artist-1797660207152-iq9amfkl8u@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "b17ad698de3255a553d2b52555a59ab2:08d31025e094286fe01d844dd14c3172cd33120e8bf04bd4ebd1036b1d0b1b9eab2c6b0aa02f865ef8a92eec56e5e0092ea282bb3332659f52ff85c5d68ac080",
+      "role": "user",
+      "createdAt": "2026-12-19T06:03:27.210Z",
+      "updatedAt": "2026-12-19T06:03:27.210Z"
+    },
+    "artist-1797660248201-axwmsvga2yl@example.com": {
+      "id": "255a45fe-aabc-4411-acaf-f7f768518105",
+      "email": "artist-1797660248201-axwmsvga2yl@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "a874c54cb8a553aa2280317ab17a8c3c:1c3f70fafbd778bc69a37636b1787716b44dfac2c270187d04ce3a8148ebc1f2f710c911e0ca2b8a93e98e82b292e6d0d55b0e1cec14919611809b92de80e367",
+      "role": "user",
+      "createdAt": "2026-12-19T06:04:08.260Z",
+      "updatedAt": "2026-12-19T06:04:08.260Z"
+    },
+    "artist-1797663463943-z0xkupwuw3@example.com": {
+      "id": "9875841e-580c-4cb7-8e4b-234512054219",
+      "email": "artist-1797663463943-z0xkupwuw3@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "4f0058d75eaf7f4a64a32d9dc293187e:1715f5e864d4a9d473e9f170055f285d6ce5c56b45b38ff090fe0815fa7b24ae3efb33cf20fb568611e9f60fde86f9ff55cd9e1d3070ed2cc6a179230eed2060",
+      "role": "user",
+      "createdAt": "2026-12-19T06:57:44.006Z",
+      "updatedAt": "2026-12-19T06:57:44.006Z"
+    },
+    "artist-1797664010995-rdafqxuy97r@example.com": {
+      "id": "4a64965c-8e79-4975-bbc4-19c4bed52839",
+      "email": "artist-1797664010995-rdafqxuy97r@example.com",
+      "fullName": "Chanda Mwanza",
+      "passwordHash": "aaccf668206493a38a9ca59e6b2f90c7:aef685e44d30835ccb8c7cd318e903f049133b65d28c1f0cf2269fca3b3ea3d2179c1d9bd36da261f748c58e7c2646ecaf4405737db508ae2ea7e94134c1ab82",
+      "role": "user",
+      "createdAt": "2026-12-19T07:06:51.055Z",
+      "updatedAt": "2026-12-19T07:06:51.055Z"
     }
   }
 }

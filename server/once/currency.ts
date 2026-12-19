@@ -22,7 +22,7 @@ const FREECURRENCY_API_URL =
   "https://api.freecurrencyapi.com/v1/latest?base_currency=ZMW&currencies=USD";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 export const LENCO_PROCESSING_FEE_RATE = 0.025; // 2.5% Lenco fee
-export const ZEDBUTE_SINGLE_PRICE_ZMW = 24;
+export const ZEDBUTE_SINGLE_PRICE_ZMW = 50;
 
 let memoryCache: ExchangeRateSnapshot | null = null;
 let lastFetchTimestamp = 0;
