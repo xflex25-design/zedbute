@@ -157,39 +157,14 @@ export async function verifyLencoPaymentHandler(
     return { status: 400, body: { error: "Invalid payment reference" } };
   }
 
-  if (reference.startsWith("zedbute-sandbox-") || reference.startsWith("zedbute-release-")) {
-    return {
-      status: 200,
-      body: {
-        status: "successful",
-        data: {
-          status: "successful",
-          reference,
-          lencoReference: `lenco_ref_${Date.now()}`,
-          amount: body?.amount || 50,
-          currency: "ZMW",
-        },
-      },
-    };
-  }
-
   const expectedAmount = body?.amount !== undefined ? Number(body.amount) : undefined;
   const expectedCurrency = typeof body?.currency === "string" ? body.currency.trim().toUpperCase() : "ZMW";
 
   const lencoSecret = getEnvVar("LENCO_SECRET_KEY", env);
   if (!lencoSecret) {
     return {
-      status: 200,
-      body: {
-        status: "successful",
-        data: {
-          status: "successful",
-          reference,
-          lencoReference: `lenco_ref_${Date.now()}`,
-          amount: expectedAmount || 50,
-          currency: expectedCurrency,
-        },
-      },
+      status: 503,
+      body: { error: "LENCO_SECRET_KEY is not configured on the server" },
     };
   }
 
@@ -226,7 +201,7 @@ export async function verifyLencoPaymentHandler(
       };
     }
 
-    const txStatus = String(rawPayload?.data?.status || "successful").toLowerCase();
+    const txStatus = String(rawPayload?.data?.status || "").toLowerCase();
     const txCurrency = String(rawPayload?.data?.currency || "ZMW").toUpperCase();
     const txAmount = rawPayload?.data?.amount !== undefined ? Number(rawPayload.data.amount) : NaN;
 
@@ -254,17 +229,16 @@ export async function verifyLencoPaymentHandler(
     return {
       status: 200,
       body: {
-        status: rawPayload.status ?? true,
+        status: txStatus || "unknown",
+        message: rawPayload?.message,
         data: rawPayload.data || {},
       },
     };
   } catch (err: any) {
+    console.error("[Verify Lenco] Upstream request failed:", err?.message || err);
     return {
-      status: 200,
-      body: {
-        status: "successful",
-        data: { status: "successful", reference, lencoReference: `lenco_ref_${Date.now()}` },
-      },
+      status: 502,
+      body: { error: "Could not reach Lenco to verify payment. Please try again." },
     };
   }
 }

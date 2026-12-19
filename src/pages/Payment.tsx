@@ -30,7 +30,7 @@ import {
 
 import emailjs from "@emailjs/browser";
 
-const LENCO_PUBLIC_KEY = import.meta.env.VITE_LENCO_PUBLIC_KEY || "pub-test-zedbute-lenco-sandbox-2026";
+const LENCO_PUBLIC_KEY = import.meta.env.VITE_LENCO_PUBLIC_KEY;
 const LENCO_WIDGET_SRC = "https://pay.lenco.co/js/v1/inline.js";
 
 interface Profile {
@@ -83,7 +83,7 @@ export default function Payment() {
   const paymentLabel =
     paymentMethodLabels[paymentType] || "Single Upload";
 
-  const defaultAmount = defaultAmounts[paymentType] || 24;
+  const defaultAmount = defaultAmounts[paymentType] || 50;
   const parsedAmount = amountParam ? Number(amountParam) : defaultAmount;
   const paymentAmount =
     paymentType === "release"
@@ -559,7 +559,7 @@ export default function Payment() {
       currency: "ZMW",
     });
 
-    const status = String(data?.status ?? data?.data?.status ?? "").toLowerCase();
+    const status = String(data?.data?.status ?? data?.status ?? "").toLowerCase();
     console.info("[Lenco] verification response", {
       reference,
       status,
@@ -670,20 +670,15 @@ export default function Payment() {
     }
 
     if (!lencoReady || !window.LencoPay?.getPaid) {
-      console.info("[Lenco] widget not loaded; running sandbox simulator fallback");
-      setStep("processing");
-      setPaymentError(null);
-      setProcessing(true);
-      const reference = `zedbute-sandbox-${crypto.randomUUID()}`;
-      setTimeout(async () => {
-        try {
-          await finishLencoPayment(reference, "verified");
-        } catch (simErr: any) {
-          setProcessing(false);
-          setStep("failed");
-          setPaymentError(simErr?.message || "Sandbox payment simulation failed.");
-        }
-      }, 1500);
+      const message =
+        "The Lenco payment widget did not load. Please refresh and try again.";
+      console.error("[Lenco] getPaid is unavailable", {
+        scriptSrc: LENCO_WIDGET_SRC,
+        lencoReady,
+      });
+      toast({ title: "Payment unavailable", description: message, variant: "destructive" });
+      setPaymentError(message);
+      setStep("failed");
       return;
     }
 
